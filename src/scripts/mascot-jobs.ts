@@ -579,8 +579,16 @@ async function nap(bot: Bot, t: number) {
     bot.flightLook = { x: MAX_PUPIL * 0.7, y: MAX_PUPIL * 0.4 };
     await step(t, 1200);
   } else {
+    // Wakes, sits up (rotating upright as he lifts out) and hops out to the side of the
+    // hammock BEFORE yawning/stretching, so he's never standing inside the fabric.
+    sway.cancel();
     setMood(bot, 'startle'); bot.ant.v += 8; bot.flightLook = null;
-    await step(t, 400);
+    await step(t, 350);
+    const up0 = performance.now();
+    setPose('', (now) => ({ rot: -82 * (1 - Math.min(1, (now - up0) / 450)), pivotY: 0.62 }));
+    await step(t, 460);                         // sits up first (flyTo resets the pose)
+    const side = () => { const g = geo(); return toOffset(g.ax - w * 1.05, g.y + 6); };
+    await flyTo(side, 700); live(t);
     setPose('');
     setMood(bot, 'yawn'); await step(t, 1000);
     setMood(bot, 'stretch'); await step(t, 900);
