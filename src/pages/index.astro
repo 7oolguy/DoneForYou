@@ -1,16 +1,94 @@
 ---
+import Base from '../layouts/Base.astro';
+import ToolCard from '../components/ToolCard.astro';
+import { site } from '../config/site';
+import { tools } from '../data/tools';
+
+const steps = [
+  { n: '01', title: 'Find it', text: 'Browse tools and projects that already solve the problem.' },
+  { n: '02', title: 'Use it', text: 'Run it, install it or fork it. Free, open source, no sign-up.' },
+  { n: '03', title: 'Skip the prompt', text: 'No hours spent (or tokens burned) getting an AI to rebuild it.' },
+];
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+<Base>
+  <section class="hero container">
+    <p class="eyebrow">Free tools · Open source</p>
+    <h1>Already built.<br /><span>{site.tagline}</span></h1>
+    <p class="lead">{site.description}</p>
+    <div class="cta">
+      <a class="btn btn-primary" href="#tools">Browse tools</a>
+      <a class="btn btn-ghost" href="#request">Request a tool</a>
+    </div>
+  </section>
+
+  <section class="steps container">
+    {steps.map((s) => (
+      <div class="step">
+        <span class="n">{s.n}</span>
+        <h3>{s.title}</h3>
+        <p>{s.text}</p>
+      </div>
+    ))}
+  </section>
+
+  <section id="tools" class="tools container">
+    <div class="section-head">
+      <p class="eyebrow">The shelf</p>
+      <h2>Tools</h2>
+    </div>
+    {tools.length > 0 ? (
+      <div class="grid">{tools.map((tool) => <ToolCard tool={tool} />)}</div>
+    ) : (
+      <div class="empty">
+        <p>The first tools are on their way. Got one you need? <a href="#request">Ask for it.</a></p>
+      </div>
+    )}
+  </section>
+
+  <section class="split container">
+    <div id="request" class="panel">
+      <p class="eyebrow">Requests</p>
+      <h2>Need something that doesn’t exist yet?</h2>
+      <p>Describe the tool you wish you had. If it’s useful to more people, it gets built and published here for free.</p>
+      {site.links.request
+        ? <a class="btn btn-primary" href={site.links.request}>Send a request</a>
+        : <span class="soon">Request form coming soon</span>}
+    </div>
+    <div class="panel">
+      <p class="eyebrow">Support</p>
+      <h2>Everything here is free.</h2>
+      <p>If a tool saved you time, you can chip in to keep new ones coming. Totally optional.</p>
+      {site.links.donate
+        ? <a class="btn btn-ghost" href={site.links.donate}>Buy me a coffee</a>
+        : <span class="soon">Donations coming soon</span>}
+    </div>
+  </section>
+</Base>
+
+<style>
+  section { padding-block: 56px; }
+
+  .hero { padding-block: 96px 56px; display: flex; flex-direction: column; gap: 20px; }
+  .hero h1 { font-size: clamp(40px, 8vw, 76px); font-weight: 800; }
+  .hero h1 span { color: var(--accent); }
+  .lead { font-size: 19px; color: var(--muted); max-width: 56ch; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; border-top: 1px solid var(--border); }
+  .step { display: flex; flex-direction: column; gap: 8px; }
+  .step .n { font: 600 14px/1 var(--mono); color: var(--accent); }
+  .step p { color: var(--muted); }
+
+  .section-head { display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; }
+  .section-head h2 { font-size: 32px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+  .empty { padding: 40px; border: 1px dashed var(--border); border-radius: var(--radius); color: var(--muted); text-align: center; }
+  .empty a { color: var(--accent); }
+
+  .split { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .panel { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: 32px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); scroll-margin-top: 24px; }
+  .panel h2 { font-size: 26px; }
+  .panel p:not(.eyebrow) { color: var(--muted); }
+  .soon { font: 13px/1 var(--mono); color: var(--muted); padding: 10px 14px; border: 1px dashed var(--border); border-radius: 999px; }
+</style>
