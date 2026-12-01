@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import { tools } from '../data/tools';
-import { site } from '../config/site';
+import { site, href } from '../config/site';
 import Mascot from '../components/Mascot.astro';
 ---
 
@@ -85,7 +85,7 @@ import Mascot from '../components/Mascot.astro';
       {site.demo && <p class="demo-note">Demo: nothing was sent. This is what you'd see.</p>}
       <ol class="timeline" data-timeline></ol>
       <div class="cta">
-        <a class="btn btn-ghost" href="/#tools">Browse tools</a>
+        <a class="btn btn-ghost" href={href('/#tools')}>Browse tools</a>
         <button class="btn btn-ghost" data-again>Send another</button>
       </div>
     </div>

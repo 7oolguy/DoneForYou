@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-import { site } from '../config/site';
+import { site, href } from '../config/site';
 
 interface Props {
   title?: string;
@@ -16,7 +16,7 @@ const fullTitle = title ? `${title} · ${site.name}` : `${site.name}: ${site.tag
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href={href('/favicon.svg')} />
     <meta name="generator" content={Astro.generator} />
     <title>{fullTitle}</title>
     <!-- Mark JS as available before paint so [data-reveal] hides only when it can be revealed. -->
@@ -27,11 +27,11 @@ const fullTitle = title ? `${title} · ${site.name}` : `${site.name}: ${site.tag
   <body>
     <header class="site-header">
       <nav class="container">
-        <a href="/" class="logo"><img src="/favicon.svg" alt="" width="30" height="30" /><span>Done<em>ForYou</em></span></a>
+        <a href={href('/')} class="logo"><img src={href('/favicon.svg')} alt="" width="30" height="30" /><span>Done<em>ForYou</em></span></a>
         <div class="nav-links">
-          <a href="/#tools">Tools</a>
-          <a href="/#request">Request</a>
-          <a href="/about">About</a>
+          <a href={href('/#tools')}>Tools</a>
+          <a href={href('/#request')}>Request</a>
+          <a href={href('/about')}>About</a>
           {site.links.github && <a href={site.links.github}>GitHub</a>}
         </div>
       </nav>

@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
-import { site } from '../config/site';
+import { site, href } from '../config/site';
 import Mascot from '../components/Mascot.astro';
 
 const { author, links } = site;
@@ -98,8 +98,8 @@ const contact = [
         If something saves you time, a coffee keeps new tools coming, but it’s never required.
       </p>
       <div class="links">
-        <a class="btn btn-primary" href="/#tools">Browse tools</a>
-        <a class="btn btn-ghost" href="/#request">Request a tool</a>
+        <a class="btn btn-primary" href={href('/#tools')}>Browse tools</a>
+        <a class="btn btn-ghost" href={href('/#request')}>Request a tool</a>
       </div>
     </div>
   </section>

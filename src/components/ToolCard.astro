@@ -1,6 +1,7 @@
 ---
 import type { Tool } from '../data/tools';
 import ToolIcon from './ToolIcon.astro';
+import { href } from '../config/site';
 
 interface Props { tool: Tool }
 const { tool } = Astro.props;
@@ -15,12 +16,12 @@ const { tool } = Astro.props;
       {tool.example && <span class="badge">Example</span>}
     </div>
   </div>
-  <h3><a href={`/tools/${tool.slug}`}>{tool.name}</a></h3>
+  <h3><a href={href(`/tools/${tool.slug}`)}>{tool.name}</a></h3>
   <p>{tool.summary}</p>
   <ul class="tags">{tool.tags.map((t) => <li>{t}</li>)}</ul>
   <div class="actions">
-    <a class="btn btn-primary" href={`/tools/${tool.slug}#get`}>Get it</a>
-    <a class="btn btn-ghost" href={`/tools/${tool.slug}`}>Details</a>
+    <a class="btn btn-primary" href={href(`/tools/${tool.slug}#get`)}>Get it</a>
+    <a class="btn btn-ghost" href={href(`/tools/${tool.slug}`)}>Details</a>
   </div>
 </article>
 
