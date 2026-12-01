@@ -1,0 +1,198 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../config/site';
+
+const { author, links } = site;
+
+// Stack shown as chips. Order = what most tools here are built with.
+const stack = ['PHP', 'Laravel', 'Filament', 'Python', 'SQL Server', 'Chrome Extensions (MV3)', 'Astro'];
+
+// The trust promises. Each one maps to a TODO item that makes it verifiable per tool.
+const principles = [
+  {
+    title: 'Open source, always',
+    text: 'Every tool links to its source. Read it, build it yourself, or just check what it does before you run it.',
+    icon: 'M8 6 2 12l6 6M16 6l6 6-6 6',
+  },
+  {
+    title: 'No accounts, no tracking',
+    text: 'No sign-up, no ads, no telemetry. If a tool ever needs to send data somewhere, its page says so up front.',
+    icon: 'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z',
+  },
+  {
+    title: 'Official channels only',
+    text: 'Downloads come from GitHub Releases or official stores, never loose files. Binaries ship with checksums.',
+    icon: 'M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3',
+  },
+  {
+    title: 'Built with AI, checked by a human',
+    text: 'I use AI to build faster. Every release is still reviewed, tested and used by me before it lands here.',
+    icon: 'M9 12l2 2 4-4M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z',
+  },
+];
+
+const contact = [
+  { label: 'GitHub', href: links.github },
+  { label: 'LinkedIn', href: author.linkedin },
+  { label: 'Email', href: author.email && `mailto:${author.email}` },
+].filter((l) => l.href);
+---
+
+<Base title="About" description={`Who builds ${site.name}, and why you can trust what you download here.`}>
+  <section class="hero container">
+    <div class="avatar rise">
+      {author.photo
+        ? <img src={author.photo} alt={author.name} width="128" height="128" />
+        : <span aria-hidden="true">{author.name.charAt(0)}</span>}
+    </div>
+    <div class="intro">
+      <p class="eyebrow rise" style="--d:80ms">About</p>
+      <h1 class="rise" style="--d:140ms">Hi, I’m {author.name}.</h1>
+      <p class="role rise" style="--d:200ms">
+        {author.role}{author.location && ` · ${author.location}`}
+      </p>
+      <p class="lead rise" style="--d:260ms">
+        Most of my day is building solutions, automations and tools. A lot of them solve problems other
+        people have too, so instead of everyone asking their AI to rebuild the same thing, I publish them
+        here, ready to use and free.
+      </p>
+      {contact.length > 0 && (
+        <div class="links rise" style="--d:320ms">
+          {contact.map((l) => <a class="btn btn-ghost" href={l.href}>{l.label}</a>)}
+        </div>
+      )}
+    </div>
+  </section>
+
+  <section class="container block">
+    <p class="eyebrow" data-reveal>Toolbox</p>
+    <h2 data-reveal style="--d:60ms">What I build with</h2>
+    <ul class="chips">
+      {stack.map((s, i) => <li data-reveal style={`--d:${100 + i * 50}ms`}>{s}</li>)}
+    </ul>
+  </section>
+
+  <section class="container block">
+    <p class="eyebrow" data-reveal>Trust</p>
+    <h2 data-reveal style="--d:60ms">Why you can run what you download</h2>
+    <div class="grid">
+      {principles.map((p, i) => (
+        <article class="principle" data-reveal style={`--d:${100 + i * 80}ms`}>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path d={p.icon} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <h3>{p.title}</h3>
+          <p>{p.text}</p>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="container block">
+    <div class="why" data-reveal>
+      <p class="eyebrow">Why free?</p>
+      <p class="quote">
+        Because the work is already done. Charging for it wouldn’t make it more useful, just harder to reach.
+        If something saves you time, a coffee keeps new tools coming, but it’s never required.
+      </p>
+      <div class="links">
+        <a class="btn btn-primary" href="/#tools">Browse tools</a>
+        <a class="btn btn-ghost" href="/#request">Request a tool</a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .block { padding-block: 48px; }
+  .block h2 { font-size: 32px; margin: 8px 0 24px; }
+
+  /* Hero: avatar beside intro on wide screens, stacked on phones. */
+  .hero { display: flex; gap: 40px; align-items: center; padding-block: 88px 48px; }
+  .intro { display: flex; flex-direction: column; gap: 14px; }
+  .intro h1 { font-size: clamp(40px, 7vw, 64px); font-weight: 800; }
+  .role { font: 600 15px/1 var(--mono); color: var(--muted); }
+  .lead { font-size: 19px; color: var(--muted); max-width: 58ch; }
+  .links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+
+  /* Avatar with a slowly rotating accent ring: alive but quiet. */
+  .avatar {
+    position: relative;
+    flex: none;
+    width: 136px;
+    height: 136px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+  }
+  .avatar::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, var(--accent), transparent 40%, var(--accent) 70%, transparent);
+    animation: spin 14s linear infinite;
+  }
+  .avatar > * {
+    position: relative;
+    width: 124px;
+    height: 124px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 4px solid var(--bg);
+    object-fit: cover;
+    display: grid;
+    place-items: center;
+    font: 800 52px/1 var(--font);
+    color: var(--accent);
+  }
+  @keyframes spin { to { transform: rotate(1turn); } }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; margin: 0; padding: 0; }
+  .chips li {
+    font: 14px/1 var(--mono);
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    transition: border-color 0.2s ease, color 0.2s ease;
+  }
+  .chips li:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Fixed 2x2 so the four principles never leave an orphan card; 1 column on phones. */
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+  .principle {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    transition: border-color 0.25s ease, translate 0.25s ease;
+  }
+  .principle:hover { border-color: var(--accent); translate: 0 -3px; }
+  .principle svg { color: var(--accent); }
+  .principle h3 { font-size: 18px; }
+  .principle p { color: var(--muted); font-size: 15px; }
+
+  .why {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 40px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    /* Same dot pattern as the page background, so the panel feels part of the system. */
+    background:
+      radial-gradient(var(--dot) 1px, transparent 1px) 0 0 / 18px 18px,
+      var(--surface);
+  }
+  .quote { font-size: clamp(20px, 3vw, 26px); line-height: 1.4; font-weight: 600; max-width: 40ch; letter-spacing: -0.01em; }
+
+  @media (max-width: 640px) {
+    .hero { flex-direction: column; align-items: flex-start; gap: 24px; padding-top: 56px; }
+    .why { padding: 28px; }
+  }
+</style>

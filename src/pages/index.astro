@@ -9,6 +9,12 @@ const steps = [
   { n: '02', title: 'Use it', text: 'Run it, install it or fork it. Free, open source, no sign-up.' },
   { n: '03', title: 'Skip the prompt', text: 'No hours spent (or tokens burned) getting an AI to rebuild it.' },
 ];
+
+// Sets expectations: these are tool-sized utilities, not products with support contracts.
+const scope = {
+  is: ['Scripts and CLIs', 'Browser extensions', 'Small web utilities', 'Focused on one job'],
+  isnt: ['Full applications or platforms', 'Products with support or SLAs', 'Custom software for one company'],
+};
 ---
 
 <Base>
@@ -32,6 +38,24 @@ const steps = [
     ))}
   </section>
 
+  <section class="scope container">
+    <div class="section-head">
+      <p class="eyebrow" data-reveal>Scope</p>
+      <h2 data-reveal style="--d:60ms">Tools, not software.</h2>
+      <p class="sub" data-reveal style="--d:120ms">Small things that remove a chore. Use them as they are, or fork them and make them yours.</p>
+    </div>
+    <div class="scope-grid">
+      <div class="scope-col is" data-reveal style="--d:160ms">
+        <h3>What you’ll find</h3>
+        <ul>{scope.is.map((s) => <li>{s}</li>)}</ul>
+      </div>
+      <div class="scope-col isnt" data-reveal style="--d:240ms">
+        <h3>What you won’t</h3>
+        <ul>{scope.isnt.map((s) => <li>{s}</li>)}</ul>
+      </div>
+    </div>
+  </section>
+
   <section id="tools" class="tools container">
     <div class="section-head">
       <p class="eyebrow">The shelf</p>
@@ -49,11 +73,25 @@ const steps = [
   <section class="split container">
     <div id="request" class="panel">
       <p class="eyebrow">Requests</p>
-      <h2>Need something that doesn’t exist yet?</h2>
-      <p>Describe the tool you wish you had. If it’s useful to more people, it gets built and published here for free.</p>
-      {site.links.request
-        ? <a class="btn btn-primary" href={site.links.request}>Send a request</a>
-        : <span class="soon">Request form coming soon</span>}
+      <h2>Need a tool that doesn’t exist yet?</h2>
+      <p>Whoever needs it can pay to get it sooner. Everyone else gets it free, either way.</p>
+      <div class="tiers">
+        <div class="tier">
+          <h3>Free</h3>
+          <p>Open a request. The most-wanted ones get built when there’s time.</p>
+          {site.links.request
+            ? <a class="btn btn-ghost" href={site.links.request}>Send a request</a>
+            : <span class="soon">Coming soon</span>}
+        </div>
+        <div class="tier featured">
+          <h3>Priority</h3>
+          <p>Get a quote, and it gets built next. You pay only after the quote is accepted.</p>
+          {site.links.priority
+            ? <a class="btn btn-primary" href={site.links.priority}>Get a quote</a>
+            : <span class="soon">Coming soon</span>}
+        </div>
+      </div>
+      <p class="fine">Either way the tool is published here, free and open source, credited to you if you want. Requests have to be tool-sized and generic: no full apps, nothing tied to private data.</p>
     </div>
     <div class="panel">
       <p class="eyebrow">Support</p>
@@ -90,5 +128,25 @@ const steps = [
   .panel { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: 32px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); scroll-margin-top: 24px; }
   .panel h2 { font-size: 26px; }
   .panel p:not(.eyebrow) { color: var(--muted); }
+  .sub { color: var(--muted); max-width: 60ch; }
+  .scope-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .scope-col { padding: 24px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+  .scope-col h3 { font-size: 16px; margin-bottom: 12px; }
+  .scope-col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  /* Check / cross markers drawn in CSS so both lists share one visual pattern. */
+  .scope-col li { display: flex; gap: 10px; align-items: baseline; }
+  .scope-col li::before { font: 700 13px/1 var(--mono); flex: none; width: 14px; }
+  .is li::before { content: '✓'; color: var(--accent); }
+  .isnt li { color: var(--muted); }
+  .isnt li::before { content: '✕'; color: var(--muted); }
+
+  .tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; width: 100%; }
+  .tier { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 18px; border: 1px solid var(--border); border-radius: 10px; }
+  .tier.featured { border-color: var(--accent); }
+  .tier h3 { font-size: 16px; }
+  .tier p { font-size: 14px; }
+  .tier .btn { padding: 8px 14px; font-size: 14px; margin-top: auto; }
+  .fine { font-size: 13px; }
+
   .soon { font: 13px/1 var(--mono); color: var(--muted); padding: 10px 14px; border: 1px dashed var(--border); border-radius: 999px; }
 </style>

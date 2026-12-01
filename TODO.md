@@ -13,6 +13,18 @@
 - [ ] Write a short "About" (who builds this, why it's free).
 - [ ] Tool detail page per entry (`/tools/[slug]`): what it does, install/use, screenshots, source link.
 
+## Trust
+- [ ] About page: real name, photo, role, stack, GitHub/LinkedIn, why it's free. (Started: fill bio, photo, links.)
+- [ ] "How it works" page: open source, no accounts/ads/tracking, downloads only from GitHub Releases or official stores, how tools are built (AI-assisted, human-reviewed and tested).
+- [ ] Privacy page: what the site and each tool collect (ideally nothing).
+- [ ] `SECURITY.md` + contact for reporting vulnerabilities.
+- [ ] Per tool: source link beside download, license, version, last updated, changelog.
+- [ ] Per tool: "What it touches": extension manifest permissions with reasons; files/APIs scripts read or write.
+- [ ] Per tool: data collected statement.
+- [ ] Downloads only via GitHub Releases / Chrome Web Store / PyPI / npm; SHA-256 checksums for binaries.
+- [ ] Per tool: build-from-source instructions.
+- [ ] Later: GitHub stars / download counts as social proof.
+
 ## Site
 - [ ] Tool filtering/search by kind and tag (once there are enough tools).
 - [ ] Favicon/logo (replace the Astro default in `public/`).
@@ -23,6 +35,14 @@
 ## Requests flow
 - [ ] Create `.github/ISSUE_TEMPLATE/tool-request.yml` (problem, current workaround, who else needs it).
 - [ ] Decide how requests are triaged and shown (e.g. a public "requested / in progress / shipped" list).
+
+## Paid priority requests
+- [ ] Model: free requests (voted, built when there's time) + paid priority (quoted per request, built next). Result always public and free; optional "sponsored by" credit.
+- [ ] Rules page: tool goes public under an open license; must be generic (no private data/internal systems); tool-sized only (not full software); refund if not delivered.
+- [ ] Flow: request, quote, accept, then payment. Never charge before accepting.
+- [ ] Payment platform: Polar.sh vs Ko-fi Commissions vs GitHub Sponsors one-time vs Stripe Payment Links. Fill `links.priority` in `src/config/site.ts`.
+- [ ] Check taxes (declare income / MEI) with an accountant.
+- [ ] Check employment contract for moonlighting/exclusivity clauses.
 
 ## Launch
 - [ ] Deploy workflow (GitHub Actions to Pages, or Cloudflare Pages build).
