@@ -13,7 +13,7 @@ import {
   setMood, fromBack, toBack, armTo, setArm, onCard, aimTip, MOODS, forcePlay, devButton, pt,
 } from './mascot-skits';
 
-MOODS.push('doze', 'costume-on', 'dancing', 'waving', 'reading', 'point-r', 'point-l', 'screwing', 'painting', 'pushing', 'pushing-r', 'grunt', 'thumbs', 'nap', 'interested',
+MOODS.push('hold-longbrush', 'doze', 'costume-on', 'dancing', 'waving', 'reading', 'point-r', 'point-l', 'screwing', 'painting', 'pushing', 'pushing-r', 'grunt', 'thumbs', 'nap', 'interested',
   'hold-book', 'hold-cloth', 'hold-can', 'hold-pen', 'hold-box', 'hold-driver', 'hold-brush', 'hold-thumb');
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -311,46 +311,51 @@ async function push(bot: Bot, t: number) {
 const painted = new WeakSet<Element>();
 async function paint(bot: Bot, t: number) {
   const { w, h } = size();
-  const head = [...document.querySelectorAll<HTMLElement>('.section-head h2')].find((hd) => onView(hd, 120) && !painted.has(hd));
+  const textBox = (hd: Element) => { const rg = document.createRange(); rg.selectNodeContents(hd); return rg.getBoundingClientRect(); };
+  // Needs room on the heading's left for him to stand (he works from below-left of the
+  // brush); on narrow screens headings hug the edge, so he skips it there.
+  const head = [...document.querySelectorAll<HTMLElement>('.section-head h2')].find((hd) => onView(hd, 160) && !painted.has(hd) && textBox(hd).left - w * 1.15 >= 4);
   if (!head) return;
-  const span = () => { const rg = document.createRange(); rg.selectNodeContents(head); const tr = rg.getBoundingClientRect(); return { x0: tr.left, x1: tr.right, y: tr.bottom + 6 }; };
+  const span = () => { const tr = textBox(head); return { x0: tr.left, x1: tr.right, y: tr.bottom + 6 }; };
   const brushTip = () => {
-    const b = bot.svg.querySelector('.arm-r .it-brush path')!.getBoundingClientRect();
-    return { x: b.left + b.width / 2, y: b.top + b.height * 0.5 };
+    const b = bot.svg.querySelector('.arm-r .it-longbrush .bristles')!.getBoundingClientRect();
+    return { x: b.left + b.width / 2, y: b.top + b.height * 0.6 };
   };
-  // He paints from BELOW the line, brush raised up-right, so he never covers the heading;
-  // the stroke itself is drawn above him (z-index), so it's never hidden behind him.
-  const base = (p: number) => { const sp = span(); return toOffset(sp.x0 + (sp.x1 - sp.x0) * p - w * 0.9, sp.y - h * 0.18); };
-  await fromBack(bot, t, 'hold-brush');
+  // He stands BELOW the line with a long brush raised up-right; its tip rides the line, so
+  // his body never covers the stroke or the heading. Normal stacking: he's in front.
+  const base = (p: number) => { const sp = span(); return toOffset(sp.x0 + (sp.x1 - sp.x0) * p - w * 1.15, sp.y + h * 0.05); };
+  await fromBack(bot, t, 'hold-longbrush');
   await flyTo(() => base(0), 900); live(t);
-  setMood(bot, 'hold-brush', 'painting');
-  bot.flightLook = { x: MAX_PUPIL, y: -MAX_PUPIL * 0.6 };
-  await step(t, 280);
+  setMood(bot, 'hold-longbrush', 'painting');
+  bot.flightLook = { x: MAX_PUPIL * 0.6, y: -MAX_PUPIL };
+  await step(t, 350);                         // arm swings up (CSS transition)
   const aim = await aimTip(t, () => base(0), brushTip, () => ({ x: span().x0, y: span().y }));
   live(t);
-  // The stroke (page coords, above Pip) grows to exactly where the bristles are.
+  // The stroke (page coords, sits in the page like any decoration) grows to the bristles.
   const s0 = span();
   const line = document.createElement('div');
   Object.assign(line.style, { position: 'absolute', left: `${s0.x0 + scrollX}px`, top: `${s0.y - 2 + scrollY}px`, width: `${s0.x1 - s0.x0}px`, height: '4px',
-    background: 'var(--accent)', borderRadius: '2px', transformOrigin: 'left center', transform: 'scaleX(0)', zIndex: '60', pointerEvents: 'none' });
+    background: 'var(--accent)', borderRadius: '2px', transformOrigin: 'left center', transform: 'scaleX(0)', zIndex: '2', pointerEvents: 'none' });
   document.body.appendChild(line);
   painted.add(head);
-  const t0 = performance.now(), DUR = 1700;
+  const t0 = performance.now(), DUR = 1900;
   pilot.target = () => { const p = Math.min(1, (performance.now() - t0) / DUR); const b = base(p); return { x: b.x + aim.cx, y: b.y + aim.cy }; };
+  // A little bob per brush stroke while he walks it along.
+  setPose('', (now) => ({ dy: Math.abs(Math.sin((now - t0) / 140)) * 2, rot: Math.sin((now - t0) / 280) * 2, pivotY: 0.9 }));
   while (performance.now() - t0 < DUR + 250) {
     const sp = span(), tip = brushTip();
     line.style.transform = `scaleX(${Math.max(0, Math.min(1, (tip.x - sp.x0) / (sp.x1 - sp.x0)))})`;
-    if (Math.random() < 0.06) bot.ant.v += 1;
+    if (Math.random() < 0.05) bot.ant.v += 1;
     await step(t, 16);
   }
+  setPose('');
   line.style.transform = 'scaleX(1)';
-  line.style.zIndex = '2'; // done: settles under everything like real page decoration
   remember(head);
-  setMood(bot, 'hold-brush');
+  setMood(bot, 'hold-longbrush');
   const sp = span();
-  lookAt(bot, (sp.x0 + sp.x1) / 2, sp.y);               // admires it
+  lookAt(bot, (sp.x0 + sp.x1) / 2, sp.y);     // admires it
   await step(t, 800);
-  await toBack(bot, t, 'hold-brush');
+  await toBack(bot, t, 'hold-longbrush');
   await goToSpot(); live(t);
 }
 
