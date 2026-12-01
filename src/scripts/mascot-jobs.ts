@@ -124,53 +124,81 @@ async function point(bot: Bot, t: number) {
 
 // ---- 8. Polishes a card ---------------------------------------------------------------
 async function polish(bot: Bot, t: number) {
-  const el = pickOne([...document.querySelectorAll<HTMLElement>(CARDS + ', .grid .card')].filter((c) => onView(c, 100) && workSpot(c)));
+  const { w, h } = size();
+  // Prefer a card he can sit on and travel along (clear space above its top edge).
+  const roomOnTop = (c: HTMLElement) => {
+    const r = c.getBoundingClientRect();
+    return r.width > w * 2.2 && [0.08, 0.5, 0.92].every((f) => isClear(r.left + (r.width - w) * f, r.top - h * SEAT, [0.08, 0.3, 0.55]));
+  };
+  const cards = [...document.querySelectorAll<HTMLElement>(CARDS + ', .grid .card')].filter((c) => onView(c, 100));
+  const topCard = cards.find(roomOnTop);
+  const el = topCard ?? pickOne(cards.filter((c) => workSpot(c)));
   if (!el) return;
-  const ws = workSpot(el)!;
-  await flyNear(t, el, ws.place);
-  if (ws.side === 'top') setPose('perch');
+  const ws = topCard ? null : workSpot(el)!;
+
+  // Where he works from, as a function of progress p (0..1 along the card).
+  const place = (p: number) => {
+    const r = el.getBoundingClientRect();
+    if (!ws) return { left: r.left + 10 + (r.width - w - 20) * p, top: r.top - h * SEAT };
+    return ws.place(r);
+  };
+  await flyTo(() => { const q = place(0); return toOffset(q.left, q.top); }, 900); live(t);
+  if (!ws || ws.side === 'top') setPose('perch');
   await fromBack(bot, t, 'hold-cloth');
   setMood(bot, 'front', 'hold-cloth');
-  // Arm angle that points the cloth at the card from where he stands.
-  const A = { left: -62, right: 95, top: 18, bottom: -150 }[ws.side];
-  await armTo(bot, t, A, 420, 1);
-  // Where the cloth should touch: just inside the card on his side.
-  const contact = () => {
-    const r = el.getBoundingClientRect();
-    return ws.side === 'left' ? { x: r.left + 34, y: r.top + r.height / 2 }
-      : ws.side === 'right' ? { x: r.right - 34, y: r.top + r.height / 2 }
-      : ws.side === 'top' ? { x: r.left + 48, y: r.top + 26 } : { x: r.left + 48, y: r.bottom - 26 };
-  };
+  // Arm angle that puts the cloth on the card's face from where he is.
+  const A = !ws ? 22 : { left: -62, right: 95, top: 22, bottom: -150 }[ws.side];
+  await armTo(bot, t, A, 400, 1);
   const cloth = bot.svg.querySelector('.front-arm .it-cloth')!;
   const center = () => { const c = cloth.getBoundingClientRect(); return { x: c.left + c.width / 2, y: c.top + c.height / 2 }; };
-  const base = () => { const p = ws.place(el.getBoundingClientRect()); return toOffset(p.left, p.top); };
-  await aimTip(t, base, center, contact);
-  bot.flightLook = { x: ws.side === 'right' ? -MAX_PUPIL : MAX_PUPIL, y: MAX_PUPIL * 0.5 };
+  // Cloth contact: just inside the card's top edge (or its side).
+  const contact = (p: number) => {
+    const r = el.getBoundingClientRect();
+    if (!ws || ws.side === 'top') { const q = place(p); return { x: q.left + w * 0.85, y: r.top + 22 }; }
+    return ws.side === 'left' ? { x: r.left + 34, y: r.top + r.height / 2 } : ws.side === 'right' ? { x: r.right - 34, y: r.top + r.height / 2 } : { x: r.left + 48, y: r.bottom - 26 };
+  };
+  const aim = await aimTip(t, () => { const q = place(0); return toOffset(q.left, q.top); }, center, () => contact(0));
+  live(t);
 
-  // Shine that follows the cloth (a soft highlight under it), clipped to the card.
-  const r0 = el.getBoundingClientRect();
-  const glow = overlay(r0.left, r0.top, r0.width, r0.height);
+  // Shine that follows the cloth, clipped to the card.
+  const glow = overlay(0, 0, 10, 10);
   Object.assign(glow.style, { overflow: 'hidden', borderRadius: getComputedStyle(el).borderRadius, mixBlendMode: 'screen' });
-  // Rub in small circles: arm sways + the cloth circles in the hand; sparkles shed off it.
-  const t0 = performance.now(), DUR = 2600;
-  let lastSpark = 0;
+  onCleanup(() => glow.remove());
+  // Big circular strokes; he rocks with each one and works his way along the card.
+  const DUR = ws ? 2600 : 3400, STROKES = 1.6; // strokes per second
+  const t0 = performance.now();
+  let lastSpark = 0, lastSqueak = 0;
+  bot.flightLook = { x: MAX_PUPIL * 0.6, y: MAX_PUPIL };
+  setPose(!ws || ws.side === 'top' ? 'perch' : '', (now) => {
+    const ph = ((now - t0) / 1000) * Math.PI * 2 * STROKES;
+    return { rot: Math.sin(ph) * 5, dy: Math.abs(Math.sin(ph)) * 3, pivotY: 0.9 };
+  });
   while (performance.now() - t0 < DUR) {
-    const k = (performance.now() - t0) / 1000;
-    const ph = k * Math.PI * 2 * 1.7;
-    setArm(bot, A + Math.sin(ph) * 7, Math.cos(ph) * 5, Math.sin(ph) * 4);
+    const k = (performance.now() - t0) / DUR;
+    const ph = ((performance.now() - t0) / 1000) * Math.PI * 2 * STROKES;
+    if (!ws) pilot.target = () => { const q = place(k); const o = toOffset(q.left, q.top); return { x: o.x + aim.cx, y: o.y + aim.cy }; };
+    setArm(bot, A + Math.sin(ph) * 16, Math.cos(ph) * 11, Math.sin(ph) * 14); // round circles, not a wobble
     const c = center(), r = el.getBoundingClientRect();
     Object.assign(glow.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`,
-      background: `radial-gradient(circle at ${c.x - r.left}px ${c.y - r.top}px, rgba(255,255,255,0.28), rgba(255,255,255,0.08) 45px, rgba(255,255,255,0) 90px)` });
-    if (performance.now() - lastSpark > 120) {
+      background: `radial-gradient(circle at ${c.x - r.left}px ${c.y - r.top}px, rgba(255,255,255,0.32), rgba(255,255,255,0.1) 50px, rgba(255,255,255,0) 100px)` });
+    if (performance.now() - lastSpark > 110) {
       lastSpark = performance.now();
-      const sp = overlay(c.x - 4 + (Math.random() - 0.5) * 24, c.y - 4 + (Math.random() - 0.5) * 18, 8, 8);
+      const sp = overlay(c.x - 4 + (Math.random() - 0.5) * 30, c.y - 4 + (Math.random() - 0.5) * 20, 9, 9);
       Object.assign(sp.style, { background: '#fffaf2', clipPath: 'polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%)' });
-      sp.animate([{ transform: 'scale(0.3)', opacity: 1 }, { transform: `translate(${(Math.random() - 0.5) * 20}px, -14px) scale(1.2) rotate(90deg)`, opacity: 0 }], { duration: 600, easing: 'ease-out' }).onfinish = () => sp.remove();
+      sp.animate([{ transform: 'scale(0.3)', opacity: 1 }, { transform: `translate(${(Math.random() - 0.5) * 24}px, -16px) scale(1.2) rotate(90deg)`, opacity: 0 }], { duration: 600, easing: 'ease-out' }).onfinish = () => sp.remove();
     }
-    if (Math.random() < 0.08) bot.ant.v += 1.5;
+    if (performance.now() - lastSqueak > 900 && Math.random() < 0.05) {
+      lastSqueak = performance.now();
+      const q = overlay(c.x + 8, c.y - 22, 10, 10);
+      q.textContent = 'squeak';
+      Object.assign(q.style, { width: 'auto', height: 'auto', font: '700 10px/1 ui-monospace, Menlo, monospace', color: '#a19d94' });
+      q.animate([{ transform: 'translateY(0)', opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: 'translateY(-14px)', opacity: 0 }], { duration: 800 }).onfinish = () => q.remove();
+    }
+    if (Math.random() < 0.1) bot.ant.v += 1.5;
     await step(t, 16);
   }
   glow.remove();
+  setPose(!ws || ws.side === 'top' ? 'perch' : '');
   // Squeaky clean: one shine sweep across the whole card + twinkle.
   const r = el.getBoundingClientRect();
   const clip = overlay(r.left, r.top, r.width, r.height);
@@ -185,7 +213,11 @@ async function polish(bot: Bot, t: number) {
   await armTo(bot, t, 0, 400, 0.8);
   setMood(bot, 'hold-cloth');
   await toBack(bot, t, 'hold-cloth');
-  setMood(bot, 'happy'); lookAt(bot, null); await step(t, 600); setMood(bot);
+  setMood(bot, 'happy');
+  lookAt(bot, r.left + r.width / 2, r.top + r.height / 2);  // admires it
+  await step(t, 800);
+  setMood(bot);
+  lookAt(bot, null);
   await goToSpot(); live(t);
 }
 
