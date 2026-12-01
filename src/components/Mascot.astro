@@ -428,6 +428,9 @@ const name = site.mascot.name;
   .nap .float { animation: snore 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
   @keyframes snore { 50% { transform: scale(1.03, 0.97) translateY(2px); } }
   .nap .antenna { opacity: 0.85; }
+  /* Dozing on his feet: head droops forward, slow heavy breaths. */
+  .doze .float { animation: doze 3.4s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+  @keyframes doze { 0%, 100% { transform: rotate(5deg) translateY(3px) scale(1.02, 0.96); } 50% { transform: rotate(8deg) translateY(5px) scale(1.03, 0.94); } }
   .interested .eye { transform: scale(1.12); transition: transform 0.2s; }
 
   /* ---- Extras (mascot-extras.ts) ---- */
