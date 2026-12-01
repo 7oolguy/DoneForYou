@@ -826,26 +826,32 @@ export async function forcePlay(name: SkitName): Promise<boolean> {
   return false;
 }
 
-/** DEV: a panel button that shows progress (…), success (green) or failure (red). */
-export function devButton(label: string, fn: () => Promise<boolean | void> | boolean | void, tone: 'base' | 'job' | 'extra' = 'base') {
-  const colors = { base: ['#1c1b19', '#3a3835', '#efede8'], job: ['#2a1f1a', '#4a3a30', '#ffd9c7'], extra: ['#17261d', '#2f4a3a', '#c7ffd9'] }[tone];
+/** DEV: panel group of a button (see the sections in devPanel). */
+type DevTone = 'base' | 'spot' | 'job' | 'extra';
+
+/** DEV: a panel button; shows busy (pulsing dot), then success (green) or failure (red). */
+export function devButton(label: string, fn: () => Promise<boolean | void> | boolean | void, tone: DevTone = 'base') {
   const b = document.createElement('button');
-  b.textContent = label;
-  Object.assign(b.style, { padding: '7px 10px', borderRadius: '8px', border: `1px solid ${colors[1]}`, background: colors[0], color: colors[2], cursor: 'pointer', transition: 'background 0.2s' });
+  b.type = 'button';
+  b.className = 'pd-btn';
+  // 'selfFix' -> 'Self fix', so skit ids read as words.
+  const words = label.replace(/([a-z])([A-Z])/g, (_, x: string, y: string) => `${x} ${y.toLowerCase()}`);
+  b.textContent = words[0].toUpperCase() + words.slice(1);
+  b.dataset.label = label.toLowerCase();
   b.addEventListener('click', async () => {
-    if (b.dataset.busy) return;
-    b.dataset.busy = '1';
-    b.textContent = label + ' …';
+    if (b.dataset.state === 'busy') return;
+    b.dataset.state = 'busy';
     let ok: boolean | void = true;
     try { ok = await fn(); } catch { ok = false; }
-    b.textContent = label;
-    delete b.dataset.busy;
-    b.style.background = ok === false ? '#5a1f1a' : '#1f4a2a';
-    setTimeout(() => { b.style.background = colors[0]; }, 600);
+    b.dataset.state = ok === false ? 'fail' : 'ok';
+    setTimeout(() => { delete b.dataset.state; }, 900);
   });
-  document.querySelector('[data-dev-panel]')?.append(b);
+  const grid = document.querySelector(`[data-dev-panel] [data-group="${tone}"] .pd-grid`);
+  grid?.append(b);
+  document.dispatchEvent(new Event('dfy:dev-panel-changed'));
   return b;
 }
+
 
 function devPanel() {
   (window as unknown as { mascotSkit: typeof run }).mascotSkit = run;
@@ -855,19 +861,101 @@ function devPanel() {
   const svg = bots.find((b) => b.svg.hasAttribute('data-dock'))!.svg;
   const slot = svg.parentElement!;
 
+  // Groups in display order; `tone` on devButton picks one.
+  const groups: Record<DevTone, string> = { base: 'Skits', spot: 'Moves', job: 'Jobs', extra: 'Extras' };
+  // Panel look: built from the site's tokens so it matches both themes. Injected once
+  // because the panel is created by script (scoped Astro styles can't reach it).
+  const css = `
+  [data-dev-panel] { position: fixed; left: 12px; bottom: 12px; z-index: 100; font: 13px/1.3 var(--font); color: var(--text); }
+  .pd-fab { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px 8px 10px; border-radius: 999px; cursor: pointer;
+    font: 600 12px/1 var(--mono); color: var(--text); background: var(--surface); border: 1px solid var(--border);
+    box-shadow: 0 6px 20px -8px rgba(0,0,0,.35); }
+  .pd-fab:hover { border-color: var(--accent); }
+  .pd-fab svg { color: var(--accent); }
+  .pd-fab kbd, .pd-foot kbd { font: 11px/1 var(--mono); padding: 2px 5px; border-radius: 4px; border: 1px solid var(--border); color: var(--muted); }
+  [data-dev-panel].open .pd-fab { display: none; }
+  .pd-sheet { display: none; width: min(360px, calc(100vw - 24px)); max-height: min(70vh, 560px); flex-direction: column;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 18px 50px -18px rgba(0,0,0,.45); overflow: hidden; }
+  [data-dev-panel].open .pd-sheet { display: flex; }
+  .pd-head { display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 14px; border-bottom: 1px solid var(--border); }
+  .pd-head b { font-size: 13px; }
+  .pd-head .pd-tag { font: 600 10px/1 var(--mono); color: var(--accent); border: 1px solid var(--accent); border-radius: 4px; padding: 3px 4px; }
+  .pd-head input { flex: 1; min-width: 0; font: 12px/1 var(--mono); padding: 7px 9px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+  .pd-head input:focus { outline: 1px solid var(--accent); }
+  .pd-x { border: 0; background: none; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; padding: 2px 4px; }
+  .pd-x:hover { color: var(--text); }
+  .pd-body { overflow-y: auto; padding: 4px 14px 12px; }
+  .pd-sec h4 { margin: 12px 0 6px; font: 600 11px/1 var(--mono); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .pd-sec[hidden] { display: none; }
+  .pd-grid { display: flex; flex-wrap: wrap; gap: 5px; }
+  .pd-btn { position: relative; font: 500 12px/1 var(--font); padding: 6px 9px; border-radius: 7px; cursor: pointer;
+    color: var(--text); background: var(--bg); border: 1px solid var(--border); transition: border-color .15s, background .15s; }
+  .pd-btn:hover { border-color: var(--accent); }
+  .pd-btn[hidden] { display: none; }
+  .pd-btn[data-state=busy] { border-color: var(--accent); padding-right: 20px; }
+  .pd-btn[data-state=busy]::after { content: ''; position: absolute; right: 7px; top: 50%; width: 6px; height: 6px; margin-top: -3px;
+    border-radius: 50%; background: var(--accent); animation: pd-pulse .8s ease-in-out infinite alternate; }
+  .pd-btn[data-state=ok] { border-color: #2f9e5b; background: color-mix(in srgb, #2f9e5b 14%, var(--bg)); }
+  .pd-btn[data-state=fail] { border-color: #d6453a; background: color-mix(in srgb, #d6453a 14%, var(--bg)); }
+  @keyframes pd-pulse { from { opacity: .3; } }
+  .pd-foot { padding: 8px 14px; border-top: 1px solid var(--border); font: 11px/1.3 var(--mono); color: var(--muted); }
+  .pd-empty { padding: 16px 0 4px; color: var(--muted); font: 12px var(--mono); }
+  `;
+  const style = document.createElement('style');
+  style.textContent = css;
+  document.head.append(style);
+
+  // Collapsed: a small pill. Open: a sheet with a filter and one section per group.
   const panel = document.createElement('div');
   panel.dataset.devPanel = '';
-  Object.assign(panel.style, {
-    maxWidth: 'calc(100vw - 24px)',
-    position: 'fixed', left: '12px', bottom: '12px', zIndex: '100', display: 'flex', gap: '6px', flexWrap: 'wrap',
-    padding: '8px', borderRadius: '12px', background: 'rgba(28,27,25,0.85)', backdropFilter: 'blur(6px)',
-    font: '600 12px/1 ui-monospace, Menlo, monospace',
-  });
-  const label = document.createElement('span');
-  label.textContent = 'DEV';
-  Object.assign(label.style, { color: '#ff7148', alignSelf: 'center', padding: '0 4px' });
-  panel.append(label);
+  panel.innerHTML = `
+    <button type="button" class="pd-fab" aria-label="Open Pip animations">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 3l14 9-14 9z"/></svg>
+      Pip <span class="pd-n"></span><kbd>\`</kbd>
+    </button>
+    <div class="pd-sheet" role="dialog" aria-label="Pip animations">
+      <div class="pd-head">
+        <b>Pip</b><span class="pd-tag">DEV</span>
+        <input type="search" placeholder="Filter…" aria-label="Filter animations" />
+        <button type="button" class="pd-x" aria-label="Close">×</button>
+      </div>
+      <div class="pd-body">
+        ${Object.entries(groups).map(([k, t]) => `<section class="pd-sec" data-group="${k}"><h4>${t}</h4><div class="pd-grid"></div></section>`).join('')}
+        <p class="pd-empty" hidden>Nothing matches.</p>
+      </div>
+      <div class="pd-foot">Click plays it now · <kbd>\`</kbd> toggles · dev only</div>
+    </div>`;
   document.body.append(panel);
+
+  const KEY = 'dfy-dev-panel';
+  const input = panel.querySelector('input')!;
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ open: panel.classList.contains('open'), q: input.value })); } catch { /* private mode */ } };
+  const setOpen = (open: boolean) => { panel.classList.toggle('open', open); if (open) input.focus({ preventScroll: true }); save(); };
+  // Hide buttons that don't match, and sections left empty; also keeps the pill's count fresh.
+  const filter = () => {
+    const q = input.value.trim().toLowerCase();
+    let shown = 0;
+    panel.querySelectorAll<HTMLElement>('.pd-sec').forEach((sec) => {
+      let n = 0;
+      sec.querySelectorAll<HTMLElement>('.pd-btn').forEach((b) => { b.hidden = !!q && !b.dataset.label!.includes(q); if (!b.hidden) n++; });
+      sec.hidden = n === 0;
+      shown += n;
+    });
+    (panel.querySelector('.pd-empty') as HTMLElement).hidden = shown > 0;
+    panel.querySelector('.pd-n')!.textContent = String(panel.querySelectorAll('.pd-btn').length);
+  };
+  panel.querySelector('.pd-fab')!.addEventListener('click', () => setOpen(true));
+  panel.querySelector('.pd-x')!.addEventListener('click', () => setOpen(false));
+  input.addEventListener('input', () => { filter(); save(); });
+  input.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (input.value) { input.value = ''; filter(); save(); } else setOpen(false); } });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== '`' || (e.target as Element).closest?.('input, textarea, select, [contenteditable]')) return;
+    e.preventDefault(); setOpen(!panel.classList.contains('open'));
+  });
+  // Other modules add their buttons a tick later; re-apply the filter as they arrive.
+  let pending = 0;
+  document.addEventListener('dfy:dev-panel-changed', () => { cancelAnimationFrame(pending); pending = requestAnimationFrame(filter); });
+  try { const s = JSON.parse(localStorage.getItem(KEY) ?? '{}'); input.value = s.q ?? ''; if (s.open) panel.classList.add('open'); } catch { /* ignore */ }
 
   const skitButtons: [string, string][] = [
     ['Drop', 'drop'], ['Fix', 'fix'], ['Trip', 'trip'], ['Stretch', 'stretch'], ['Yawn', 'yawn'],
@@ -876,15 +964,15 @@ function devPanel() {
   for (const [l, n] of skitButtons) devButton(l, () => forcePlay(n));
   devButton('Startle', () => { startleTarget = document.querySelector('a.btn'); return forcePlay('startled'); });
   for (const k of ['perch', 'ride', 'hover', 'peek', 'hang', 'corner'] as const) {
-    devButton(`→${k}`, async () => {
+    devButton(`→ ${k}`, async () => {
       await ensureDocked();
       if (running) abort();
       const before = pilot.bot?.svg.getAttribute('class');
       await goTo(k);
       return k === 'corner' || pilot.bot?.svg.classList.contains(k === 'hover' ? 'hover' : k) || before !== pilot.bot?.svg.getAttribute('class');
-    });
+    }, 'spot');
   }
-  devButton('Dock', async () => { await ensureDocked(); return svg.classList.contains('docked'); });
-  devButton('Undock', async () => { scrollTo({ top: 0, behavior: 'instant' }); await sleep(1600); return !svg.classList.contains('docked') || slot.classList.contains('away'); });
-  devButton('Hop', () => { if (svg.classList.contains('docked')) return false; svg.dispatchEvent(new MouseEvent('click')); return true; });
+  devButton('Dock', async () => { await ensureDocked(); return svg.classList.contains('docked'); }, 'spot');
+  devButton('Undock', async () => { scrollTo({ top: 0, behavior: 'instant' }); await sleep(1600); return !svg.classList.contains('docked') || slot.classList.contains('away'); }, 'spot');
+  devButton('Hop', () => { if (svg.classList.contains('docked')) return false; svg.dispatchEvent(new MouseEvent('click')); return true; }, 'spot');
 }
