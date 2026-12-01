@@ -12,7 +12,7 @@ const { tool } = Astro.props;
   <div class="shot"><ToolVisual tool={tool} /></div>
   <div class="head">
     <!-- Icon slot: Pip assembles the icon here in the "build a tool" skit. -->
-    <span class="tool-icon"><ToolIcon icon={tool.icon} /></span>
+    <span class="tool-icon"><ToolIcon icon={tool.icon} src={tool.appIcon} /></span>
     <div class="meta">
       <span class="kind">{tool.kind}</span>
       {tool.example && <span class="badge">Example</span>}

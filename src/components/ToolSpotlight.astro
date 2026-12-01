@@ -19,7 +19,7 @@ const os = tool.platforms.map((p) => p.label.split(/[\s/(]/)[0]).filter((v, i, a
 <article class="card spotlight" data-tool={tool.slug}>
   <div class="copy">
     <div class="head">
-      <span class="tool-icon"><ToolIcon icon={tool.icon} /></span>
+      <span class="tool-icon"><ToolIcon icon={tool.icon} src={tool.appIcon} /></span>
       <span class="kind">{tool.kind} · v{tool.version} · <b>Latest</b></span>
     </div>
     <h3><a href={href(`/tools/${tool.slug}`)}>{tool.name}</a></h3>

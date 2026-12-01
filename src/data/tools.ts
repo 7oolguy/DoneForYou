@@ -16,6 +16,7 @@ export interface Tool {
   description: string;
   kind: 'Web app' | 'Desktop app' | 'CLI' | 'Browser extension' | 'Script' | 'Library';
   icon: 'tabs' | 'table' | 'palette' | 'file' | 'image';
+  appIcon?: string;   // the tool's real app icon (path under public/, without the base), shown instead of `icon`
   tags: string[];
   version: string;
   license: string;
@@ -42,8 +43,8 @@ export const tools: Tool[] = [
     name: 'WallUp',
     summary: 'Makes pixelated Pinterest pics sharp enough for a 4K wallpaper.',
     description: 'Found a great wallpaper on Pinterest and it’s a blurry 736 px on your 4K screen? WallUp upscales it 4× with AI (Real-ESRGAN, on your GPU), then frames it to your exact screens: crop, drag to reframe, fill or fit, rotate, exposure, contrast, warmth. A before/after slider shows what the AI did. Try it as your real wallpaper with Keep / Revert, save it to a plain-folder library, or set it on one or all displays. The original image is always kept, so you can re-crop later at full quality.',
-    kind: 'Desktop app', icon: 'image', tags: ['wallpaper', 'ai-upscale', 'macos', 'windows', 'python'],
-    version: '0.1.0', license: 'MIT', updated: '2026-12-01',
+    kind: 'Desktop app', icon: 'image', appIcon: '/icons/wallup.png', tags: ['wallpaper', 'ai-upscale', 'macos', 'windows', 'python'],
+    version: '0.1.1', license: 'MIT', updated: '2026-12-01',
     touches: [
       'The images you open, paste or drop (read).',
       'Image links you paste: downloaded once to open them (Pinterest links try the full-size original first).',
@@ -59,10 +60,11 @@ export const tools: Tool[] = [
       { title: 'Install and run:', code: 'python3 -m venv .venv && .venv/bin/pip install -e . && .venv/bin/python -m wallup' },
     ],
     changelog: [
+      { version: '0.1.1', date: '2026-12-01', notes: 'New app icon.' },
       { version: '0.1.0', date: '2026-12-01', notes: 'First release: AI upscale with denoise, screen presets, non-destructive crop, before/after, desktop preview, library. Windows support written but not yet tested.' },
     ],
     platforms: [
-      { label: 'macOS (Apple Silicon)', file: 'WallUp-0.1.0-macos-arm64.zip', size: '72.6 MB', url: 'https://github.com/7oolguy/WallUp/releases/download/v0.1.0/WallUp-0.1.0-macos-arm64.zip', sha256: '9964886148f871c8f051b06357758c49d129050eaac9ee53e64ee2f40de5b7f6' },
+      { label: 'macOS (Apple Silicon)', file: 'WallUp-0.1.1-macos-arm64.zip', size: '72.8 MB', url: 'https://github.com/7oolguy/WallUp/releases/download/v0.1.1/WallUp-0.1.1-macos-arm64.zip', sha256: 'e73ad49778627d918d8e026e6a20cfbd9a0e5cc26052a494038e049205f574e0' },
       { label: 'Windows / source code (GitHub)', store: 'https://github.com/7oolguy/WallUp#run-from-source' },
     ],
     repo: 'https://github.com/7oolguy/WallUp',

@@ -1,15 +1,25 @@
 ---
-/** Simple line icon for a tool, in the brand style (orange strokes on cream). */
+/**
+ * A tool's icon: its real app icon when it has one (`src`), else a simple line icon
+ * in the brand style (orange strokes on cream).
+ */
 import type { Tool } from '../data/tools';
-interface Props { icon: Tool['icon']; size?: number }
-const { icon, size = 28 } = Astro.props;
+import { href } from '../config/site';
+// tile: the icon sits in a framed tile and fills it; false = free-standing at `size`.
+interface Props { icon: Tool['icon']; src?: string; size?: number; tile?: boolean }
+const { icon, src, size = 28, tile = true } = Astro.props;
 ---
 
-<svg viewBox="0 0 32 32" width={size} height={size} fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{src ? <img class:list={["app-icon", { tile }]} src={href(src)} alt="" width={size} height={size} /> : <svg viewBox="0 0 32 32" width={size} height={size} fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
   {icon === 'tabs' && (<><rect x="4" y="9" width="24" height="17" rx="3" /><path d="M4 13 h24 M9 9 V6 h7 v3 M17 9 V6 h7 v3" /></>)}
   {icon === 'table' && (<><rect x="4" y="5" width="24" height="22" rx="3" /><path d="M4 12 h24 M4 19 h24 M13 5 v22" /><path d="M20 22 l2 2 4 -4" /></>)}
   {icon === 'palette' && (<><path d="M16 4 a12 12 0 1 0 0 24 c2 0 2.5 -1.6 1.8 -3 c-.8 -1.6 .2 -3 2 -3 h3.2 A5 5 0 0 0 28 17 A13 12 0 0 0 16 4 z" /><circle cx="10" cy="13" r="1.6" /><circle cx="15" cy="9" r="1.6" /><circle cx="21" cy="11" r="1.6" /></>)}
   {icon === 'image' && (<><rect x="4" y="6" width="24" height="20" rx="3" /><circle cx="11" cy="12.5" r="2" /><path d="M4 22 l7 -6 5 4 4 -3 8 6" /></>)}
-  {icon === 'image' && (<><rect x="4" y="6" width="24" height="20" rx="3" /><circle cx="11" cy="12.5" r="2" /><path d="M4 22 l7 -6 5 4 4 -3 8 6" /></>)}
   {icon === 'file' && (<><path d="M8 4 h11 l6 6 v18 H8 z" /><path d="M19 4 v6 h6 M12 17 h9 M12 21 h6" /></>)}
-</svg>
+</svg>}
+
+<style>
+  /* In a tile it is full-bleed: covers the tile it sits in (background and 1px border), keeping the tile's corners. */
+  .app-icon { display: block; border-radius: 22.5%; }  /* matches the icon's own corner radius */
+  .app-icon.tile { width: calc(100% + 2px); height: calc(100% + 2px); margin: -1px; border-radius: inherit; }
+</style>

@@ -44,7 +44,7 @@ const id = `v${Math.random().toString(36).slice(2, 8)}`;
   </div>
 ) : (
   <div class:list={['viz', 'plain', size]} aria-hidden="true">
-    <ToolIcon icon={tool.icon} size={size === 'lg' ? 96 : 64} />
+    <ToolIcon icon={tool.icon} src={tool.appIcon} tile={false} size={size === 'lg' ? 96 : 64} />
   </div>
 )}
 

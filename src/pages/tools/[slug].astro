@@ -20,7 +20,7 @@ const fmt = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en', { 
   <section class="container top">
     <a class="back" href={href('/#tools')}>&larr; All tools</a>
     <div class="title-row"><div class="title">
-      <span class="icon"><ToolIcon icon={tool.icon} size={36} /></span>
+      <span class="icon"><ToolIcon icon={tool.icon} src={tool.appIcon} size={36} /></span>
       <div>
         <p class="eyebrow">{tool.kind}{tool.example && ' · Example'}</p>
         <h1>{tool.name}</h1>
@@ -81,7 +81,7 @@ const fmt = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en', { 
   <dialog class="dl" data-download>
     <form method="dialog" class="dl-inner">
       <header>
-        <span class="icon small"><ToolIcon icon={tool.icon} size={22} /></span>
+        <span class="icon small"><ToolIcon icon={tool.icon} src={tool.appIcon} size={22} /></span>
         <b>Get {tool.name} {tool.version}</b>
         <button class="x" value="close" aria-label="Close">×</button>
       </header>
