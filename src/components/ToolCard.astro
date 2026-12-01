@@ -1,6 +1,7 @@
 ---
 import type { Tool } from '../data/tools';
 import ToolIcon from './ToolIcon.astro';
+import ToolVisual from './ToolVisual.astro';
 import { href } from '../config/site';
 
 interface Props { tool: Tool }
@@ -8,6 +9,7 @@ const { tool } = Astro.props;
 ---
 
 <article class="card" data-tool={tool.slug}>
+  <div class="shot"><ToolVisual tool={tool} /></div>
   <div class="head">
     <!-- Icon slot: Pip assembles the icon here in the "build a tool" skit. -->
     <span class="tool-icon"><ToolIcon icon={tool.icon} /></span>
@@ -38,6 +40,9 @@ const { tool } = Astro.props;
     transition: border-color 0.2s, translate 0.2s;
   }
   .card:hover { border-color: var(--accent); translate: 0 -2px; }
+  /* Showcase strip bleeds to the card edges; it sits above the stretched link so it stays draggable. */
+  .shot { position: relative; z-index: 1; margin: -24px -24px 6px; }
+  .shot :global(.viz) { border: 0; border-bottom: 1px solid var(--border); border-radius: var(--radius) var(--radius) 0 0; }
   .head { display: flex; align-items: center; gap: 12px; }
   .tool-icon {
     display: grid; place-items: center; flex: none;

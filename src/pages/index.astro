@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import ToolCard from '../components/ToolCard.astro';
+import ToolSpotlight from '../components/ToolSpotlight.astro';
 import Mascot from '../components/Mascot.astro';
 import { site } from '../config/site';
 import { tools } from '../data/tools';
@@ -64,9 +65,13 @@ const scope = {
     <div class="section-head">
       <p class="eyebrow">The shelf</p>
       <h2>Tools</h2>
+      <p class="sub">Each one does one job. Free, open source, and every download comes with a checksum.</p>
     </div>
     {tools.length > 0 ? (
-      <div class="grid">{tools.map((tool) => <ToolCard tool={tool} />)}</div>
+      <div class="grid">
+        <ToolSpotlight tool={tools[0]} />
+        {tools.slice(1).map((tool) => <ToolCard tool={tool} />)}
+      </div>
     ) : (
       <div class="empty">
         <p>The first tools are on their way. Got one you need? <a href="#request">Ask for it.</a></p>

@@ -1,0 +1,93 @@
+---
+/**
+ * Showcase art for a tool: what it does, shown instead of told.
+ * - visual 'upscale' (WallUp): before/after of one evening scene. The "before" is the same SVG
+ *   rasterised onto a tiny canvas and blown up with pixelated rendering, so it is a real
+ *   low-res version, not a fake blur. Hover or drag moves the split.
+ * - no visual: the tool's icon, large, on the page background.
+ */
+import type { Tool } from '../data/tools';
+import ToolIcon from './ToolIcon.astro';
+
+interface Props { tool: Tool; size?: 'md' | 'lg' }
+const { tool, size = 'md' } = Astro.props;
+// Gradient ids must be unique when two visuals share a page.
+const id = `v${Math.random().toString(36).slice(2, 8)}`;
+---
+
+{tool.visual === 'upscale' ? (
+  <div class:list={['viz', 'upscale', size]} data-upscale role="img"
+       aria-label={`${tool.name}: a pixelated wallpaper on the left, the same picture sharp on the right.`}>
+    <svg class="sharp" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id={`${id}s`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#3a3f52" /><stop offset="0.6" stop-color="#c77c5a" /><stop offset="1" stop-color="#efc08e" />
+        </linearGradient>
+        <linearGradient id={`${id}w`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#b9785a" /><stop offset="1" stop-color="#2c2b33" />
+        </linearGradient>
+      </defs>
+      <rect width="320" height="132" fill={`url(#${id}s)`} />
+      <circle cx="236" cy="88" r="18" fill="#f6dcb4" />
+      <path d="M0 132 L0 94 L34 76 L58 88 L92 60 L124 84 L150 72 L176 90 L214 68 L250 90 L284 72 L320 86 L320 132 Z" fill="#6b4e48" />
+      <path d="M0 132 L0 110 L30 100 L62 112 L98 94 L136 110 L172 100 L210 116 L248 102 L284 114 L320 104 L320 132 Z" fill="#3a3036" />
+      <rect y="132" width="320" height="48" fill={`url(#${id}w)`} />
+      <g stroke="#f6dcb4" stroke-linecap="round" opacity="0.7">
+        <path d="M218 140 h36" stroke-width="2" /><path d="M224 148 h24" stroke-width="1.6" />
+        <path d="M229 156 h14" stroke-width="1.2" /><path d="M233 164 h6" stroke-width="1" />
+      </g>
+    </svg>
+    <canvas class="pixel" width="40" height="23" aria-hidden="true"></canvas>
+    <span class="split" aria-hidden="true"><span class="knob"></span></span>
+    <span class="tag before">Before · 736 px</span>
+    <span class="tag after">After · 4K</span>
+  </div>
+) : (
+  <div class:list={['viz', 'plain', size]} aria-hidden="true">
+    <ToolIcon icon={tool.icon} size={size === 'lg' ? 96 : 64} />
+  </div>
+)}
+
+<script>
+  // Rasterise each scene onto its tiny canvas (the "before"), then let the split follow the pointer.
+  document.querySelectorAll<HTMLElement>('[data-upscale]').forEach((viz) => {
+    const svg = viz.querySelector('svg')!, canvas = viz.querySelector('canvas')!;
+    const img = new Image();
+    img.onload = () => canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+
+    const follow = (e: PointerEvent) => {
+      const r = viz.getBoundingClientRect();
+      viz.style.setProperty('--pos', `${Math.min(96, Math.max(4, ((e.clientX - r.left) / r.width) * 100))}%`);
+    };
+    viz.addEventListener('pointermove', follow);
+    viz.addEventListener('pointerdown', follow);
+    viz.addEventListener('pointerleave', () => viz.style.removeProperty('--pos'));
+  });
+</script>
+
+<style>
+  .viz { --pos: 50%; position: relative; overflow: hidden; border-radius: 10px; aspect-ratio: 16 / 9; width: 100%; border: 1px solid var(--border); }
+  .viz.lg { aspect-ratio: 21 / 9; }
+  @media (max-width: 700px) { .viz.lg { aspect-ratio: 16 / 9; } }
+
+  .upscale { cursor: ew-resize; touch-action: pan-y; background: #3a3036; }
+  .upscale svg, .upscale canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  /* The low-res copy covers the left part of the frame, up to the split. It crops like the SVG's
+     "slice" (object-fit: cover), so both halves stay aligned on any frame ratio. */
+  .upscale canvas { object-fit: cover; image-rendering: pixelated; clip-path: inset(0 calc(100% - var(--pos)) 0 0); }
+  .split { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; translate: -1px 0; background: rgba(255, 255, 255, 0.9); }
+  .knob {
+    position: absolute; top: 50%; left: 50%; translate: -50% -50%; width: 26px; height: 26px; border-radius: 50%;
+    background: #fff center / 14px no-repeat
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%231c1b19' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 4 2 8l4 4M10 4l4 4-4 4'/%3E%3C/svg%3E");
+  }
+  .tag {
+    position: absolute; bottom: 10px; font: 600 11px/1 var(--mono); color: #fff;
+    padding: 5px 7px; border-radius: 6px; background: rgba(20, 18, 22, 0.6); pointer-events: none;
+  }
+  .tag.before { left: 10px; }
+  .tag.after { right: 10px; }
+
+  .plain { display: grid; place-items: center; color: var(--accent); background: var(--bg); }
+</style>

@@ -26,11 +26,14 @@ export interface Tool {
   changelog: { version: string; date: string; notes: string }[];
   platforms: Platform[];
   repo?: string;
+  highlights?: string[];      // 2–4 short selling points, shown as chips on the spotlight and tool page
+  visual?: 'upscale';         // custom showcase in ToolVisual.astro; omitted = the icon, large
   example?: boolean;  // demo entry: shown with an "Example" badge, downloads are mocked
 }
 
 /**
- * The catalog. Binaries come only from each tool's GitHub Releases; checksums are copied
+ * The catalog, newest first: the first entry gets the home-page spotlight.
+ * Binaries come only from each tool's GitHub Releases; checksums are copied
  * from the release's .sha256 file. `example: true` marks made-up demo entries (mocked downloads).
  */
 export const tools: Tool[] = [
@@ -63,6 +66,8 @@ export const tools: Tool[] = [
       { label: 'Windows / source code (GitHub)', store: 'https://github.com/7oolguy/WallUp#run-from-source' },
     ],
     repo: 'https://github.com/7oolguy/WallUp',
+    highlights: ['4× AI upscale', 'Runs on your GPU', 'Fits any screen', 'Nothing uploaded'],
+    visual: 'upscale',
   },
 ];
 

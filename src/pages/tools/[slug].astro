@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import ToolIcon from '../../components/ToolIcon.astro';
+import ToolVisual from '../../components/ToolVisual.astro';
 import { tools, type Tool } from '../../data/tools';
 import { site, href } from '../../config/site';
 import Mascot from '../../components/Mascot.astro';
@@ -10,6 +11,8 @@ export function getStaticPaths() {
 }
 
 const { tool } = Astro.props as { tool: Tool };
+// Primary CTA names the main download so OS and size are visible before the dialog.
+const main = tool.platforms.find((p) => p.file);
 const fmt = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en', { year: 'numeric', month: 'short', day: 'numeric' });
 ---
 
@@ -24,14 +27,18 @@ const fmt = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en', { 
       </div>
     </div><Mascot size={130} class="page-mascot" dock /></div>
     <p class="lead">{tool.summary}</p>
+    {tool.highlights && <ul class="highlights">{tool.highlights.map((h) => <li>{h}</li>)}</ul>}
     {tool.example && (
       <p class="demo-note">This is an example entry to show how the site works. The tool, its files and checksums are made up.</p>
     )}
     <div class="cta" id="get">
-      <button class="btn btn-primary" data-open-download>Get {tool.name}</button>
+      <button class="btn btn-primary" data-open-download>
+        {main ? `Download for ${main.label.split(' ')[0]}` : `Get ${tool.name}`}
+      </button>
       {tool.repo && <a class="btn btn-ghost" href={tool.repo}>View source</a>}
       <a class="btn btn-ghost" href={href(`/request?tool=${tool.slug}`)}>Request a change</a>
     </div>
+    <div class="stage"><ToolVisual tool={tool} size="lg" /></div>
   </section>
 
   <section class="container layout">
@@ -171,6 +178,11 @@ const fmt = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en', { 
   .demo-note { font: 13px/1.4 var(--mono); color: var(--accent); border: 1px dashed var(--accent); border-radius: 10px; padding: 8px 12px; max-width: 70ch; }
   .cta { display: flex; flex-wrap: wrap; gap: 10px; }
   .cta button { font: inherit; font-weight: 600; cursor: pointer; }
+  /* Same ✓ list as the home page Scope section, inline. */
+  .highlights { display: flex; flex-wrap: wrap; gap: 6px 22px; list-style: none; margin: 0; padding: 0; font-size: 15px; }
+  .highlights li { display: flex; gap: 8px; align-items: baseline; }
+  .highlights li::before { content: '✓'; font: 700 13px/1 var(--mono); color: var(--accent); }
+  .stage { margin-top: 18px; }
 
   .layout { display: grid; grid-template-columns: 1fr 320px; gap: 40px; padding-block: 24px 64px; }
   @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }

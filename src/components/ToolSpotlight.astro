@@ -1,0 +1,78 @@
+---
+/**
+ * Home-page spotlight for the newest tool: a wide card, demo on the right, copy on the left.
+ * Same visual language as the rest of the site (surface, 1px border, ✓ list), only bigger.
+ * Keeps the `.card` class and the `.tool-icon` slot so Pip's card skits (polish, build, bolts…) still work.
+ */
+import type { Tool } from '../data/tools';
+import ToolIcon from './ToolIcon.astro';
+import ToolVisual from './ToolVisual.astro';
+import { href } from '../config/site';
+
+interface Props { tool: Tool }
+const { tool } = Astro.props;
+// Primary CTA names the main download (first platform with a file) so the size is visible upfront.
+const main = tool.platforms.find((p) => p.file);
+const os = tool.platforms.map((p) => p.label.split(/[\s/(]/)[0]).filter((v, i, a) => a.indexOf(v) === i);
+---
+
+<article class="card spotlight" data-tool={tool.slug}>
+  <div class="copy">
+    <div class="head">
+      <span class="tool-icon"><ToolIcon icon={tool.icon} /></span>
+      <span class="kind">{tool.kind} · v{tool.version} · <b>Latest</b></span>
+    </div>
+    <h3><a href={href(`/tools/${tool.slug}`)}>{tool.name}</a></h3>
+    <p class="summary">{tool.summary}</p>
+    {tool.highlights && <ul class="highlights">{tool.highlights.map((h) => <li>{h}</li>)}</ul>}
+    <div class="actions">
+      <a class="btn btn-primary" href={href(`/tools/${tool.slug}#get`)}>
+        {main ? `Download for ${main.label.split(' ')[0]}` : `Get ${tool.name}`}
+      </a>
+      <a class="btn btn-ghost" href={href(`/tools/${tool.slug}`)}>Details</a>
+    </div>
+    <p class="fine">{[main?.size, tool.license, os.join(' / ')].filter(Boolean).join(' · ')}</p>
+  </div>
+  <div class="stage"><ToolVisual tool={tool} /></div>
+</article>
+
+<style>
+  .spotlight {
+    grid-column: 1 / -1;
+    position: relative;
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 36px; align-items: center;
+    padding: 28px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    transition: border-color 0.2s;
+  }
+  .spotlight:hover { border-color: var(--accent); }
+
+  .copy { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .head { display: flex; align-items: center; gap: 12px; }
+  .tool-icon {
+    display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 12px;
+    background: var(--bg); color: var(--accent); border: 1px solid var(--border);
+  }
+  .kind { font: 600 12px/1 var(--mono); color: var(--muted); text-transform: uppercase; }
+  .kind b { color: var(--accent); font-weight: 600; }
+
+  h3 { font-size: clamp(30px, 4vw, 40px); font-weight: 800; }
+  h3 a { text-decoration: none; }
+  .summary { font-size: 17px; color: var(--muted); max-width: 44ch; }
+
+  /* Same ✓ list as the Scope section, in two columns. */
+  .highlights { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, max-content); gap: 6px 24px; font-size: 15px; }
+  .highlights li { display: flex; gap: 8px; align-items: baseline; }
+  .highlights li::before { content: '✓'; font: 700 13px/1 var(--mono); color: var(--accent); }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+  .fine { font: 12px/1.4 var(--mono); color: var(--muted); }
+
+  .stage { min-width: 0; }
+
+  @media (max-width: 860px) {
+    .spotlight { grid-template-columns: 1fr; padding: 20px; gap: 22px; }
+    .stage { order: -1; }
+  }
+  @media (max-width: 420px) { .highlights { grid-template-columns: 1fr; } }
+</style>
