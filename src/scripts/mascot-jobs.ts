@@ -10,7 +10,7 @@ import { pilot, flyTo, toOffset, setPose, goToSpot, origin } from './mascot-pilo
 import { isClear, twinkle, remember, CARDS, brainBusy } from './mascot-brain';
 import {
   skits, run, step, Aborted, currentToken, onCleanup, overlay, sparks, dust, lookAt,
-  setMood, fromBack, toBack, armTo, MOODS,
+  setMood, fromBack, toBack, armTo, MOODS, forcePlay, devButton,
 } from './mascot-skits';
 
 MOODS.push('costume-on', 'dancing', 'waving', 'reading', 'point-r', 'point-l', 'screwing', 'painting', 'pushing', 'pushing-r', 'grunt', 'thumbs', 'nap', 'interested',
@@ -66,10 +66,14 @@ function decorate(r: DOMRect, html = '') {
 
 // ---- 6. Reads along ------------------------------------------------------------------
 async function read(bot: Bot, t: number) {
-  const heads = [...document.querySelectorAll<HTMLElement>('.section-head h2')].filter((h) => onView(h, 120));
-  const head = heads.find((h) => { const r = h.getBoundingClientRect(); const { w, h: hh } = size(); return isClear(r.left + r.width + 8, r.top - hh * SEAT); });
+  // Sits right after the heading's TEXT (headings are full-width blocks, so the element
+  // box would never leave room), on the text's baseline.
+  const textBox = (hd: Element) => { const rg = document.createRange(); rg.selectNodeContents(hd); return rg.getBoundingClientRect(); };
+  const spot = (hd: Element) => { const tr = textBox(hd); return { left: tr.right + 10, top: tr.bottom - size().h * SEAT }; };
+  const heads = [...document.querySelectorAll<HTMLElement>('.section-head h2')].filter((hd) => onView(hd, 120));
+  const head = heads.find((hd) => { const p = spot(hd); return isClear(p.left, p.top, [0.08, 0.3, 0.55, 0.78]); });
   if (!head) return;
-  await flyNear(t, head, (r) => ({ left: r.right + 8, top: r.top + r.height - size().h * SEAT }));
+  await flyNear(t, head, () => spot(head));
   setPose('perch');
   await fromBack(bot, t, 'hold-book');
   setMood(bot, 'front', 'hold-book', 'reading');
@@ -268,11 +272,13 @@ async function paint(bot: Bot, t: number) {
 
 // ---- 12. Waters the empty state ----------------------------------------------------------
 async function water(bot: Bot, t: number) {
-  const el = document.querySelector<HTMLElement>('.empty');
-  if (!el || !onView(el, 80) || el.dataset.sprouted) return;
   const { w, h } = size();
   const fx = 0.3;
-  if (!isClear(el.getBoundingClientRect().left + (el.getBoundingClientRect().width - w) * fx, el.getBoundingClientRect().top - h - 30, [0.1, 0.4, 0.7])) return;
+  // The empty state if it's there, otherwise any card with room above it (one sprout each).
+  const roomAbove = (c: HTMLElement) => { const r = c.getBoundingClientRect(); return isClear(r.left + (r.width - w) * fx, r.top - h - 30, [0.1, 0.4, 0.7]); };
+  const el = [...document.querySelectorAll<HTMLElement>('.empty, .grid .card, ' + CARDS)]
+    .find((c) => onView(c, 80) && !c.dataset.sprouted && roomAbove(c));
+  if (!el) return;
   await flyNear(t, el, (r) => ({ left: r.left + (r.width - w) * fx, top: r.top - h - 30 }));
   await fromBack(bot, t, 'hold-can');
   setMood(bot, 'front', 'hold-can');
@@ -702,26 +708,17 @@ if (!reduced && mascot()) {
 // DEV ONLY: buttons for the jobs, appended to the dev panel from mascot-skits.ts.
 if (import.meta.env.DEV && !reduced) {
   setTimeout(() => {
-    const panel = document.querySelector('[data-dev-panel]');
-    if (!panel) return;
-    const svg = mascot()!.svg;
-    const ensureDocked = async () => {
-      if (pilot.bot) return;
-      scrollTo({ top: svg.parentElement!.getBoundingClientRect().bottom + scrollY + 40, behavior: 'instant' });
-      await sleep(1700);
-    };
-    const jobs: [string, () => void | Promise<void>][] = [
-      ...['dance', 'read', 'polish', 'bolts', 'push', 'paint', 'water', 'chase', 'nap', 'thumbs', 'welcome'].map((n): [string, () => Promise<void>] =>
-        [n, async () => { if (skits[n].dock) await ensureDocked(); if (n === 'nap') lastActivity = 0; run(n); }]),
-      ['point', async () => { await ensureDocked(); pointTarget = [...document.querySelectorAll<HTMLElement>('main .btn')].find((b) => onView(b, 40) && !b.closest('.hero')) ?? null; run('point'); }],
-      ['deliver', async () => { await ensureDocked(); deliverTarget = [...document.querySelectorAll<HTMLElement>('.empty, ' + CARDS)].find((c) => onView(c, 60)) ?? null; run('deliver'); }],
-    ];
-    for (const [name, fn] of jobs) {
-      const b = document.createElement('button');
-      b.textContent = name;
-      Object.assign(b.style, { padding: '7px 10px', borderRadius: '8px', border: '1px solid #4a3a30', background: '#2a1f1a', color: '#ffd9c7', cursor: 'pointer' });
-      b.addEventListener('click', () => void fn());
-      panel.append(b);
+    for (const n of ['dance', 'read', 'polish', 'bolts', 'push', 'paint', 'water', 'chase', 'thumbs', 'welcome']) {
+      devButton(n, () => forcePlay(n), 'job');
     }
+    devButton('nap', () => { lastActivity = 0; return forcePlay('nap'); }, 'job');
+    devButton('point', () => {
+      pointTarget = [...document.querySelectorAll<HTMLElement>('main .btn')].find((b) => onView(b, 40) && !b.closest('.hero')) ?? null;
+      return pointTarget ? forcePlay('point') : false;
+    }, 'job');
+    devButton('deliver', () => {
+      deliverTarget = [...document.querySelectorAll<HTMLElement>('.grid .card, ' + CARDS)].find((c) => onView(c, 60)) ?? null;
+      return deliverTarget ? forcePlay('deliver') : false;
+    }, 'job');
   }, 0);
 }

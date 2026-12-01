@@ -47,10 +47,25 @@ export function isClear(left: number, top: number, fys = [0.15, 0.4, 0.65, 0.88]
     for (const fy of fys) {
       const x = left + w * fx, y = top + h * fy;
       const hit = document.elementsFromPoint(x, y).find((e) => !e.closest('svg.mascot, [data-dev-panel]'));
-      if (hit?.closest('p, h1, h2, h3, h4, li, a, button, label, code, pre, input, textarea, img, nav, em, strong, span')) return false;
+      if (!hit) continue;
+      // Controls and media block by their whole box.
+      if (hit.closest('a, button, input, textarea, select, label, img, code, pre, nav')) return false;
+      // Text blocks (headings, paragraphs...) only block where the text actually is:
+      // a short heading's empty right side is free space.
+      const block = hit.closest('p, h1, h2, h3, h4, li, em, strong, span');
+      if (block && overText(block, x, y)) return false;
     }
   }
   return true;
+}
+/** Is (x, y) on one of the element's rendered text lines (with a little margin)? */
+function overText(el: Element, x: number, y: number) {
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  for (const r of range.getClientRects()) {
+    if (x >= r.left - 6 && x <= r.right + 6 && y >= r.top - 4 && y <= r.bottom + 4) return true;
+  }
+  return false;
 }
 // Which parts of his box to test: above the edge he sits/stands on, below the one he hangs from.
 const ABOVE_EDGE = [0.08, 0.3, 0.55, 0.78];

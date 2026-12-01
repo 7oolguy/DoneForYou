@@ -9,7 +9,7 @@ import { pilot, flyTo, haltFlight, toOffset, setPose, goToSpot, origin } from '.
 import { isClear, twinkle, remember, CARDS, brainBusy } from './mascot-brain';
 import {
   skits, run, step, Aborted, currentToken, onCleanup, overlay, sparks, dust, lookAt,
-  setMood, fromBack, toBack, armTo, MOODS, pt, isRunning,
+  setMood, fromBack, toBack, armTo, MOODS, pt, isRunning, forcePlay, devButton,
 } from './mascot-skits';
 
 MOODS.push('token-bump', 'dragging');
@@ -707,27 +707,19 @@ if (!reduced && bot0) {
 
   if (import.meta.env.DEV) {
     setTimeout(() => {
-      const panel = document.querySelector('[data-dev-panel]');
-      if (!panel) return;
-      const ensureDocked = async () => {
-        if (pilot.bot) return;
-        scrollTo({ top: bot0.svg.parentElement!.getBoundingClientRect().bottom + scrollY + 40, behavior: 'instant' });
-        await sleep(1700);
-      };
-      const buttons: [string, () => Promise<void>][] = [
-        ['coin', async () => { await ensureDocked(); spawnCoin(); }],
-        ['beat AI', async () => { await ensureDocked(); run('beatAI'); }],
-        ['build tool', async () => { await ensureDocked(); run('buildTool'); }],
-        ['hide', async () => { await ensureDocked(); run('hide'); }],
-        ['tokens=0', async () => { tokens = 0; try { localStorage.removeItem(TOKEN_KEY); } catch { /**/ } showTokens(); }],
-      ];
-      for (const [name, fn] of buttons) {
-        const b = document.createElement('button');
-        b.textContent = name;
-        Object.assign(b.style, { padding: '7px 10px', borderRadius: '8px', border: '1px solid #2f4a3a', background: '#17261d', color: '#c7ffd9', cursor: 'pointer' });
-        b.addEventListener('click', () => void fn());
-        panel.append(b);
-      }
+      devButton('coin', async () => {
+        if (coin) return true;
+        if (!pilot.bot) {                     // coins only appear while he's roaming
+          scrollTo({ top: bot0.svg.parentElement!.getBoundingClientRect().bottom + scrollY + 40, behavior: 'instant' });
+          for (let i = 0; i < 30 && !pilot.bot; i++) await sleep(100);
+        }
+        spawnCoin();
+        return !!coin;                        // false = no card on screen to put it on
+      }, 'extra');
+      devButton('beat AI', () => forcePlay('beatAI'), 'extra');
+      devButton('build tool', () => forcePlay('buildTool'), 'extra');
+      devButton('hide', () => forcePlay('hide'), 'extra');
+      devButton('tokens=0', () => { tokens = 0; try { localStorage.removeItem(TOKEN_KEY); } catch { /**/ } showTokens(); return true; }, 'extra');
     }, 0);
   }
 }

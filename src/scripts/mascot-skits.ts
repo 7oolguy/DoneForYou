@@ -746,37 +746,79 @@ if (!reduced && bots.some((b) => b.svg.hasAttribute('data-dock'))) {
  * animation on demand. Also exposes mascotSkit('drop' | 'fix') in the console.
  * TODO: remove once the animations are signed off.
  */
+/** Dock him (scroll the hero away) and wait for the dock flight to land. */
+async function ensureDocked() {
+  const svg = bots.find((b) => b.svg.hasAttribute('data-dock'))!.svg;
+  if (svg.classList.contains('docked') && pilot.bot) return;
+  scrollTo({ top: svg.parentElement!.getBoundingClientRect().bottom + scrollY + 40, behavior: 'instant' });
+  for (let i = 0; i < 40 && !(svg.classList.contains('docked') && pilot.bot && !svg.classList.contains('flying')); i++) await sleep(100);
+}
+
+/**
+ * DEV: start a skit NOW. Unlike run() (which politely does nothing when he's busy), this
+ * cancels whatever skit is playing, gets him off a hang/peek spot, waits for flights to
+ * land, and retries for up to 8s. Resolves true once the skit is actually running.
+ */
+export async function forcePlay(name: SkitName): Promise<boolean> {
+  const meta = skits[name];
+  if (!meta) return false;
+  if (meta.dock) await ensureDocked();
+  const bot = bots.find((b) => b.svg.hasAttribute('data-dock'))!;
+  const t0 = performance.now();
+  // Sections to try in turn when the skit finds nothing to act on where we are.
+  const sections = [...document.querySelectorAll<HTMLElement>('main > section')].filter((sec) => !sec.querySelector('.mascot-slot'));
+  let next = 0;
+  while (performance.now() - t0 < 14000) {
+    if (running && history[0] === name) return true;
+    if (running) abort();                                   // stop the current skit
+    else if (bot.svg.matches('.hang, .peek') && !meta.anyPose && pilot.bot) { await goTo('corner'); continue; }
+    else if (!brainBusy() && !bot.svg.classList.contains('flying')) {
+      const before = token;
+      void run(name);
+      await sleep(40);
+      if (running && history[0] === name) return true;
+      // It started and ended at once: nothing to act on in view (no card, no heading...).
+      // Scroll to the next part of the page and try again there.
+      if (history[0] === name && token !== before && meta.dock && next < sections.length) {
+        sections[next++].scrollIntoView({ block: 'start', behavior: 'instant' });
+        scrollBy({ top: -80, behavior: 'instant' });
+        await sleep(1000);
+        continue;
+      }
+    }
+    await sleep(120);
+  }
+  return false;
+}
+
+/** DEV: a panel button that shows progress (…), success (green) or failure (red). */
+export function devButton(label: string, fn: () => Promise<boolean | void> | boolean | void, tone: 'base' | 'job' | 'extra' = 'base') {
+  const colors = { base: ['#1c1b19', '#3a3835', '#efede8'], job: ['#2a1f1a', '#4a3a30', '#ffd9c7'], extra: ['#17261d', '#2f4a3a', '#c7ffd9'] }[tone];
+  const b = document.createElement('button');
+  b.textContent = label;
+  Object.assign(b.style, { padding: '7px 10px', borderRadius: '8px', border: `1px solid ${colors[1]}`, background: colors[0], color: colors[2], cursor: 'pointer', transition: 'background 0.2s' });
+  b.addEventListener('click', async () => {
+    if (b.dataset.busy) return;
+    b.dataset.busy = '1';
+    b.textContent = label + ' …';
+    let ok: boolean | void = true;
+    try { ok = await fn(); } catch { ok = false; }
+    b.textContent = label;
+    delete b.dataset.busy;
+    b.style.background = ok === false ? '#5a1f1a' : '#1f4a2a';
+    setTimeout(() => { b.style.background = colors[0]; }, 600);
+  });
+  document.querySelector('[data-dev-panel]')?.append(b);
+  return b;
+}
+
 function devPanel() {
   (window as unknown as { mascotSkit: typeof run }).mascotSkit = run;
+  (window as unknown as { mascotPlay: typeof forcePlay }).mascotPlay = forcePlay;
   (window as unknown as { mascotState: () => object }).mascotState = () => ({ running, token, history: [...history], pose: pilot.bot?.svg.getAttribute('class'), pos: { ...pilot.pos } });
   (window as unknown as { mascotGo: typeof goTo }).mascotGo = goTo;
   const svg = bots.find((b) => b.svg.hasAttribute('data-dock'))!.svg;
   const slot = svg.parentElement!;
-
-  // Skits need him docked: scroll the hero away, wait for the flight, then play.
-  const ensureDocked = async () => {
-    if (svg.classList.contains('docked') && !svg.classList.contains('flying')) return;
-    scrollTo({ top: slot.getBoundingClientRect().bottom + scrollY + 40, behavior: 'instant' });
-    await sleep(1700);
-  };
-  const play = (name: SkitName) => async () => { if (skits[name].dock) await ensureDocked(); run(name); };
-  const actions: [string, () => void][] = [
-    ['Drop', play('drop')],
-    ['Fix', play('fix')],
-    ['Trip', play('trip')],
-    ['Stretch', play('stretch')],
-    ['Yawn', play('yawn')],
-    ['Antenna', play('antennaCheck')],
-    ['Chest', play('chestTap')],
-    ['Sneeze', play('sneeze')],
-    ['Drink', play('drink')],
-    ['Startle', () => { startleTarget = document.querySelector('a.btn'); run('startled'); }],
-    ...(['perch', 'ride', 'hover', 'peek', 'hang', 'corner'] as const).map((k): [string, () => void] =>
-      [`→${k}`, async () => { await ensureDocked(); await goTo(k); }]),
-    ['Dock', () => scrollTo({ top: slot.getBoundingClientRect().bottom + scrollY + 40, behavior: 'instant' })],
-    ['Undock', () => scrollTo({ top: 0, behavior: 'instant' })],
-    ['Hop', () => { if (!svg.classList.contains('docked')) svg.dispatchEvent(new MouseEvent('click')); }],
-  ];
 
   const panel = document.createElement('div');
   panel.dataset.devPanel = '';
@@ -790,12 +832,24 @@ function devPanel() {
   label.textContent = 'DEV';
   Object.assign(label.style, { color: '#ff7148', alignSelf: 'center', padding: '0 4px' });
   panel.append(label);
-  for (const [name, fn] of actions) {
-    const b = document.createElement('button');
-    b.textContent = name;
-    Object.assign(b.style, { padding: '7px 10px', borderRadius: '8px', border: '1px solid #3a3835', background: '#1c1b19', color: '#efede8', cursor: 'pointer' });
-    b.addEventListener('click', fn);
-    panel.append(b);
-  }
   document.body.append(panel);
+
+  const skitButtons: [string, string][] = [
+    ['Drop', 'drop'], ['Fix', 'fix'], ['Trip', 'trip'], ['Stretch', 'stretch'], ['Yawn', 'yawn'],
+    ['Antenna', 'antennaCheck'], ['Chest', 'chestTap'], ['Sneeze', 'sneeze'], ['Drink', 'drink'],
+  ];
+  for (const [l, n] of skitButtons) devButton(l, () => forcePlay(n));
+  devButton('Startle', () => { startleTarget = document.querySelector('a.btn'); return forcePlay('startled'); });
+  for (const k of ['perch', 'ride', 'hover', 'peek', 'hang', 'corner'] as const) {
+    devButton(`→${k}`, async () => {
+      await ensureDocked();
+      if (running) abort();
+      const before = pilot.bot?.svg.getAttribute('class');
+      await goTo(k);
+      return k === 'corner' || pilot.bot?.svg.classList.contains(k === 'hover' ? 'hover' : k) || before !== pilot.bot?.svg.getAttribute('class');
+    });
+  }
+  devButton('Dock', async () => { await ensureDocked(); return svg.classList.contains('docked'); });
+  devButton('Undock', async () => { scrollTo({ top: 0, behavior: 'instant' }); await sleep(1600); return !svg.classList.contains('docked') || slot.classList.contains('away'); });
+  devButton('Hop', () => { if (svg.classList.contains('docked')) return false; svg.dispatchEvent(new MouseEvent('click')); return true; });
 }
