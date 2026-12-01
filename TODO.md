@@ -51,32 +51,33 @@
 - [ ] Announce (LinkedIn, GitHub profile README, …).
 
 ## Mascot
-- [ ] Phase 5 rules: move out of the cursor's way; mobile (fewer actions, stay out of the thumb zone, smaller set of spots); "hide robot" switch in the footer (remembered per visitor).
-- [ ] Untested triggers: point at buttons, deliver tool card, build section, highlight selection, nap, scroll-back present.
+- [x] Phase 5 rules: move out of the cursor's way; mobile (fewer actions, stay out of the thumb zone, smaller set of spots); "hide robot" switch in the footer (remembered per visitor).
+- [ ] Untested triggers: point at buttons, deliver tool card, build section, highlight selection, scroll-back present, link sign (no external links yet).
+- [ ] Tune on a real phone (mobile mode: top-right dock, calmer spots, no card breaking on touch).
 - [ ] Remove the DEV test panel (`devPanel()` in `mascot-skits.ts` + job buttons in `mascot-jobs.ts`) once animations are signed off.
 - [ ] Performance pass: pause loops when the tab is hidden; check CPU on low-end phones.
 
-- [ ] Pip on every page, each page with its own unique interaction (e.g. /about: writing his diary; /request: reading the form over your shoulder and stamping it; /tools/*: demoing that tool).
+- [x] Pip on every page, each page with its own unique interaction (e.g. /about: writing his diary; /request: reading the form over your shoulder and stamping it; /tools/*: demoing that tool).
 
 ### Ideas backlog
-- [ ] Request inbox: grabs the envelope on a submitted request, reads it, files it in a drawer from behind his back.
-- [ ] Donation thank-you: happy jig + draws a heart in the air with smoke when the support button is clicked.
-- [ ] Fixes himself: a bolt falls off him, arm droops, he screws it back.
-- [ ] Battery low: after a long session he dims and slows, plugs into a card to charge, perks up.
-- [ ] Pet spark: a little floating spark follows him; they play fetch.
-- [ ] Diary: on /about he writes in a logbook and closes it shyly when noticed.
-- [ ] Time of day: coffee in the morning, night-cap and goodnight wave late at night.
-- [ ] Seasonal outfits: Santa hat (Dec), pumpkin (Halloween), confetti (New Year), party hat (site anniversary).
-- [ ] Weather umbrella (optional; needs a weather lookup, privacy-sensitive).
-- [ ] Theme switch reaction: squints at the light / sunglasses.
-- [ ] Cursor tag: hold the cursor still near him and he tries to tag it.
-- [ ] Tickle: rapid clicks make him giggle; too many and he gets grumpy and flies off.
-- [ ] Secret trick: Konami code / typing "hi" -> backflip with fireworks.
-- [ ] Remembers the visitor's name (opt-in only).
-- [ ] Rocket ride across the top, smoke trail spelling "Free tools" (rare).
-- [ ] Construction day: cones + tape on a section, he works in a hard hat until it's clean.
-- [ ] Overscroll bumper at the top/bottom of the page.
-- [ ] Link preview sign for external links ("GitHub ↗").
-- [ ] Copy button helper on code blocks + thumbs-up.
-- [ ] Loading buddy: juggles while something loads.
+- [x] Request inbox: grabs the envelope on a submitted request, reads it, files it in a drawer from behind his back.
+- [x] Donation thank-you: happy jig + draws a heart in the air with smoke when the support button is clicked.
+- [x] Fixes himself: a bolt falls off him, arm droops, he screws it back.
+- [x] Battery low: after a long session he dims and slows, plugs into a card to charge, perks up.
+- [x] Pet spark: a little floating spark follows him; they play fetch.
+- [x] Diary: on /about he writes in a logbook and closes it shyly when noticed.
+- [x] Time of day: coffee in the morning, night-cap and goodnight wave late at night.
+- [x] Seasonal outfits: Santa hat (Dec), pumpkin (Halloween), confetti (New Year), party hat (site anniversary).
+- [ ] Weather umbrella (optional; needs a weather lookup, privacy-sensitive) — skipped for now.
+- [x] Theme switch reaction: squints at the light / sunglasses.
+- [x] Cursor tag: hold the cursor still near him and he tries to tag it.
+- [x] Tickle: rapid clicks make him giggle; too many and he gets grumpy and flies off.
+- [x] Secret trick: Konami code / typing "hi" -> backflip with fireworks.
+- [ ] Remembers the visitor's name (opt-in only) — needs a design decision on how to ask.
+- [x] Rocket ride across the top, smoke trail spelling "Free tools" (rare).
+- [x] Construction day: cones + tape on a section, he works in a hard hat until it's clean.
+- [x] Overscroll bumper at the top/bottom of the page.
+- [x] Link preview sign for external links ("GitHub ↗").
+- [x] Copy button helper on code blocks + thumbs-up.
+- [x] Loading buddy: juggles while something loads.
 

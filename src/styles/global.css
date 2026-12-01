@@ -101,6 +101,9 @@ p { margin: 0; }
   letter-spacing: 0.08em;
 }
 
+/* Robot hidden by the visitor (footer switch). */
+.no-robot .mascot-slot, .no-robot svg.mascot, .no-robot [data-dev-panel] { display: none !important; }
+
 /* While dragging the mascot or a card: no text selection anywhere. */
 .no-select, .no-select * { user-select: none !important; -webkit-user-select: none !important; }
 

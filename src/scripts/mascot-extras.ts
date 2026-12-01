@@ -9,10 +9,10 @@ import { pilot, flyTo, haltFlight, toOffset, setPose, goToSpot, origin } from '.
 import { isClear, twinkle, remember, CARDS, brainBusy } from './mascot-brain';
 import {
   skits, run, step, Aborted, currentToken, onCleanup, overlay, sparks, dust, lookAt,
-  setMood, fromBack, toBack, armTo, MOODS, pt, isRunning, forcePlay, devButton,
+  setMood, fromBack, toBack, armTo, MOODS, pt, isRunning, forcePlay, devButton, onCard,
 } from './mascot-skits';
 
-MOODS.push('token-bump', 'dragging');
+MOODS.push('dragging', 'hold-pig');
 
 const vw = () => document.documentElement.clientWidth;
 const vh = () => document.documentElement.clientHeight;
@@ -48,18 +48,10 @@ const TOKEN_KEY = 'dfy-tokens';
 let tokens = 0;
 try { tokens = Number(localStorage.getItem(TOKEN_KEY) ?? 0) || 0; } catch { /* private mode: count resets */ }
 
-function showTokens(bump = false) {
-  const bot = mascot();
-  if (!bot) return;
-  bot.svg.classList.toggle('has-tokens', tokens > 0);
-  const text = bot.svg.querySelector('.token-count text');
-  if (text) text.textContent = String(tokens);
-  if (bump) { bot.svg.classList.remove('token-bump'); void bot.svg.getBoundingClientRect(); bot.svg.classList.add('token-bump'); setTimeout(() => bot.svg.classList.remove('token-bump'), 450); }
-}
 function addToken() {
   tokens++;
   try { localStorage.setItem(TOKEN_KEY, String(tokens)); } catch { /* ignore */ }
-  showTokens(true);
+  return tokens;
 }
 
 const COIN_SVG = `<svg viewBox="0 0 40 40" width="100%" height="100%"><circle cx="20" cy="20" r="17" fill="#ffcf5c" stroke="#c98a12" stroke-width="3"/>
@@ -100,28 +92,58 @@ function spawnCoin() {
   setTimeout(tryCollect, 1800 + Math.random() * 1500);
 }
 
-/** The coin flies into his belly panel; the counter ticks up. */
-async function collectCoin(byYou = false) {
-  const el = coin, bot = mascot();
-  if (!el || !bot) return;
-  coin = null;
-  const from = el.getBoundingClientRect();
-  const to = pt(bot, 213, 262);
+/**
+ * Pockets the coin into his piggy bank: pulls the pig from behind his back, holds it out,
+ * the coin arcs from where it was into the slot (clink!), the pig jiggles, "+1 · N saved",
+ * pig goes back behind his back. `from` = where the coin is now (screen rect).
+ */
+async function stashCoin(bot: Bot, t: number, from: DOMRect) {
+  await fromBack(bot, t, 'hold-pig');
+  setMood(bot, 'front', 'hold-pig');
+  await armTo(bot, t, 38, 420, 1.1);
+  const pig = bot.svg.querySelector('.front-arm .it-pig')!.getBoundingClientRect();
+  bot.flightLook = { x: MAX_PUPIL * 0.5, y: MAX_PUPIL * 0.8 };
+  const slot = { x: pig.left + pig.width * 0.45, y: pig.top + pig.height * 0.12 };
   const fly = overlay(from.left, from.top, from.width, from.height, COIN_SVG);
-  el.remove();
   await fly.animate([
-    { transform: 'translate(0,0) scale(1)', easing: 'cubic-bezier(0.3, 0, 0.6, 1)' },
-    { transform: `translate(${(to.x - from.left - from.width / 2) * 0.5}px, ${(to.y - from.top) * 0.5 - 60}px) scale(1.1)`, offset: 0.5, easing: 'cubic-bezier(0.4, 0, 1, 0.6)' },
-    { transform: `translate(${to.x - from.left - from.width / 2}px, ${to.y - from.top - from.height / 2}px) scale(0.3)` },
-  ], { duration: 550, fill: 'forwards' }).finished.catch(() => {});
+    { transform: 'translate(0,0) scale(1)', easing: 'cubic-bezier(0.2, 0.6, 0.4, 1)' },
+    { transform: `translate(${(slot.x - from.left - from.width / 2) * 0.5}px, ${Math.min(slot.y, from.top) - from.top - 70}px) scale(0.9) rotate(180deg)`, offset: 0.5, easing: 'cubic-bezier(0.5, 0, 1, 0.6)' },
+    { transform: `translate(${slot.x - from.left - from.width / 2}px, ${slot.y - from.top - from.height / 2}px) scale(0.35, 0.12) rotate(360deg)` },
+  ], { duration: 700, fill: 'forwards' }).finished.catch(() => {});
   fly.remove();
-  addToken();
-  bot.ant.v += 6;
-  if (byYou && !pilot.busy) {
-    bot.svg.classList.add('startle', 'happy');
-    say(bot.svg, 'Thanks!', 1200);
-    setTimeout(() => bot.svg.classList.remove('startle', 'happy'), 700);
-  }
+  live(t);
+  const n = addToken();
+  sparks(slot.x, slot.y, -Math.PI / 2);           // clink
+  for (const a of [30, 46, 32, 40]) await armTo(bot, t, a, 70, 0); // jiggle the pig
+  setMood(bot, 'front', 'hold-pig', 'happy');
+  say(bot.svg, `+1 \u00b7 ${n} token${n === 1 ? '' : 's'} saved`, 1600);
+  await step(t, 1100);
+  await armTo(bot, t, 0, 380, 0.8);
+  setMood(bot, 'hold-pig');
+  await toBack(bot, t, 'hold-pig');
+}
+
+/** You clicked the coin before he got there: it hops to him and he stashes it. */
+let clickedCoin: DOMRect | null = null;
+async function collectCoin(byYou = false) {
+  const el = coin;
+  if (!el) return;
+  coin = null;
+  const r = el.getBoundingClientRect();
+  el.remove();
+  if (byYou) { clickedCoin = r; void forcePlay('stash'); }
+}
+
+async function stash(bot: Bot, t: number) {
+  const r = clickedCoin;
+  clickedCoin = null;
+  if (!r) return;
+  setMood(bot, 'startle', 'happy');
+  say(bot.svg, 'Ooh, thanks!', 1100);
+  await step(t, 700);
+  setMood(bot);
+  await stashCoin(bot, t, r);
+  await goToSpot(); live(t);
 }
 
 async function collect(bot: Bot, t: number) {
@@ -133,17 +155,14 @@ async function collect(bot: Bot, t: number) {
   lookAt(bot, c0.x, c0.y);
   await step(t, 800);
   setMood(bot);
-  // Lands right over the coin, feet on it.
-  await flyTo(() => { const c = target(); return toOffset(c.x - w / 2, c.y - h * 0.9); }, 900); live(t);
-  if (!coin) { setMood(bot, 'happy'); await step(t, 500); setMood(bot); await goToSpot(); live(t); return; }
-  bot.flightLook = { x: 0, y: MAX_PUPIL };
-  await step(t, 250);
-  await collectCoin();
-  setMood(bot, 'happy');
-  twinkle(bot.svg);
-  bot.flightLook = { x: 0, y: 0 };            // proud look at you
-  await step(t, 900);
-  setMood(bot);
+  // Lands next to the coin, looking at it.
+  await flyTo(() => { const c = target(); return toOffset(c.x - w * 1.05, c.y - h * 0.75); }, 900); live(t);
+  if (!coin) { setMood(bot); await goToSpot(); live(t); return; }
+  const el = coin;
+  coin = null;
+  const r = el.getBoundingClientRect();
+  el.remove();
+  await stashCoin(bot, t, r);
   await goToSpot(); live(t);
 }
 
@@ -684,6 +703,7 @@ async function recover(bot: Bot, spin: number) {
 // =====================================================================================
 Object.assign(skits, {
   collect: { fn: collect, dock: true, big: false, auto: false, anyPose: true },
+  stash: { fn: stash, dock: false, big: false, auto: false, anyPose: true },
   beatAI: { fn: beatAI, dock: true, big: true },
   buildTool: { fn: buildTool, dock: true, big: true },
   hide: { fn: hide, dock: true, big: true },
@@ -691,7 +711,6 @@ Object.assign(skits, {
 
 const bot0 = mascot();
 if (!reduced && bot0) {
-  showTokens();
   enableThrowing(bot0);
   // Coins turn up now and then while he's roaming.
   setInterval(() => {
@@ -719,7 +738,7 @@ if (!reduced && bot0) {
       devButton('beat AI', () => forcePlay('beatAI'), 'extra');
       devButton('build tool', () => forcePlay('buildTool'), 'extra');
       devButton('hide', () => forcePlay('hide'), 'extra');
-      devButton('tokens=0', () => { tokens = 0; try { localStorage.removeItem(TOKEN_KEY); } catch { /**/ } showTokens(); return true; }, 'extra');
+      devButton('tokens=0', () => { tokens = 0; try { localStorage.removeItem(TOKEN_KEY); } catch { /**/ } return true; }, 'extra');
     }, 0);
   }
 }
@@ -740,16 +759,6 @@ let broken: Broken | null = null;
 const breakCount = new WeakMap<HTMLElement, number>();
 const BREAKABLE = '.card, .scope-col, .panel, .tier, .principle, .empty, .why';
 const HOLD_MS = 280;
-
-/** Decoration attached INSIDE a card (so it always moves with it), positioned by CSS. */
-function onCard(card: HTMLElement, css: Partial<CSSStyleDeclaration>, html = '') {
-  if (getComputedStyle(card).position === 'static') card.style.position = 'relative';
-  const el = document.createElement('div');
-  Object.assign(el.style, { position: 'absolute', pointerEvents: 'none', zIndex: '3', ...css });
-  el.innerHTML = html;
-  card.appendChild(el);
-  return el;
-}
 
 /** A clean strip of tape over a card's top corner: matte, see-through, torn ends. */
 function tape(card: HTMLElement, side: 1 | -1, angle: number, len = 74, offset = 0) {
@@ -810,7 +819,7 @@ function setupBreaking() {
 
   document.addEventListener('pointerdown', (down) => {
     const card = (down.target as Element).closest?.<HTMLElement>(BREAKABLE);
-    if (!card || down.button !== 0 || broken || (down.target as Element).closest('input, textarea, select, button, .btn, [data-dev-panel], svg.mascot')) return;
+    if (!card || down.button !== 0 || broken || down.pointerType === 'touch' || (down.target as Element).closest('input, textarea, select, button, .btn, [data-dev-panel], svg.mascot')) return;
     const start = { x: down.clientX, y: down.clientY };
     let grabbed = false, snapped = false;
     let lastDx = 0;

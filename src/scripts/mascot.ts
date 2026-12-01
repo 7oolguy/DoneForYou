@@ -70,7 +70,13 @@ function toScreen(svg: SVGSVGElement, x: number, y: number) {
 let lastFrame = performance.now(), lastScrollY = scrollY;
 export const scroll = { v: 0 };
 
+/** The visitor switched the robot off (footer): everything pauses. */
+export const robotOff = () => document.documentElement.classList.contains('no-robot');
+/** Phone-sized screen: calmer behavior, out of the thumb zone. */
+export const isMobile = () => document.documentElement.clientWidth < 640;
+
 function frame(now: number) {
+  if (robotOff()) { requestAnimationFrame(frame); return; }
   const idle = now - pointer.last > IDLE_MS;
   const dt = Math.max(1, now - lastFrame) / 1000;
   lastFrame = now;
@@ -313,7 +319,18 @@ document.querySelectorAll<SVGSVGElement>('svg.mascot[data-dock]').forEach((svg) 
   };
 
   const toTop = () => scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
-  svg.addEventListener('click', () => svg.classList.contains('docked') && toTop());
+  // Single click = back to top; rapid clicks = tickling (mascot-more.ts listens to the
+  // count), so wait a beat before deciding it was just one click.
+  let clicks = 0, clickTimer = 0;
+  svg.addEventListener('click', () => {
+    clicks++;
+    document.dispatchEvent(new CustomEvent('dfy:pip-click', { detail: { count: clicks } }));
+    clearTimeout(clickTimer);
+    clickTimer = window.setTimeout(() => {
+      if (clicks === 1 && svg.classList.contains('docked')) toTop();
+      clicks = 0;
+    }, 320);
+  });
   svg.addEventListener('keydown', (e) => {
     if (svg.classList.contains('docked') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toTop(); }
   });

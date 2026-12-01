@@ -3,6 +3,7 @@ import Base from '../../layouts/Base.astro';
 import ToolIcon from '../../components/ToolIcon.astro';
 import { tools, type Tool } from '../../data/tools';
 import { site } from '../../config/site';
+import Mascot from '../../components/Mascot.astro';
 
 export function getStaticPaths() {
   return tools.map((tool) => ({ params: { slug: tool.slug }, props: { tool } }));
@@ -15,13 +16,13 @@ const fmt = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en', { 
 <Base title={tool.name} description={tool.summary}>
   <section class="container top">
     <a class="back" href="/#tools">&larr; All tools</a>
-    <div class="title">
+    <div class="title-row"><div class="title">
       <span class="icon"><ToolIcon icon={tool.icon} size={36} /></span>
       <div>
         <p class="eyebrow">{tool.kind}{tool.example && ' · Example'}</p>
         <h1>{tool.name}</h1>
       </div>
-    </div>
+    </div><Mascot size={130} class="page-mascot" dock /></div>
     <p class="lead">{tool.summary}</p>
     {tool.example && (
       <p class="demo-note">This is an example entry to show how the site works. The tool, its files and checksums are made up.</p>
@@ -121,6 +122,7 @@ const fmt = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en', { 
       dlg.querySelector('[data-name]').textContent = p.file ?? p.label;
       const bar = dlg.querySelector('.bar span'), status = dlg.querySelector('[data-status]');
       status.textContent = p.store ? `Opening ${p.label}…` : 'Downloading from GitHub Releases…';
+      document.dispatchEvent(new CustomEvent('dfy:download-start'));
       let pct = 0;
       const tick = setInterval(() => {
         pct = Math.min(100, pct + 6 + Math.random() * 14);
@@ -135,7 +137,7 @@ const fmt = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en', { 
             dlg.querySelector('[data-cmd]').textContent = cmd;
             dlg.querySelector('[data-copy-cmd]').dataset.copy = cmd;
           }
-          setTimeout(() => stage('done'), 250);
+          setTimeout(() => { stage('done'); document.dispatchEvent(new CustomEvent('dfy:download-done', { detail: { verify: !!p.sha256 } })); }, 250);
           // The real thing would start the download / open the store here (demo: skipped).
           if (!demo && p.store) open(p.store, '_blank', 'noopener');
         }
@@ -158,6 +160,9 @@ const fmt = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en', { 
   .back { color: var(--muted); text-decoration: none; font-size: 14px; }
   .back:hover { color: var(--text); }
   .title { display: flex; align-items: center; gap: 16px; }
+  .title-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .title-row :global(.page-mascot) { flex: none; }
+  @media (max-width: 560px) { .title-row :global(.page-mascot) { display: none; } }
   .icon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 16px; background: var(--surface); color: var(--accent); border: 1px solid var(--border); flex: none; }
   .icon.small { width: 36px; height: 36px; border-radius: 10px; }
   h1 { font-size: clamp(32px, 5vw, 48px); font-weight: 800; }

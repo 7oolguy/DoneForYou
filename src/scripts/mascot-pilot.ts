@@ -3,7 +3,7 @@
 // laid-out corner spot, applied as an inline transform every frame. Flights are steered
 // live (the destination can move, e.g. a card scrolling), then he "follows" the target
 // so he stays attached to whatever he's standing on, hanging from or peeking out of.
-import { trail, bezier, easeInOut, CROUCH, LAND, MAX_PUPIL, type Bot } from './mascot';
+import { bots, trail, bezier, easeInOut, CROUCH, LAND, MAX_PUPIL, type Bot } from './mascot';
 
 export type Point = { x: number; y: number };
 export type Target = () => Point; // offset (px) from his laid-out corner spot
@@ -150,10 +150,12 @@ export function setPose(pose: Pose, modifier: Modifier | null = null) {
 /** His laid-out corner rect (where offset 0,0 is), regardless of where he is now. */
 export function origin() {
   // From the docked CSS (position: fixed; right/bottom), not from the rendered box, so
-  // rotation/scale from poses and flights never skews it.
-  const svg = pilot.bot!.svg;
-  const cs = getComputedStyle(svg);
+  // rotation/scale from poses and flights never skews it. Not roaming (in his page spot):
+  // his laid-out box is simply where he is.
+  const svg = (pilot.bot ?? bots.find((b) => b.svg.hasAttribute('data-dock')))!.svg;
   const width = svg.clientWidth, height = svg.clientHeight;
+  if (!pilot.bot) { const r = svg.getBoundingClientRect(); return { left: r.left, top: r.top, width, height }; }
+  const cs = getComputedStyle(svg);
   const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
   return { left: vw - parseFloat(cs.right) - width, top: vh - parseFloat(cs.bottom) - height, width, height };
 }

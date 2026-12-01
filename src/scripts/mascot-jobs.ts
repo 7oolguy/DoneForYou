@@ -10,7 +10,7 @@ import { pilot, flyTo, toOffset, setPose, goToSpot, origin } from './mascot-pilo
 import { isClear, twinkle, remember, CARDS, brainBusy } from './mascot-brain';
 import {
   skits, run, step, Aborted, currentToken, onCleanup, overlay, sparks, dust, lookAt,
-  setMood, fromBack, toBack, armTo, MOODS, forcePlay, devButton,
+  setMood, fromBack, toBack, armTo, setArm, onCard, aimTip, MOODS, forcePlay, devButton,
 } from './mascot-skits';
 
 MOODS.push('costume-on', 'dancing', 'waving', 'reading', 'point-r', 'point-l', 'screwing', 'painting', 'pushing', 'pushing-r', 'grunt', 'thumbs', 'nap', 'interested',
@@ -124,59 +124,100 @@ async function point(bot: Bot, t: number) {
 
 // ---- 8. Polishes a card ---------------------------------------------------------------
 async function polish(bot: Bot, t: number) {
-  const el = pickOne([...document.querySelectorAll<HTMLElement>(CARDS)].filter((c) => onView(c, 100) && workSpot(c)));
+  const el = pickOne([...document.querySelectorAll<HTMLElement>(CARDS + ', .grid .card')].filter((c) => onView(c, 100) && workSpot(c)));
   if (!el) return;
   const ws = workSpot(el)!;
   await flyNear(t, el, ws.place);
   if (ws.side === 'top') setPose('perch');
   await fromBack(bot, t, 'hold-cloth');
   setMood(bot, 'front', 'hold-cloth');
-  await armTo(bot, t, 40, 400, 1);
-  bot.flightLook = { x: MAX_PUPIL * 0.6, y: MAX_PUPIL };
-  // Shine sweep across the card while he rubs.
+  // Arm angle that points the cloth at the card from where he stands.
+  const A = { left: -62, right: 95, top: 18, bottom: -150 }[ws.side];
+  await armTo(bot, t, A, 420, 1);
+  // Where the cloth should touch: just inside the card on his side.
+  const contact = () => {
+    const r = el.getBoundingClientRect();
+    return ws.side === 'left' ? { x: r.left + 34, y: r.top + r.height / 2 }
+      : ws.side === 'right' ? { x: r.right - 34, y: r.top + r.height / 2 }
+      : ws.side === 'top' ? { x: r.left + 48, y: r.top + 26 } : { x: r.left + 48, y: r.bottom - 26 };
+  };
+  const cloth = bot.svg.querySelector('.front-arm .it-cloth')!;
+  const center = () => { const c = cloth.getBoundingClientRect(); return { x: c.left + c.width / 2, y: c.top + c.height / 2 }; };
+  const base = () => { const p = ws.place(el.getBoundingClientRect()); return toOffset(p.left, p.top); };
+  await aimTip(t, base, center, contact);
+  bot.flightLook = { x: ws.side === 'right' ? -MAX_PUPIL : MAX_PUPIL, y: MAX_PUPIL * 0.5 };
+
+  // Shine that follows the cloth (a soft highlight under it), clipped to the card.
+  const r0 = el.getBoundingClientRect();
+  const glow = overlay(r0.left, r0.top, r0.width, r0.height);
+  Object.assign(glow.style, { overflow: 'hidden', borderRadius: getComputedStyle(el).borderRadius, mixBlendMode: 'screen' });
+  // Rub in small circles: arm sways + the cloth circles in the hand; sparkles shed off it.
+  const t0 = performance.now(), DUR = 2600;
+  let lastSpark = 0;
+  while (performance.now() - t0 < DUR) {
+    const k = (performance.now() - t0) / 1000;
+    const ph = k * Math.PI * 2 * 1.7;
+    setArm(bot, A + Math.sin(ph) * 7, Math.cos(ph) * 5, Math.sin(ph) * 4);
+    const c = center(), r = el.getBoundingClientRect();
+    Object.assign(glow.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`,
+      background: `radial-gradient(circle at ${c.x - r.left}px ${c.y - r.top}px, rgba(255,255,255,0.28), rgba(255,255,255,0.08) 45px, rgba(255,255,255,0) 90px)` });
+    if (performance.now() - lastSpark > 120) {
+      lastSpark = performance.now();
+      const sp = overlay(c.x - 4 + (Math.random() - 0.5) * 24, c.y - 4 + (Math.random() - 0.5) * 18, 8, 8);
+      Object.assign(sp.style, { background: '#fffaf2', clipPath: 'polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%)' });
+      sp.animate([{ transform: 'scale(0.3)', opacity: 1 }, { transform: `translate(${(Math.random() - 0.5) * 20}px, -14px) scale(1.2) rotate(90deg)`, opacity: 0 }], { duration: 600, easing: 'ease-out' }).onfinish = () => sp.remove();
+    }
+    if (Math.random() < 0.08) bot.ant.v += 1.5;
+    await step(t, 16);
+  }
+  glow.remove();
+  // Squeaky clean: one shine sweep across the whole card + twinkle.
   const r = el.getBoundingClientRect();
   const clip = overlay(r.left, r.top, r.width, r.height);
   Object.assign(clip.style, { overflow: 'hidden', borderRadius: getComputedStyle(el).borderRadius });
   const band = document.createElement('div');
-  Object.assign(band.style, { position: 'absolute', top: '-20%', left: '0', width: '45%', height: '140%',
-    background: 'linear-gradient(100deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.22) 45%, rgba(255,255,255,0.4) 50%, rgba(255,255,255,0.22) 55%, rgba(255,255,255,0) 100%)' });
+  Object.assign(band.style, { position: 'absolute', top: '-20%', left: '0', width: '40%', height: '140%',
+    background: 'linear-gradient(100deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.3) 48%, rgba(255,255,255,0.45) 50%, rgba(255,255,255,0.3) 52%, rgba(255,255,255,0) 100%)' });
   clip.append(band);
-  band.animate([{ transform: 'translateX(-120%) skewX(-12deg)' }, { transform: 'translateX(260%) skewX(-12deg)' }], { duration: 1500, easing: 'cubic-bezier(0.5, 0, 0.3, 1)' });
-  for (let i = 0; i < 6; i++) { await armTo(bot, t, i % 2 ? 40 : 62, 130, 0); }
+  band.animate([{ transform: 'translateX(-120%) skewX(-12deg)' }, { transform: 'translateX(280%) skewX(-12deg)' }], { duration: 900, easing: 'cubic-bezier(0.5, 0, 0.3, 1)' });
   twinkle(el);
   remember(el);
   await armTo(bot, t, 0, 400, 0.8);
   setMood(bot, 'hold-cloth');
   await toBack(bot, t, 'hold-cloth');
-  setMood(bot, 'happy'); await step(t, 600); setMood(bot);
+  setMood(bot, 'happy'); lookAt(bot, null); await step(t, 600); setMood(bot);
   await goToSpot(); live(t);
 }
 
 // ---- 9. Tightens the bolts on a card's corners ---------------------------------------------
+const SCREW = '<svg viewBox="0 0 20 20" width="100%" height="100%"><circle cx="10" cy="10" r="8" fill="#c9c4ba" stroke="#6b6860" stroke-width="2"/><path d="M5 10 H15" stroke="#6b6860" stroke-width="2.4" stroke-linecap="round"/></svg>';
 async function bolts(bot: Bot, t: number) {
-  const el = pickOne([...document.querySelectorAll<HTMLElement>(CARDS)].filter((c) => onView(c, 110)));
+  const el = pickOne([...document.querySelectorAll<HTMLElement>(CARDS + ', .grid .card')].filter((c) => onView(c, 110) && !c.dataset.bolted));
   if (!el) return;
+  el.dataset.bolted = '1';
   await fromBack(bot, t, 'hold-driver');
   const { w, h } = size();
-  // His screwdriver tip in the "screwing" pose is about here, relative to his box.
-  const TIP = { x: 0.97, y: 0.6 };
-  const corners: [number, number][] = [[0, 0], [1, 0], [1, 1], [0, 1]];
-  for (const [cx, cy] of corners) {
-    await flyNear(t, el, (r) => {
-      const x = r.left + r.width * cx + (cx ? -10 : 10), y = r.top + r.height * cy + (cy ? -10 : 10);
-      return { left: Math.min(vw() - w, Math.max(0, x - w * TIP.x)), top: Math.min(vh() - h, Math.max(0, y - h * TIP.y)) };
-    }, 650);
+  const driverTip = () => {
+    const shaft = bot.svg.querySelector('.arm-r .it-driver rect:last-child')!.getBoundingClientRect();
+    return { x: shaft.left + shaft.width / 2, y: shaft.bottom };
+  };
+  // Corners in order; screws live INSIDE the card (7px in from each edge), so they stay put.
+  const corners: ['left' | 'right', 'top' | 'bottom'][] = [['left', 'top'], ['right', 'top'], ['right', 'bottom'], ['left', 'bottom']];
+  for (const [hx, vy] of corners) {
+    const screw = onCard(el, { width: '11px', height: '11px', [hx]: '7px', [vy]: '7px', opacity: '0' } as Partial<CSSStyleDeclaration>, SCREW);
+    const spot = () => { const r = screw.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+    // Stand up-left of the screw (the driver points down-right in the screwing pose)...
+    await flyTo(() => { const p = spot(); return toOffset(p.x - w * 0.95, p.y - h * 0.62); }, 650); live(t);
     setMood(bot, 'hold-driver', 'screwing');
     bot.flightLook = { x: MAX_PUPIL, y: MAX_PUPIL * 0.4 };
-    const r = el.getBoundingClientRect();
-    const x = r.left + r.width * cx + (cx ? -10 : 10), y = r.top + r.height * cy + (cy ? -10 : 10);
-    // A screw head appears and turns tight.
-    const head = overlay(x - 5, y - 5, 10, 10, '<svg viewBox="0 0 20 20" width="100%" height="100%"><circle cx="10" cy="10" r="8" fill="#c9c4ba" stroke="#6b6860" stroke-width="2"/><path d="M5 10 H15" stroke="#6b6860" stroke-width="2.4" stroke-linecap="round"/></svg>');
-    head.animate([{ transform: 'scale(0.4) rotate(0)', opacity: 0 }, { transform: 'scale(1) rotate(200deg)', opacity: 1, offset: 0.6 }, { transform: 'scale(1) rotate(270deg)', opacity: 1 }], { duration: 700, fill: 'forwards' });
+    // ...then fine-aim so the driver tip sits exactly on the screw.
+    await aimTip(t, () => { const p = spot(); return toOffset(p.x - w * 0.95, p.y - h * 0.62); }, driverTip, spot);
+    screw.style.opacity = '1';
+    screw.animate([{ transform: 'scale(0.5) rotate(0)' }, { transform: 'scale(1) rotate(320deg)' }], { duration: 700, easing: 'ease-out' });
     await step(t, 700);
-    sparks(x, y, -Math.PI / 2);
+    const p = spot();
+    sparks(p.x, p.y, -Math.PI / 2);
     bot.ant.v += 2;
-    head.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1200, delay: 600, fill: 'forwards' });
     setMood(bot, 'hold-driver');
     await step(t, 150);
   }
@@ -240,31 +281,42 @@ async function paint(bot: Bot, t: number) {
   const { w, h } = size();
   const head = [...document.querySelectorAll<HTMLElement>('.section-head h2')].find((hd) => onView(hd, 120) && !painted.has(hd));
   if (!head) return;
-  // Brush tip in the "painting" pose, relative to his box.
-  const TIP = { x: 0.98, y: 0.78 };
-  const span = () => { const r = head.getBoundingClientRect(); const range = document.createRange(); range.selectNodeContents(head); const tr = range.getBoundingClientRect(); return { x0: tr.left, x1: tr.right, y: r.bottom + 5 }; };
-  const at = (p: number) => { const s = span(); return { left: s.x0 + (s.x1 - s.x0) * p - w * TIP.x, top: s.y - h * TIP.y }; };
+  const span = () => { const rg = document.createRange(); rg.selectNodeContents(head); const tr = rg.getBoundingClientRect(); return { x0: tr.left, x1: tr.right, y: tr.bottom + 6 }; };
+  const brushTip = () => {
+    const b = bot.svg.querySelector('.arm-r .it-brush path')!.getBoundingClientRect();
+    return { x: b.left + b.width / 2, y: b.top + b.height * 0.5 };
+  };
+  // He paints from BELOW the line, brush raised up-right, so he never covers the heading;
+  // the stroke itself is drawn above him (z-index), so it's never hidden behind him.
+  const base = (p: number) => { const sp = span(); return toOffset(sp.x0 + (sp.x1 - sp.x0) * p - w * 0.9, sp.y - h * 0.18); };
   await fromBack(bot, t, 'hold-brush');
-  await flyTo(() => { const a = at(0); return toOffset(a.left, a.top); }); live(t);
+  await flyTo(() => base(0), 900); live(t);
   setMood(bot, 'hold-brush', 'painting');
-  bot.flightLook = { x: MAX_PUPIL, y: MAX_PUPIL * 0.6 };
-  await step(t, 250);
-  // The stroke lives in page coordinates, so it stays under the heading afterwards.
+  bot.flightLook = { x: MAX_PUPIL, y: -MAX_PUPIL * 0.6 };
+  await step(t, 280);
+  const aim = await aimTip(t, () => base(0), brushTip, () => ({ x: span().x0, y: span().y }));
+  live(t);
+  // The stroke (page coords, above Pip) grows to exactly where the bristles are.
   const s0 = span();
-  const line = decorate(new DOMRect(s0.x0, s0.y - 2, s0.x1 - s0.x0, 4));
-  Object.assign(line.style, { background: 'var(--accent)', borderRadius: '2px', transformOrigin: 'left center', transform: 'scaleX(0)' });
+  const line = document.createElement('div');
+  Object.assign(line.style, { position: 'absolute', left: `${s0.x0 + scrollX}px`, top: `${s0.y - 2 + scrollY}px`, width: `${s0.x1 - s0.x0}px`, height: '4px',
+    background: 'var(--accent)', borderRadius: '2px', transformOrigin: 'left center', transform: 'scaleX(0)', zIndex: '60', pointerEvents: 'none' });
+  document.body.appendChild(line);
   painted.add(head);
-  const t0 = performance.now(), DUR = 1500;
-  pilot.target = () => { const p = Math.min(1, (performance.now() - t0) / DUR); const a = at(p); return toOffset(a.left, a.top); };
-  while (performance.now() - t0 < DUR) {
-    const p = Math.min(1, (performance.now() - t0) / DUR);
-    line.style.transform = `scaleX(${p})`;
+  const t0 = performance.now(), DUR = 1700;
+  pilot.target = () => { const p = Math.min(1, (performance.now() - t0) / DUR); const b = base(p); return { x: b.x + aim.cx, y: b.y + aim.cy }; };
+  while (performance.now() - t0 < DUR + 250) {
+    const sp = span(), tip = brushTip();
+    line.style.transform = `scaleX(${Math.max(0, Math.min(1, (tip.x - sp.x0) / (sp.x1 - sp.x0)))})`;
+    if (Math.random() < 0.06) bot.ant.v += 1;
     await step(t, 16);
   }
   line.style.transform = 'scaleX(1)';
+  line.style.zIndex = '2'; // done: settles under everything like real page decoration
   remember(head);
   setMood(bot, 'hold-brush');
-  lookAt(bot, s0.x0 + (s0.x1 - s0.x0) / 2, s0.y);                    // admires it
+  const sp = span();
+  lookAt(bot, (sp.x0 + sp.x1) / 2, sp.y);               // admires it
   await step(t, 800);
   await toBack(bot, t, 'hold-brush');
   await goToSpot(); live(t);
@@ -425,38 +477,136 @@ async function highlight(bot: Bot, t: number) {
 }
 let y0 = 0;
 
-// ---- 23. Naps when you're idle ------------------------------------------------------------
+// ---- 23. Naps when you're idle: builds a hammock under a card ----------------------------
 let lastActivity = performance.now();
-async function nap(bot: Bot, t: number) {
-  if (pilot.bot === bot) { await goToSpot(); live(t); }
-  setMood(bot, 'nap');
-  bot.flightLook = { x: 0, y: MAX_PUPIL * 0.4 };
-  const started = performance.now();
-  // Zzz drift up until you're back.
-  while (lastActivity < started) {
+const isNight = () => { const hr = new Date().getHours(); return hr >= 22 || hr < 6; };
+
+/** Zzz bubbles drifting up from him until `until()` is true. */
+async function snooze(bot: Bot, t: number, until: () => boolean) {
+  while (!until()) {
     const r = bot.svg.getBoundingClientRect();
-    const z = overlay(r.left + r.width * 0.75, r.top + r.height * 0.1, 14, 14);
-    Object.assign(z.style, { font: '700 13px ui-monospace, Menlo, monospace', color: '#a19d94' });
+    const z = overlay(r.left + r.width * 0.7, r.top + r.height * 0.15, 14, 14);
+    Object.assign(z.style, { font: '700 13px ui-monospace, Menlo, monospace', color: '#a19d94', width: 'auto', height: 'auto' });
     z.textContent = 'z';
-    z.animate([{ transform: 'translate(0,0) scale(0.6)', opacity: 0 }, { opacity: 1, offset: 0.25 }, { transform: 'translate(14px,-34px) scale(1.2)', opacity: 0 }],
+    z.animate([{ transform: 'translate(0,0) scale(0.6)', opacity: 0 }, { opacity: 1, offset: 0.25 }, { transform: 'translate(16px,-36px) scale(1.25)', opacity: 0 }],
       { duration: 1800, easing: 'ease-out' }).onfinish = () => z.remove();
     await step(t, 900);
   }
-  // Woken up: startle, then a big yawn.
-  setMood(bot, 'startle', 'scared'); bot.ant.v += 10; bot.flightLook = null;
+}
+
+async function nap(bot: Bot, t: number) {
+  const started = performance.now();
+  const awake = () => lastActivity > started;
+  const { w, h } = size();
+  // In the hero (not roaming): just dozes off where he is.
+  const card = pilot.bot === bot ? [...document.querySelectorAll<HTMLElement>(CARDS + ', .grid .card')].find((c) => {
+    const r = c.getBoundingClientRect();
+    return r.width > w * 2.2 && r.bottom > 80 && r.bottom < vh() - h * 0.9 && isClear(r.left + r.width / 2 - w / 2, r.bottom + 10, [0.3, 0.6, 0.9]);
+  }) : undefined;
+  if (!card) {
+    setMood(bot, 'nap'); bot.flightLook = { x: 0, y: MAX_PUPIL * 0.4 };
+    await snooze(bot, t, awake);
+    setMood(bot, 'startle', 'scared'); bot.ant.v += 10; bot.flightLook = null;
+    await step(t, 450); setMood(bot, 'yawn'); await step(t, 1100); setMood(bot);
+    return;
+  }
+
+  // 1) Yawns, then builds a hammock under the card: two hooks, ropes, the fabric.
+  setMood(bot, 'yawn'); await step(t, 1100); setMood(bot);
+  const span = Math.min(card.getBoundingClientRect().width * 0.6, w * 2.6);
+  const geo = () => {
+    const r = card.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    return { ax: cx - span / 2, bx: cx + span / 2, y: r.bottom, cx, sag: h * 0.55 };
+  };
+  const g0 = geo();
+  // Hammock drawing in page coords, so it hangs from the card as the page scrolls.
+  const hm = document.createElement('div');
+  const W = span + 20, H = g0.sag + 30;
+  Object.assign(hm.style, { position: 'absolute', left: `${g0.ax - 10 + scrollX}px`, top: `${g0.y - 4 + scrollY}px`, width: `${W}px`, height: `${H}px`, zIndex: '55', /* fabric in front of him: he's IN it */ pointerEvents: 'none', transformOrigin: '50% 0' });
+  const L = 10 + span * 0.18, R = 10 + span * 0.82, low = g0.sag;
+  hm.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%" fill="none" stroke-linecap="round">
+    <circle class="hk1" cx="10" cy="6" r="5" fill="#9a958c" opacity="0"/><circle class="hk2" cx="${W - 10}" cy="6" r="5" fill="#9a958c" opacity="0"/>
+    <path class="rope1" d="M10 6 L${L} ${low * 0.45}" stroke="#c9a27a" stroke-width="3" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+    <path class="rope2" d="M${W - 10} 6 L${R} ${low * 0.45}" stroke="#c9a27a" stroke-width="3" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+    <path class="cloth" d="M${L} ${low * 0.45} Q${W / 2} ${low * 1.45} ${R} ${low * 0.45}" stroke="#e2572b" stroke-width="9" opacity="0"/>
+    <path class="cloth2" d="M${L} ${low * 0.45} Q${W / 2} ${low * 1.45} ${R} ${low * 0.45}" stroke="#ffcf5c" stroke-width="3" stroke-dasharray="6 6" opacity="0"/></svg>`;
+  document.body.appendChild(hm);
+  onCleanup(() => hm.remove());
+  const q = (sel: string) => hm.querySelector(sel) as SVGElement;
+  await fromBack(bot, t, 'holding');
+  for (const [hook, x] of [['.hk1', g0.ax], ['.hk2', g0.bx]] as const) {
+    await flyTo(() => { const g = geo(); return toOffset((hook === '.hk1' ? g.ax : g.bx) - w * 0.72, g.y - h * 0.15); }, 700); live(t);
+    setMood(bot, 'holding', 'fixing');
+    await step(t, 245);
+    sparks(x, g0.y + 6, -Math.PI / 2);
+    q(hook).setAttribute('opacity', '1');
+    await step(t, 300);
+    setMood(bot, 'holding');
+  }
+  await toBack(bot, t, 'holding');
+  for (const r of ['.rope1', '.rope2']) q(r).animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 350, fill: 'forwards' });
+  await step(t, 360);
+  for (const c of ['.cloth', '.cloth2']) q(c).animate([{ opacity: 0, transform: 'scaleY(0.2)' }, { opacity: 1, transform: 'none' }], { duration: 400, easing: 'cubic-bezier(0.3, 1.4, 0.5, 1)', fill: 'forwards' });
   await step(t, 450);
-  setMood(bot, 'yawn');
-  await step(t, 1100);
-  setMood(bot);
+
+  // 2) Climbs in and lies down (on his back, sideways) in the dip; night = nightcap.
+  if (isNight()) bot.svg.classList.add('acc-nightcap');
+  const bed = () => { const g = geo(); return toOffset(g.cx - w / 2, g.y + low * 0.78 - h * 0.62); };
+  await flyTo(bed, 700); live(t);
+  setMood(bot, 'nap');
+  bot.flightLook = { x: 0, y: MAX_PUPIL * 0.4 };
+  const t0 = performance.now();
+  // Lying down, swinging gently with the hammock.
+  setPose('', (now) => ({ rot: -82 + Math.sin((now - t0) / 1100) * 4, dy: 0, pivotY: 0.62 }));
+  const sway = hm.animate([{ transform: 'rotate(-1.5deg)' }, { transform: 'rotate(1.5deg)' }], { duration: 2200, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
+  await snooze(bot, t, awake);
+
+  // 3a) Usually: wakes, stretches, packs the hammock away.  3b) Sometimes: a rope snaps.
+  if (Math.random() < 0.35) {
+    sway.cancel();
+    hm.animate([{ transform: 'none' }, { transform: 'rotate(18deg)', offset: 0.3 }, { transform: 'rotate(12deg)' }], { duration: 600, easing: 'cubic-bezier(0.3, 1.3, 0.5, 1)', fill: 'forwards' });
+    q('.rope1').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: 'forwards' });
+    setMood(bot, 'startle', 'scared');
+    bot.ant.v += 14;
+    const fall0 = performance.now();
+    setPose('', (now) => { const k = Math.min(1, (now - fall0) / 450); return { rot: -82 + 140 * k, dy: 60 * k * k, pivotY: 0.62 }; });
+    await step(t, 480);
+    const r = bot.svg.getBoundingClientRect();
+    dust(r.left + r.width / 2, r.bottom);
+    setPose('');
+    setMood(bot, 'embarrassed');
+    bot.flightLook = { x: MAX_PUPIL * 0.7, y: MAX_PUPIL * 0.4 };
+    await step(t, 1200);
+  } else {
+    setMood(bot, 'startle'); bot.ant.v += 8; bot.flightLook = null;
+    await step(t, 400);
+    setPose('');
+    setMood(bot, 'yawn'); await step(t, 1000);
+    setMood(bot, 'stretch'); await step(t, 900);
+    setMood(bot);
+  }
+  // Packs it all up.
+  bot.svg.classList.remove('acc-nightcap');
+  await flyTo(() => { const g = geo(); return toOffset(g.cx - w / 2, g.y + 4); }, 600); live(t);
+  hm.animate([{ opacity: 1, transform: hm.style.transform || 'none' }, { opacity: 0, transform: 'scale(0.2)' }], { duration: 450, fill: 'forwards' });
+  await fromBack(bot, t, 'holding');
+  await step(t, 200);
+  await toBack(bot, t, 'holding');
+  hm.remove();
+  await goToSpot(); live(t);
 }
 
 // ---- 24. Thumbs-up when you copy something ---------------------------------------------------
 async function thumbs(bot: Bot, t: number) {
-  setMood(bot, 'thumbs', 'hold-thumb', 'happy');
+  // Front arm (drawn over the body), raised out to the side: never hidden behind his head.
+  setMood(bot, 'front', 'hold-thumb', 'happy');
   bot.flightLook = { x: 0, y: 0 };
+  await armTo(bot, t, -125, 380, 1.5);
   bot.ant.v += 6;
   twinkle(bot.svg);
-  await step(t, 1300);
+  await step(t, 1100);
+  await armTo(bot, t, 0, 350, 0.8);
   setMood(bot);
   bot.flightLook = null;
 }
@@ -579,7 +729,49 @@ async function dance(bot: Bot, t: number) {
   await goToSpot(); live(t);
 }
 
+// ---- Accessories: puts on a hat or glasses for a while -----------------------------------
+const ACCS = ['glasses', 'shades', 'cap', 'beanie', 'party'];
+let wearing: string | null = null, wearUntil = 0, lastAcc = '';
+/** Seasonal pick, if any: December = Santa hat, New Year = party hat. */
+function seasonal() {
+  const d = new Date();
+  if (d.getMonth() === 11) return 'santa';
+  if (d.getMonth() === 0 && d.getDate() <= 2) return 'party';
+  return null;
+}
+async function dressUp(bot: Bot, t: number) {
+  const now = performance.now();
+  if (wearing && now < wearUntil) return;               // keeps it on a while
+  // Hand comes up to his head (front arm, so you see it), accessory on/off, admires it.
+  const takeOff = !!wearing;
+  if (!takeOff) {
+    bot.flightLook = { x: MAX_PUPIL * 0.9, y: MAX_PUPIL * 0.2 };
+    setMood(bot, 'reach-back'); await step(t, 420); setMood(bot); await step(t, 300);
+  }
+  setMood(bot, 'front');
+  await armTo(bot, t, -150, 420, 1.2);
+  if (takeOff) {
+    bot.svg.classList.remove(`acc-${wearing}`);
+    wearing = null;
+  } else {
+    const pick = seasonal() && Math.random() < 0.6 ? seasonal()! : pickOne(ACCS.filter((a) => a !== lastAcc));
+    wearing = lastAcc = pick;
+    wearUntil = now + 60_000 + Math.random() * 90_000;
+    bot.svg.classList.add(`acc-${pick}`);
+    bot.ant.v += 4;
+  }
+  await step(t, 250);
+  await armTo(bot, t, 0, 380, 0.8);
+  setMood(bot, takeOff ? '' : 'happy');
+  bot.flightLook = takeOff ? null : { x: 0, y: -MAX_PUPIL * 0.5 };   // looks up at it
+  if (!takeOff && Math.random() < 0.5) say(bot.svg, pickOne(['Looking sharp.', 'How do I look?', 'New look!']), 1300);
+  await step(t, 1100);
+  setMood(bot);
+  lookAt(bot, null);
+}
+
 Object.assign(skits, {
+  dressUp: { fn: dressUp, dock: false, big: false },
   dance: { fn: dance, dock: true, big: true },
   read: { fn: read, dock: true, big: true },
   polish: { fn: polish, dock: true, big: true },
@@ -592,7 +784,7 @@ Object.assign(skits, {
   build: { fn: build, dock: true, big: false, auto: false },
   chase: { fn: chase, dock: true, big: false, auto: false },
   highlight: { fn: highlight, dock: true, big: false, auto: false },
-  nap: { fn: nap, dock: false, big: false, auto: false },
+  nap: { fn: nap, dock: false, big: false, auto: false, anyPose: true },
   thumbs: { fn: thumbs, dock: false, big: false, auto: false },
   welcome: { fn: welcome, dock: false, big: false, auto: false },
 });
@@ -708,6 +900,7 @@ if (!reduced && mascot()) {
 // DEV ONLY: buttons for the jobs, appended to the dev panel from mascot-skits.ts.
 if (import.meta.env.DEV && !reduced) {
   setTimeout(() => {
+    devButton('dressUp', () => { wearUntil = 0; return forcePlay('dressUp'); }, 'job'); // on/off, ignoring the wear timer
     for (const n of ['dance', 'read', 'polish', 'bolts', 'push', 'paint', 'water', 'chase', 'thumbs', 'welcome']) {
       devButton(n, () => forcePlay(n), 'job');
     }

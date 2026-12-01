@@ -5,7 +5,7 @@
 // Movement goes through the shared pilot (mascot-pilot.ts); when a skit ends he flies to
 // a fresh spot picked by the brain (mascot-brain.ts). Only dock/undock and hiding the tab
 // abort a skit; scrolling is part of the physics.
-import { bots, beforeFly, reduced, MAX_PUPIL, undockGuards, comeHome, type Bot } from './mascot';
+import { bots, beforeFly, reduced, MAX_PUPIL, undockGuards, comeHome, robotOff, isMobile, type Bot } from './mascot';
 import { pilot, flyTo, toOffset, goToSpot } from './mascot-pilot';
 import { goTo, remember, brainBusy } from './mascot-brain';
 
@@ -474,10 +474,21 @@ async function antennaCheck(bot: Bot, t: number) {
 }
 
 /** Rotate the front arm around the shoulder (attribute transform: exact pivot). */
+/**
+ * Pose the front arm directly: rotation `a` around the shoulder, props kept upright.
+ * dx/dy nudge the held prop in the hand (rubbing circles, etc.), in drawing units.
+ */
+export function setArm(bot: Bot, a: number, dx = 0, dy = 0) {
+  const arm = bot.svg.querySelector<SVGGElement>('.front-arm')!;
+  arm.setAttribute('transform', `rotate(${a.toFixed(2)} 308 205)`);
+  arm.querySelector('.mug')?.setAttribute('transform', `translate(326 268) rotate(${(-a).toFixed(2)}) scale(1.8)`);
+  arm.querySelectorAll<SVGGElement>('.upright').forEach((u) => u.setAttribute('transform',
+    `translate(${326 + dx} ${268 + dy}) rotate(${(-a + Number(u.dataset.tilt ?? 0)).toFixed(2)}) scale(${u.dataset.s})`));
+  arm.dataset.angle = String(a);
+}
+
 export function armTo(bot: Bot, t: number, to: number, ms: number, overshoot = 1.4): Promise<void> {
   const arm = bot.svg.querySelector<SVGGElement>('.front-arm')!;
-  const mug = arm.querySelector<SVGGElement>('.mug');
-  const uprights = [...arm.querySelectorAll<SVGGElement>('.upright')];
   const from = Number(arm.dataset.angle ?? 0);
   const t0 = performance.now();
   // easeOutBack: a little overshoot so the arm lands with weight.
@@ -486,17 +497,39 @@ export function armTo(bot: Bot, t: number, to: number, ms: number, overshoot = 1
     const tick = (now: number) => {
       if (t !== token) return resolve();
       const x = Math.min(1, (now - t0) / ms);
-      const a = from + (to - from) * ease(x);
-      arm.setAttribute('transform', `rotate(${a.toFixed(2)} 308 205)`);
-      // Counter-rotate the mug so it stays upright (and the straw keeps pointing at his mouth).
-      mug?.setAttribute('transform', `translate(326 268) rotate(${(-a).toFixed(2)}) scale(1.8)`);
-      uprights.forEach((u) => u.setAttribute('transform',
-        `translate(326 268) rotate(${(-a + Number(u.dataset.tilt ?? 0)).toFixed(2)}) scale(${u.dataset.s})`));
-      arm.dataset.angle = String(x === 1 ? to : a);
+      setArm(bot, x === 1 ? to : from + (to - from) * ease(x));
       x < 1 ? requestAnimationFrame(tick) : resolve();
     };
     requestAnimationFrame(tick);
   });
+}
+
+/** Decoration attached INSIDE an element (screws, tape...): always moves with it. */
+export function onCard(card: HTMLElement, css: Partial<CSSStyleDeclaration>, html = '') {
+  if (getComputedStyle(card).position === 'static') card.style.position = 'relative';
+  const el = document.createElement('div');
+  Object.assign(el.style, { position: 'absolute', pointerEvents: 'none', zIndex: '3', ...css });
+  el.innerHTML = html;
+  card.appendChild(el);
+  return el;
+}
+
+/**
+ * Keep a held tool's tip (getTip, screen px) on a target point (screen px) while the
+ * page and the target move: re-aims his position a few times, then tracks the target.
+ * `base` = where he'd stand relative to the target before correction (pilot offset).
+ */
+export async function aimTip(t: number, base: () => { x: number; y: number }, getTip: () => { x: number; y: number }, target: () => { x: number; y: number }, rounds = 4) {
+  let cx = 0, cy = 0;
+  pilot.target = () => { const b = base(); return { x: b.x + cx, y: b.y + cy }; };
+  for (let i = 0; i < rounds; i++) {
+    await step(t, 180);
+    const tip = getTip(), tg = target();
+    const ex = tg.x - tip.x, ey = tg.y - tip.y;
+    if (Math.hypot(ex, ey) < 1.5) break;
+    cx += ex; cy += ey;
+  }
+  return { get cx() { return cx; }, get cy() { return cy; } };
 }
 
 async function chestTap(bot: Bot, t: number) {
@@ -652,7 +685,7 @@ const history: SkitName[] = []; // recent picks, so he doesn't repeat himself
 
 export async function run(name: SkitName) {
   const bot = bots.find((b) => b.svg.hasAttribute('data-dock'));
-  if (!bot || running || reduced || !bot.visible || brainBusy()) return;
+  if (!bot || running || reduced || !bot.visible || brainBusy() || robotOff()) return;
   const roaming = pilot.bot === bot;
   if ((skits[name].dock && !roaming) || bot.svg.classList.contains('flying')) return;
   // Hanging by his antenna or peeking from the edge: his hands aren't free. Wait for the
@@ -697,7 +730,8 @@ function schedule(delay: number, big: boolean) {
       const name = pick(big);
       if (name) run(name);
     }
-    schedule(big ? rand(EVERY) : rand(AMBIENT_EVERY), big);
+    // Phones: about half as often (small screen, more in the way).
+    schedule((big ? rand(EVERY) : rand(AMBIENT_EVERY)) * (isMobile() ? 1.8 : 1), big);
   }, delay);
 }
 
@@ -724,6 +758,7 @@ if (!reduced && bots.some((b) => b.svg.hasAttribute('data-dock'))) {
   document.addEventListener('visibilitychange', () => { if (document.hidden && running) abort(); });
   beforeFly.push(() => { if (running) abort(); });
   pilot.interrupt = () => { if (running) abort(); }; // strong wind beats any skit
+  document.addEventListener('dfy:robot-toggle', () => { if (running) abort(); });
   undockGuards.push(() => !running && !pilot.busy);
   schedule(rand(FIRST_DELAY), true);
   schedule(rand(AMBIENT_EVERY), false);

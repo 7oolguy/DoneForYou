@@ -8,7 +8,7 @@
 //   corner - the old bottom-right spot
 // Rules: never over text or controls, never the same kind of spot twice in a row,
 // stays a while (or until the spot scrolls away), then picks somewhere new.
-import { bots, reduced, scroll, pointer, onDock, MAX_PUPIL, type Bot } from './mascot';
+import { bots, reduced, scroll, pointer, onDock, MAX_PUPIL, robotOff, isMobile, type Bot } from './mascot';
 import { pilot, startPilot, stopPilot, flyTo, haltFlight, setPose, origin, toOffset, setSpotPicker, type Target, type Pose, type Modifier } from './mascot-pilot';
 
 type Kind = 'perch' | 'ride' | 'hover' | 'peek' | 'hang' | 'elevator' | 'corner';
@@ -43,6 +43,8 @@ const size = () => { const o = origin(); return { w: o.width, h: o.height }; };
 export function isClear(left: number, top: number, fys = [0.15, 0.4, 0.65, 0.88]) {
   const { w, h } = size();
   if (left < 0 || top < 0 || left + w > vw() || top + h > vh()) return false;
+  // Phones: keep out of the thumb zone (bottom third of the screen).
+  if (isMobile() && top + h > vh() * 0.68) return false;
   for (const fx of [0.22, 0.5, 0.78]) {
     for (const fy of fys) {
       const x = left + w * fx, y = top + h * fy;
@@ -196,8 +198,10 @@ function corner(): Spot {
 const MAKERS: Record<Kind, () => Spot | null> = { perch, ride: () => ride(), hover, peek, hang, elevator, corner };
 
 /** Weighted random kind, skipping the last two he used. */
+// Phones: fewer, calmer spots (no margins to hover in, no hanging/peeking over content).
+const MOBILE_OFF: Kind[] = ['hover', 'hang', 'elevator', 'peek'];
 function nextKinds(): Kind[] {
-  const kinds = (Object.keys(WEIGHTS) as Kind[]).filter((k) => !recent.slice(0, 2).includes(k));
+  const kinds = (Object.keys(WEIGHTS) as Kind[]).filter((k) => !recent.slice(0, 2).includes(k) && !(isMobile() && MOBILE_OFF.includes(k)));
   const out: Kind[] = [];
   while (kinds.length) {
     const total = kinds.reduce((s, k) => s + WEIGHTS[k], 0);
@@ -375,11 +379,21 @@ async function present(el: Element) {
 }
 
 /** Fast checks (100ms): wind, racing ahead, waving from the elevator, end of page, scroll-back. */
+let cursorNearSince = 0;
 function reactions() {
   const bot = pilot.bot;
-  if (!bot) return;
+  if (!bot || robotOff()) return;
   const now = performance.now();
   const v = scroll.v;
+
+  // Don't sit under the visitor's cursor: if it lingers on him while he's just idling at
+  // a spot (not peeking, not mid-anything), he politely moves somewhere else.
+  const r = bot.svg.getBoundingClientRect();
+  const over = pointer.x > r.left - 10 && pointer.x < r.right + 10 && pointer.y > r.top - 10 && pointer.y < r.bottom + 10;
+  if (over && !pilot.busy && !moving && current && current.kind !== 'peek' && current.kind !== 'corner' && now - pointer.last < 1500) {
+    if (!cursorNearSince) cursorNearSince = now;
+    else if (now - cursorNearSince > 900) { cursorNearSince = 0; void wander(); return; }
+  } else cursorNearSince = 0;
 
   // Wind comes first: a hard scroll interrupts whatever he's doing (except hanging,
   // which has its own swing physics, and the dock flight itself).
@@ -448,7 +462,7 @@ function reactions() {
 
 // ---- brain loop -----------------------------------------------------------------
 function think() {
-  if (!pilot.bot || pilot.busy || moving || windy || endBusy || presenting || pilot.bot.svg.classList.contains('flying')) return;
+  if (!pilot.bot || robotOff() || pilot.busy || moving || windy || endBusy || presenting || pilot.bot.svg.classList.contains('flying')) return;
   const now = performance.now();
   if (current && !current.valid()) {
     // Riding a card that's leaving: hop onto the next card coming into view.

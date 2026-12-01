@@ -63,9 +63,9 @@ const name = site.mascot.name;
           <g class="it it-pen" data-s="1.4" transform="translate(326 268) scale(1.4)"><rect x="-3" y="-12" width="6" height="20" rx="2" fill="#ffe066" stroke="#c98a12" stroke-width="1.8" /><path d="M-3 -12 L0 -17 L3 -12 Z" fill="#ffcf00" stroke="#c98a12" stroke-width="1.4" stroke-linejoin="round" /></g>
           <g class="it it-box" data-s="1.6" transform="translate(326 268) scale(1.6)"><rect x="-12" y="-10" width="24" height="20" rx="2" fill="#d9a066" stroke="#9c6b38" stroke-width="2" /><rect x="-3" y="-10" width="6" height="20" fill="#e2572b" opacity="0.85" /><path d="M-12 -4 H12" stroke="#9c6b38" stroke-width="1.2" /></g>
           <g class="it it-driver" transform="translate(323 262)"><rect x="-3.5" y="-4" width="7" height="13" rx="3" fill="#e2572b" /><rect x="-1.2" y="9" width="2.4" height="14" rx="1" fill="#9a958c" /></g>
-          <g class="it it-brush" transform="translate(323 262)"><rect x="-2" y="-3" width="4" height="16" rx="1.5" fill="#c9a27a" /><rect x="-2.6" y="13" width="5.2" height="4" fill="#9a958c" /><path d="M-3 17 Q0 29 3 17 Z" fill="#e2572b" /></g>
-          <!-- Thumb nub for the thumbs-up (copy reaction). -->
-          <circle class="it it-thumb" cx="333" cy="252" r="7" fill="#f1ebe2" stroke="#e2572b" stroke-width="5" />
+          <g class="it it-stamp" transform="translate(323 262)"><rect x="-3" y="-8" width="6" height="12" rx="2" fill="#c9a27a" /><circle cx="0" cy="-10" r="5.5" fill="#c9a27a" /><rect x="-10" y="4" width="20" height="5" rx="1.5" fill="#9a958c" /><rect x="-9" y="9" width="18" height="5" rx="1.5" fill="#d8383a" /></g>
+                    <g class="it it-brush" transform="translate(323 262)"><rect x="-2" y="-3" width="4" height="16" rx="1.5" fill="#c9a27a" /><rect x="-2.6" y="13" width="5.2" height="4" fill="#9a958c" /><path d="M-3 17 Q0 29 3 17 Z" fill="#e2572b" /></g>
+          <g class="it it-pig" data-s="1.6" transform="translate(326 268) scale(1.6)"><ellipse cx="0" cy="0" rx="13" ry="10" fill="#f6a5b8" stroke="#d9667f" stroke-width="2.2" /><path d="M-7 -8 L-4 -14 L-1 -9 Z" fill="#f6a5b8" stroke="#d9667f" stroke-width="1.8" stroke-linejoin="round" /><circle cx="12" cy="1" r="4.2" fill="#f39bb0" stroke="#d9667f" stroke-width="1.8" /><circle cx="11" cy="0.3" r="0.9" fill="#d9667f" /><circle cx="13.4" cy="0.3" r="0.9" fill="#d9667f" /><circle cx="5" cy="-4" r="1.3" fill="#3a2a1f" /><rect x="-5" y="-11" width="8" height="2.4" rx="1.2" fill="#8a3d50" /><path d="M-8 9 v4 M-2 9.6 v4 M4 9.6 v4 M9 8.6 v4" stroke="#d9667f" stroke-width="2.4" stroke-linecap="round" /><path d="M-13 -1 q-5 -2 -3 -5 q2 -2 1 1" fill="none" stroke="#d9667f" stroke-width="1.6" stroke-linecap="round" /></g>
           <!-- Wrench in his right hand: only shown during skits (.holding). -->
           <g class="held-tool">
             <g class="tool">
@@ -86,12 +86,6 @@ const name = site.mascot.name;
         </g>
         <rect x="152" y="110" width="156" height="196" rx="66" fill="#f1ebe2" stroke="#e2572b" stroke-width="10" />
         <ellipse cx="230" cy="255" rx="50" ry="40" fill="#fffaf2" />
-        <!-- Token counter on his belly panel (shown once he has collected any). -->
-        <g class="token-count">
-          <circle cx="213" cy="262" r="8" fill="#ffcf5c" stroke="#c98a12" stroke-width="2.5" />
-          <path d="M210 262 H216" stroke="#c98a12" stroke-width="2" stroke-linecap="round" />
-          <text x="225" y="268" font-family="ui-monospace, Menlo, monospace" font-weight="700" font-size="17" fill="#e2572b">0</text>
-        </g>
         <!-- Mouth: hidden by default; opens for yawns, sneezes and sips. -->
         <ellipse class="mouth" cx="230" cy="213" rx="10" ry="9" fill="#3a2a1f" />
         <g class="eye eye-l" data-cx="198" data-cy="172">
@@ -156,6 +150,46 @@ const name = site.mascot.name;
           <g class="it it-can upright" data-s="1.5" transform="translate(326 268) scale(1.5)"><path d="M8 -1 L21 -10" stroke="#3a8fc7" stroke-width="3.2" stroke-linecap="round" /><rect x="-10" y="-8" width="19" height="16" rx="3" fill="#8fd0f5" stroke="#3a8fc7" stroke-width="2.4" /><path d="M-10 -4 Q-17 0 -10 5" fill="none" stroke="#3a8fc7" stroke-width="2.4" /></g>
           <g class="it it-pen upright" data-s="1.4" transform="translate(326 268) scale(1.4)"><rect x="-3" y="-12" width="6" height="20" rx="2" fill="#ffe066" stroke="#c98a12" stroke-width="1.8" /><path d="M-3 -12 L0 -17 L3 -12 Z" fill="#ffcf00" stroke="#c98a12" stroke-width="1.4" stroke-linejoin="round" /></g>
           <g class="it it-box upright" data-s="1.6" transform="translate(326 268) scale(1.6)"><rect x="-12" y="-10" width="24" height="20" rx="2" fill="#d9a066" stroke="#9c6b38" stroke-width="2" /><rect x="-3" y="-10" width="6" height="20" fill="#e2572b" opacity="0.85" /><path d="M-12 -4 H12" stroke="#9c6b38" stroke-width="1.2" /></g>
+          <g class="it it-pig upright" data-s="1.6" transform="translate(326 268) scale(1.6)"><ellipse cx="0" cy="0" rx="13" ry="10" fill="#f6a5b8" stroke="#d9667f" stroke-width="2.2" /><path d="M-7 -8 L-4 -14 L-1 -9 Z" fill="#f6a5b8" stroke="#d9667f" stroke-width="1.8" stroke-linejoin="round" /><circle cx="12" cy="1" r="4.2" fill="#f39bb0" stroke="#d9667f" stroke-width="1.8" /><circle cx="11" cy="0.3" r="0.9" fill="#d9667f" /><circle cx="13.4" cy="0.3" r="0.9" fill="#d9667f" /><circle cx="5" cy="-4" r="1.3" fill="#3a2a1f" /><rect x="-5" y="-11" width="8" height="2.4" rx="1.2" fill="#8a3d50" /><path d="M-8 9 v4 M-2 9.6 v4 M4 9.6 v4 M9 8.6 v4" stroke="#d9667f" stroke-width="2.4" stroke-linecap="round" /><path d="M-13 -1 q-5 -2 -3 -5 q2 -2 1 1" fill="none" stroke="#d9667f" stroke-width="1.6" stroke-linecap="round" /></g>
+          <!-- Thumb nub for the thumbs-up (front arm, so it's never hidden behind his head). -->
+          <circle class="it it-thumb" cx="322" cy="262" r="8" fill="#f1ebe2" stroke="#e2572b" stroke-width="5" />
+        </g>
+        <!-- Front copy of the LEFT arm (hanging with both arms up, etc.). -->
+        <g class="front-arm-l" transform="rotate(0 152 205)">
+          <rect x="128" y="196" width="34" height="66" rx="17" fill="#f1ebe2" stroke="#e2572b" stroke-width="9" transform="rotate(22 145 229)" />
+        </g>
+        <!-- Accessories (.acc-<name>): hats sit on his head, glasses on his eyes. -->
+        <g class="acc acc-glasses-g" fill="none" stroke="#1c1b19" stroke-width="5" stroke-linecap="round">
+          <circle cx="198" cy="172" r="31" /><circle cx="262" cy="172" r="31" /><path d="M228 166 Q230 160 232 166 M167 164 L150 156 M293 164 L310 156" />
+        </g>
+        <g class="acc acc-shades-g">
+          <rect x="164" y="150" width="66" height="42" rx="17" fill="#1c1b19" opacity="0.92" /><rect x="230" y="150" width="66" height="42" rx="17" fill="#1c1b19" opacity="0.92" />
+          <path d="M226 160 H234" stroke="#1c1b19" stroke-width="6" /><path d="M176 160 L192 156 M242 160 L258 156" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" opacity="0.7" />
+        </g>
+        <g class="acc acc-cap-g">
+          <path d="M178 130 Q180 92 230 90 Q280 92 282 130 Z" fill="#e2572b" stroke="#b8472a" stroke-width="4" stroke-linejoin="round" />
+          <path d="M276 124 Q322 120 334 134 Q302 140 270 134 Z" fill="#b8472a" /><circle cx="230" cy="92" r="5" fill="#b8472a" />
+        </g>
+        <g class="acc acc-beanie-g">
+          <path d="M172 134 Q172 82 230 80 Q288 82 288 134 Z" fill="#3a8fc7" stroke="#2a6c96" stroke-width="4" stroke-linejoin="round" />
+          <rect x="168" y="120" width="124" height="20" rx="9" fill="#2a6c96" /><path d="M190 124 v12 M206 124 v12 M222 124 v12 M238 124 v12 M254 124 v12 M270 124 v12" stroke="#3a8fc7" stroke-width="3" />
+          <circle cx="230" cy="74" r="14" fill="#fffaf2" stroke="#c9c4ba" stroke-width="3" />
+        </g>
+        <g class="acc acc-party-g">
+          <path d="M198 124 L230 40 L262 124 Z" fill="#ffcf5c" stroke="#c98a12" stroke-width="4" stroke-linejoin="round" />
+          <path d="M212 88 L248 100 M220 66 L242 74 M204 108 L256 120" stroke="#e2572b" stroke-width="5" stroke-linecap="round" /><circle cx="230" cy="40" r="9" fill="#e2572b" />
+        </g>
+        <g class="acc acc-santa-g">
+          <path d="M178 130 Q188 74 246 74 Q298 74 320 116 L304 122 Q288 98 264 102 Q282 120 282 130 Z" fill="#d8383a" stroke="#a82325" stroke-width="3" stroke-linejoin="round" />
+          <rect x="168" y="118" width="124" height="22" rx="11" fill="#fffaf2" /><circle cx="314" cy="120" r="11" fill="#fffaf2" />
+        </g>
+        <g class="acc acc-hardhat-g">
+          <path d="M176 128 Q178 84 230 82 Q282 84 284 128 Z" fill="#ffcf5c" stroke="#c98a12" stroke-width="4" stroke-linejoin="round" />
+          <rect x="166" y="120" width="128" height="14" rx="7" fill="#ffcf5c" stroke="#c98a12" stroke-width="4" /><path d="M230 84 V120" stroke="#c98a12" stroke-width="5" />
+        </g>
+        <g class="acc acc-nightcap-g">
+          <path d="M178 130 Q188 74 246 74 Q298 74 320 116 L304 122 Q288 98 264 102 Q282 120 282 130 Z" fill="#3a5fc7" stroke="#2a3f8a" stroke-width="3" stroke-linejoin="round" />
+          <rect x="168" y="118" width="124" height="22" rx="11" fill="#fffaf2" /><circle cx="314" cy="120" r="10" fill="#ffcf5c" /><path d="M236 92 l3 6 6 1 -5 4 1 6 -5 -3 -5 3 1 -6 -5 -4 6 -1 z" fill="#ffcf5c" />
         </g>
       </g>
     </g>
@@ -184,7 +218,8 @@ const name = site.mascot.name;
   /* Docked: hovering in the corner. transform-origin 0 0 makes the FLIP flight math simple. */
   .mascot.docked { position: fixed; right: 20px; bottom: 18px; width: 92px; z-index: 50; }
   .mascot.docked, .mascot.flying { transform-origin: 0 0; }
-  @media (max-width: 640px) { .mascot.docked { width: 68px; right: 12px; bottom: 12px; } }
+  /* Phones: smaller, and docked top-right, out of the thumb zone. */
+  @media (max-width: 640px) { .mascot.docked { width: 64px; right: 10px; bottom: auto; top: 64px; } }
   .docked .shadow, .flying .shadow { visibility: hidden; }
   .thrusters { opacity: 0; transition: opacity 0.2s; }
   .docked .thrusters, .flying .thrusters { opacity: 1; }
@@ -362,7 +397,10 @@ const name = site.mascot.name;
   /* Each prop exists on the real arm and on the front arm; only the visible arm's copy shows. */
   .it { opacity: 0; }
   .hold-book .it-book, .hold-cloth .it-cloth, .hold-can .it-can, .hold-pen .it-pen, .hold-box .it-box,
-  .hold-driver .it-driver, .hold-brush .it-brush, .hold-thumb .it-thumb { opacity: 1; }
+  .hold-driver .it-driver, .hold-brush .it-brush, .hold-thumb .it-thumb, .hold-pig .it-pig, .hold-stamp .it-stamp { opacity: 1; }
+  /* Stamping: raise, then thump down onto the paper. */
+  .stamping .arm-r { animation: none; transform: rotate(-30deg); transition: transform 0.18s cubic-bezier(0.6, 0, 1, 0.5); }
+  .stamping.raise .arm-r { transform: rotate(-100deg); transition: transform 0.3s ease-out; }
   .reading .page-lines { animation: read 1.2s steps(2) infinite; }
   @keyframes read { 50% { opacity: 0.4; } }
   /* Arm poses for jobs. */
@@ -370,7 +408,7 @@ const name = site.mascot.name;
   .point-l .arm-l { animation: none; transform: rotate(95deg); transition: transform 0.35s cubic-bezier(0.3, 1.5, 0.5, 1); }
   .screwing .arm-r { animation: screw 0.22s ease-in-out infinite alternate; }
   @keyframes screw { from { transform: rotate(-58deg); } to { transform: rotate(-72deg); } }
-  .painting .arm-r { animation: none; transform: rotate(-70deg); transition: transform 0.25s; }
+  .painting .arm-r { animation: none; transform: rotate(-118deg); transition: transform 0.25s; } /* brush up and out to the right */
   /* Push: leans into the card on his left (.pushing) or right (.pushing-r), arm out. */
   .pushing .float, .pushing-r .float { animation: none; transform-box: fill-box; transform-origin: 50% 100%; transition: transform 0.2s; }
   .pushing .float { transform: rotate(-9deg) scale(1.03, 0.96); }
@@ -384,7 +422,7 @@ const name = site.mascot.name;
   @keyframes grunt-l { 40% { transform: rotate(-13deg) scale(1.07, 0.9); } }
   @keyframes grunt-r { 40% { transform: rotate(13deg) scale(1.07, 0.9); } }
   @keyframes nod { 45% { transform: rotate(4deg) translateY(2px); } }
-  .thumbs .arm-r { animation: none; transform: rotate(-150deg); transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
+
   /* Nap: eyes shut, slumped, slow breathing. */
   .nap .eye { transform: scaleY(0.06); transition: transform 0.6s; }
   .nap .float { animation: snore 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
@@ -393,11 +431,28 @@ const name = site.mascot.name;
   .interested .eye { transform: scale(1.12); transition: transform 0.2s; }
 
   /* ---- Extras (mascot-extras.ts) ---- */
-  .token-count { opacity: 0; transition: opacity 0.3s; }
-  .has-tokens .token-count { opacity: 1; }
-  .token-count text { transform-box: fill-box; transform-origin: center; }
-  .token-bump .token-count text { animation: bump 0.4s cubic-bezier(0.3, 1.8, 0.5, 1); }
-  @keyframes bump { 40% { transform: scale(1.6); } }
+  /* Accessories: one at a time; hats that cover the antenna hide it. */
+  .acc { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; }
+  .acc-glasses .acc-glasses-g, .acc-shades .acc-shades-g, .acc-cap .acc-cap-g, .acc-beanie .acc-beanie-g,
+  .acc-party .acc-party-g, .acc-santa .acc-santa-g, .acc-nightcap .acc-nightcap-g, .acc-hardhat .acc-hardhat-g { opacity: 1; animation: acc-pop 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
+  @keyframes acc-pop { from { transform: translateY(-14px) scale(0.7); opacity: 0; } }
+  .acc-beanie .antenna, .acc-party .antenna, .acc-santa .antenna, .acc-nightcap .antenna, .acc-hardhat .antenna { opacity: 0; }
+  /* Battery low: dim and slow. */
+  .low-battery .tilt { filter: saturate(0.35) brightness(0.8); transition: filter 0.6s; }
+  .low-battery .float { animation-duration: 8s; }
+  .low-battery .eye { transform: scaleY(0.55); transition: transform 0.6s; }
+  /* Giggle (tickle) and grumpy. */
+  .giggle .float { animation: giggle 0.12s linear infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+  @keyframes giggle { 25% { transform: rotate(-5deg); } 75% { transform: rotate(5deg); } }
+  .giggle .eye { transform: scaleY(0.3); }
+  /* Backflip (secret trick). */
+  .backflip .hop { animation: backflip 0.9s cubic-bezier(0.3, 0.7, 0.3, 1); transform-origin: 50% 55%; }
+  @keyframes backflip { 15% { transform: scale(1.08, 0.88); } 50% { transform: translateY(-70px) rotate(-180deg); } 85% { transform: rotate(-360deg) scale(1.06, 0.92); } 100% { transform: rotate(-360deg); } }
+  .costume-on .acc { opacity: 0; }
+  /* Front left arm: hidden unless a pose needs it. */
+  .front-arm-l { opacity: 0; }
+  .front-l .front-arm-l { opacity: 1; }
+  .front-l .arm-l { opacity: 0; }
   /* Grab and throw him while he's roaming. */
   .mascot.docked { cursor: grab; touch-action: none; }
   .mascot.dragging { cursor: grabbing; }
@@ -441,11 +496,17 @@ const name = site.mascot.name;
   @keyframes dangle { from { transform: rotate(-16deg); } to { transform: rotate(12deg); } }
   /* Ride: knees slightly bent, weight on the feet. */
   .ride .leg { transform: scaleY(0.9); }
-  /* Hang: hooked by the antenna, arms and legs limp and swaying out of sync. */
+  /* Hang: grips the edge with BOTH arms stretched up over his head (drawn in front of
+     the body, rubber-hose stretch), legs dangling and kicking a little. */
+  .hang .arm-l, .hang .arm-r { opacity: 0; }
+  .hang .front-arm, .hang .front-arm-l { opacity: 1; transform-box: view-box; }
+  .hang .front-arm { transform: rotate(-163deg) scaleY(2.05); transform-origin: 308px 205px; }
+  .hang .front-arm-l { transform: rotate(163deg) scaleY(2.05); transform-origin: 152px 205px; }
+  .hang .front-arm .it, .hang .front-arm .mug { opacity: 0 !important; }
+  .hang .antenna { transform: rotate(16deg); transform-box: view-box; transform-origin: 230px 112px; }
   .hang .leg { animation: dangle 2.4s ease-in-out infinite alternate; }
   .hang .leg-r { animation-delay: -1.2s; }
-  .hang .arm-l { animation: limp-l 2.8s ease-in-out infinite alternate; }
-  .hang .arm-r { animation: limp-r 2.8s ease-in-out -1.4s infinite alternate; }
+
   @keyframes limp-l { from { transform: rotate(-8deg); } to { transform: rotate(10deg); } }
   @keyframes limp-r { from { transform: rotate(8deg); } to { transform: rotate(-10deg); } }
 
@@ -481,4 +542,6 @@ const name = site.mascot.name;
   import '../scripts/mascot-brain';
   import '../scripts/mascot-jobs';
   import '../scripts/mascot-extras';
+  import '../scripts/mascot-pages';
+  import '../scripts/mascot-more';
 </script>

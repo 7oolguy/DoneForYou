@@ -20,7 +20,9 @@ const fullTitle = title ? `${title} · ${site.name}` : `${site.name}: ${site.tag
     <meta name="generator" content={Astro.generator} />
     <title>{fullTitle}</title>
     <!-- Mark JS as available before paint so [data-reveal] hides only when it can be revealed. -->
-    <script is:inline>document.documentElement.classList.add('js');</script>
+    <script is:inline>document.documentElement.classList.add('js');
+      // Visitors can hide the robot; remembered per browser. Applied before paint (no flash).
+      try { if (localStorage.getItem('dfy-no-robot') === '1') document.documentElement.classList.add('no-robot'); } catch {}</script>
   </head>
   <body>
     <header class="site-header">
@@ -40,10 +42,25 @@ const fullTitle = title ? `${title} · ${site.name}` : `${site.name}: ${site.tag
     <footer class="site-footer">
       <div class="container">
         <p>© {new Date().getFullYear()} {site.name}. Free tools, no strings attached.</p>
+        <button class="robot-toggle" type="button" data-robot-toggle aria-pressed="false">Hide {site.mascot.name}</button>
       </div>
     </footer>
 
     <script>
+      // Hide / show the robot (footer button). Loops check the class and pause while hidden.
+      const toggle = document.querySelector<HTMLButtonElement>('[data-robot-toggle]');
+      const name = toggle?.textContent?.replace(/^(Hide|Show) /, '') ?? 'Pip';
+      const sync = () => {
+        const off = document.documentElement.classList.contains('no-robot');
+        if (toggle) { toggle.textContent = `${off ? 'Show' : 'Hide'} ${name}`; toggle.setAttribute('aria-pressed', String(off)); }
+      };
+      sync();
+      toggle?.addEventListener('click', () => {
+        const off = document.documentElement.classList.toggle('no-robot');
+        try { localStorage.setItem('dfy-no-robot', off ? '1' : '0'); } catch { /* private mode */ }
+        document.dispatchEvent(new CustomEvent('dfy:robot-toggle', { detail: { off } }));
+        sync();
+      });
       // Reveal [data-reveal] elements once, as they scroll into view.
       const io = new IntersectionObserver(
         (entries) => entries.forEach((e) => {
@@ -67,4 +84,7 @@ const fullTitle = title ? `${title} · ${site.name}` : `${site.name}: ${site.tag
   .nav-links a { color: var(--muted); text-decoration: none; }
   .nav-links a:hover { color: var(--text); }
   .site-footer { border-top: 1px solid var(--border); padding: 32px 0; color: var(--muted); font-size: 14px; }
+  .site-footer .container { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .robot-toggle { font: 600 13px/1 var(--mono); padding: 8px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer; }
+  .robot-toggle:hover { color: var(--text); border-color: var(--accent); }
 </style>
