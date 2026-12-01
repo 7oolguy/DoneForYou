@@ -51,28 +51,32 @@ const { size = 240, class: className } = Astro.props;
 
 <style>
   .mascot { height: auto; max-width: 100%; overflow: visible; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  /* Pivot points are in viewBox units: shoulders, antenna base, feet, eye centers. */
-  .float { animation: float 4s ease-in-out infinite; }
-  .shadow { transform-origin: 230px 328px; animation: shadow 4s ease-in-out infinite; }
-  .tilt { transform-origin: 230px 320px; }
-  .hop { transform-origin: 230px 326px; }
-  .arm-l { transform-origin: 152px 205px; animation: sway 3.2s ease-in-out infinite; }
-  .arm-r { transform-origin: 308px 205px; animation: sway 3.2s ease-in-out -1.6s infinite reverse; }
-  .antenna { transform-origin: 230px 112px; animation: wobble 2.6s ease-in-out infinite; }
-  .eye-l { transform-origin: 198px 172px; }
-  .eye-r { transform-origin: 262px 172px; }
-  .eye { transition: transform 0.08s ease-in; }
+  /* Pivots use each part's own box (fill-box), not the viewBox origin: with a
+     non-zero viewBox, px origins land in the wrong place and parts drift. */
+  .shadow, .hop, .arm, .eye { transform-box: fill-box; }
+  .shadow { transform-origin: center; animation: shadow 4s ease-in-out infinite; }
+  .hop { transform-origin: 50% 100%; }
+  .eye { transform-origin: center; transition: transform 0.08s ease-in; }
   .blink .eye { transform: scaleY(0.08); }
 
-  /* Click/tap: squash, jump, land; right arm waves; antenna springs. */
-  .happy .hop { animation: hop 0.7s cubic-bezier(0.3, 0.7, 0.3, 1); }
-  .happy .arm-r { animation: wave 0.9s ease-in-out; }
-  .happy .antenna { animation: boing 0.7s ease-out; }
+  /* One 4s breath drives everything: body rises, shadow tightens, arms open slightly.
+     The antenna has no loop of its own; JS springs it in reaction to movement. */
+  .float { animation: float 4s ease-in-out infinite; }
+  .arm-l { transform-origin: 75% 8%; animation: breathe-l 4s ease-in-out infinite; }
+  .arm-r { transform-origin: 25% 8%; animation: breathe-r 4s ease-in-out infinite; }
+  /* No CSS transform-origin on .antenna: it would also shift the JS-set
+     rotate(a 230 112) attribute and detach the antenna from the head. */
 
-  @keyframes float { 50% { transform: translateY(-6px); } }
-  @keyframes shadow { 50% { transform: scale(0.9); opacity: 0.7; } }
-  @keyframes sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(4deg); } }
-  @keyframes wobble { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+  /* Click/tap: squash, jump, land; right arm waves; shadow shrinks while airborne. */
+  .happy .hop { animation: hop 0.7s cubic-bezier(0.3, 0.7, 0.3, 1); }
+  .happy .shadow { animation: shadow-hop 0.7s cubic-bezier(0.3, 0.7, 0.3, 1); }
+  .happy .arm-r { animation: wave 0.9s ease-in-out; }
+
+  @keyframes float { 50% { transform: translateY(-5px); } }
+  @keyframes shadow { 50% { transform: scale(0.92); opacity: 0.75; } }
+  @keyframes shadow-hop { 45% { transform: scale(0.65); opacity: 0.4; } }
+  @keyframes breathe-l { 50% { transform: rotate(5deg); } }
+  @keyframes breathe-r { 50% { transform: rotate(-5deg); } }
   @keyframes hop {
     0% { transform: none; }
     18% { transform: scale(1.08, 0.9); }
@@ -85,7 +89,6 @@ const { size = 240, class: className } = Astro.props;
     25%, 75% { transform: rotate(-125deg); }
     50% { transform: rotate(-150deg); }
   }
-  @keyframes boing { 30% { transform: rotate(-18deg); } 60% { transform: rotate(12deg); } 80% { transform: rotate(-5deg); } }
 
   /* On dark backgrounds a black shadow vanishes; deepen it a bit. */
   @media (prefers-color-scheme: dark) { .shadow { fill-opacity: 0.45; } }
@@ -106,8 +109,10 @@ const { size = 240, class: className } = Astro.props;
   type Bot = {
     svg: SVGSVGElement;
     tilt: SVGGElement;
+    antenna: SVGGElement;
     eyes: { el: SVGGElement; cx: number; cy: number; x: number; y: number }[];
     lean: number;
+    ant: { a: number; v: number }; // antenna angle + angular velocity (spring)
     wander: { x: number; y: number; until: number };
     visible: boolean;
   };
@@ -115,6 +120,8 @@ const { size = 240, class: className } = Astro.props;
   const bots: Bot[] = [...document.querySelectorAll<SVGSVGElement>('svg.mascot')].map((svg) => ({
     svg,
     tilt: svg.querySelector<SVGGElement>('.tilt')!,
+    antenna: svg.querySelector<SVGGElement>('.antenna')!,
+    ant: { a: 0, v: 0 },
     eyes: [...svg.querySelectorAll<SVGGElement>('.eye')].map((eye) => ({
       el: eye.querySelector<SVGGElement>('.pupil')!,
       cx: Number(eye.dataset.cx), cy: Number(eye.dataset.cy), x: 0, y: 0,
@@ -165,8 +172,17 @@ const { size = 240, class: className } = Astro.props;
       if (!reduced) {
         const c = toScreen(bot.svg, 230, 200);
         const target = idle ? 0 : Math.max(-MAX_TILT, Math.min(MAX_TILT, (pointer.x - c.x) / 80));
+        const prev = bot.lean;
         bot.lean += (target - bot.lean) * 0.08;
         bot.tilt.setAttribute('transform', `rotate(${bot.lean.toFixed(2)} 230 320)`);
+
+        // Antenna = damped spring. Lean changes kick it the opposite way (inertia),
+        // so it lags, overshoots and settles instead of looping on a timer.
+        const ant = bot.ant;
+        ant.v += -ant.a * 0.06 - (bot.lean - prev) * 2.2;
+        ant.v *= 0.9;
+        ant.a += ant.v;
+        bot.antenna.setAttribute('transform', `rotate(${ant.a.toFixed(2)} 230 112)`);
       }
     }
     requestAnimationFrame(frame);
@@ -192,6 +208,7 @@ const { size = 240, class: className } = Astro.props;
         bot.svg.classList.remove('happy');
         void bot.svg.getBoundingClientRect();
         bot.svg.classList.add('happy');
+        bot.ant.v += 6; // jump flings the antenna; the spring settles it
         setTimeout(() => bot.svg.classList.remove('happy'), 900);
       });
     });
