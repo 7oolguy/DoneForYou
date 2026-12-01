@@ -64,7 +64,9 @@ body::before {
 .js [data-reveal].is-in { opacity: 1; transform: none; }
 
 /* Above-the-fold entrance: pure CSS, plays on load, no dependency on script timing. */
-.rise { animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: var(--d, 0ms); }
+/* fill "backwards" (not "both"): a filled transform would linger after the entrance and
+   turn the element into a containing block, breaking position:fixed children (docked mascot). */
+.rise { animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; animation-delay: var(--d, 0ms); }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
 @media (prefers-reduced-motion: reduce) {
   .js [data-reveal] { opacity: 1; transform: none; transition: none; }
@@ -97,4 +99,16 @@ p { margin: 0; }
   color: var(--accent);
   text-transform: uppercase;
   letter-spacing: 0.08em;
+}
+
+/* While dragging the mascot or a card: no text selection anywhere. */
+.no-select, .no-select * { user-select: none !important; -webkit-user-select: none !important; }
+
+/* Mascot "build" job: cards waiting to be assembled look like a blueprint. */
+/* !important: these cards also carry [data-reveal], whose .is-in rule is more specific. */
+.blueprint {
+  opacity: 0.3 !important;
+  outline: 2px dashed var(--accent);
+  outline-offset: 4px;
+  transform: scale(0.97) !important;
 }

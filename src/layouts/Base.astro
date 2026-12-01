@@ -25,7 +25,7 @@ const fullTitle = title ? `${title} · ${site.name}` : `${site.name}: ${site.tag
   <body>
     <header class="site-header">
       <nav class="container">
-        <a href="/" class="logo">Done<span>ForYou</span></a>
+        <a href="/" class="logo"><img src="/favicon.svg" alt="" width="30" height="30" /><span>Done<em>ForYou</em></span></a>
         <div class="nav-links">
           <a href="/#tools">Tools</a>
           <a href="/#request">Request</a>
@@ -59,8 +59,10 @@ const fullTitle = title ? `${title} · ${site.name}` : `${site.name}: ${site.tag
 <style>
   .site-header { border-bottom: 1px solid var(--border); }
   nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
-  .logo { font-weight: 800; font-size: 18px; text-decoration: none; letter-spacing: -0.02em; }
-  .logo span { color: var(--accent); }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; text-decoration: none; letter-spacing: -0.02em; }
+  .logo img { transition: transform 0.3s cubic-bezier(0.3, 1.6, 0.5, 1); }
+  .logo:hover img { transform: rotate(-10deg) scale(1.08); }
+  .logo em { font-style: normal; color: var(--accent); }
   .nav-links { display: flex; gap: 20px; font-size: 15px; }
   .nav-links a { color: var(--muted); text-decoration: none; }
   .nav-links a:hover { color: var(--text); }

@@ -7,13 +7,38 @@
  * Colors are fixed (not theme tokens) so he looks the same in light and dark mode.
  * Static copies: public/mascot.svg (full) and public/favicon.svg (badge).
  */
-interface Props { size?: number; class?: string }
-const { size = 240, class: className } = Astro.props;
+interface Props {
+  size?: number;
+  class?: string;
+  /** Fly to the bottom-right corner once scrolled out of view; click there = back to top. */
+  dock?: boolean;
+}
+const { size = 240, class: className, dock = false } = Astro.props;
+import { site } from '../config/site';
+const name = site.mascot.name;
 ---
 
-<svg class:list={['mascot', className]} width={size} viewBox="110 40 240 302" role="img" aria-label="DoneForYou robot mascot">
+<!-- The slot keeps the mascot's space in the layout while he's docked in the corner. -->
+<div class:list={['mascot-slot', className]} style={`--size:${size}px`}>
+<!-- Shown in his hero spot while he's away on a job (see undockGuards in mascot.ts). -->
+<div class="away-sign" aria-live="polite">
+  <div class="sign"><b>Out on a job</b><small>Back soon!</small></div>
+  <button class="phone" type="button" data-call>
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/></svg>
+    <span>Call {name}</span>
+  </button>
+  <p class="call-status" data-call-status></p>
+</div>
+<svg class="mascot" data-dock={dock ? '' : undefined} viewBox="110 40 240 302" role="img" aria-label="DoneForYou robot mascot">
   <ellipse class="shadow" cx="230" cy="328" rx="92" ry="11" fill="#000" fill-opacity="0.14" />
   <g class="hop">
+    <!-- Foot thrusters: hidden on the ground, lit while flying or hovering in the corner. -->
+    <g class="thrusters">
+      <path d="M190 330 Q201 362 212 330 Z" fill="#ffcf5c" />
+      <path d="M248 330 Q259 362 270 330 Z" fill="#ffcf5c" />
+      <path d="M195 330 Q201 348 207 330 Z" fill="#e2572b" />
+      <path d="M253 330 Q259 348 265 330 Z" fill="#e2572b" />
+    </g>
     <g class="float">
       <g class="tilt">
         <g class="arm arm-l">
@@ -21,15 +46,54 @@ const { size = 240, class: className } = Astro.props;
         </g>
         <g class="arm arm-r">
           <rect x="298" y="196" width="34" height="66" rx="17" fill="#f1ebe2" stroke="#e2572b" stroke-width="9" transform="rotate(-22 315 229)" />
+          <!-- Mug copy on the real arm: this is what he pulls from behind his back (.has-mug)
+               before swapping to the front arm to drink. Same spot and size as the front one. -->
+          <g class="mug-r" transform="translate(326 268) scale(1.8)">
+            <path d="M3 -4 L3 -23 Q3 -27.4 -1.5 -27.4 L-25 -27.4" fill="none" stroke="#e2572b" stroke-width="3.9" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M3 -4 L3 -23 Q3 -27.4 -1.5 -27.4 L-25 -27.4" fill="none" stroke="#fffaf2" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M3 -4 L3 -23 Q3 -27.4 -1.5 -27.4 L-25 -27.4" fill="none" stroke="#3a2a1f" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" />
+            <rect x="-10" y="-12" width="20" height="22" rx="4" fill="#fffaf2" stroke="#e2572b" stroke-width="2.6" />
+            <path d="M10 -6 Q17 -6 17 1 Q17 8 10 8" fill="none" stroke="#e2572b" stroke-width="2.6" />
+            <rect x="-7" y="-10" width="14" height="3" rx="1.2" fill="#3a2a1f" />
+          </g>
+          <!-- Props he pulls from behind his back (.hold-<name>), see mascot-jobs.ts. -->
+          <g class="it it-book" data-s="1.6" transform="translate(326 268) scale(1.6)"><path d="M0 -8 Q-7 -11 -14 -8 L-14 8 Q-7 5 0 8 Q7 5 14 8 L14 -8 Q7 -11 0 -8 Z" fill="#fffaf2" stroke="#e2572b" stroke-width="2.4" stroke-linejoin="round" /><path d="M0 -8 V8" stroke="#e2572b" stroke-width="2" /><path class="page-lines" d="M-11 -4 H-3 M-11 0 H-3 M-11 4 H-5 M3 -4 H11 M3 0 H11 M3 4 H9" stroke="#c9c4ba" stroke-width="1.4" /></g>
+          <g class="it it-cloth" data-s="1.5" transform="translate(326 268) scale(1.5)"><path d="M-10 -8 Q0 -13 10 -8 Q13 0 9 9 Q0 12 -9 9 Q-13 0 -10 -8 Z" fill="#ffcf5c" stroke="#c98a12" stroke-width="2" stroke-linejoin="round" /><path d="M-5 -5 Q-2 0 -6 6 M2 -6 Q5 0 1 7" fill="none" stroke="#c98a12" stroke-width="1.4" stroke-linecap="round" /></g>
+          <g class="it it-can" data-s="1.5" transform="translate(326 268) scale(1.5)"><path d="M8 -1 L21 -10" stroke="#3a8fc7" stroke-width="3.2" stroke-linecap="round" /><rect x="-10" y="-8" width="19" height="16" rx="3" fill="#8fd0f5" stroke="#3a8fc7" stroke-width="2.4" /><path d="M-10 -4 Q-17 0 -10 5" fill="none" stroke="#3a8fc7" stroke-width="2.4" /></g>
+          <g class="it it-pen" data-s="1.4" transform="translate(326 268) scale(1.4)"><rect x="-3" y="-12" width="6" height="20" rx="2" fill="#ffe066" stroke="#c98a12" stroke-width="1.8" /><path d="M-3 -12 L0 -17 L3 -12 Z" fill="#ffcf00" stroke="#c98a12" stroke-width="1.4" stroke-linejoin="round" /></g>
+          <g class="it it-box" data-s="1.6" transform="translate(326 268) scale(1.6)"><rect x="-12" y="-10" width="24" height="20" rx="2" fill="#d9a066" stroke="#9c6b38" stroke-width="2" /><rect x="-3" y="-10" width="6" height="20" fill="#e2572b" opacity="0.85" /><path d="M-12 -4 H12" stroke="#9c6b38" stroke-width="1.2" /></g>
+          <g class="it it-driver" transform="translate(323 262)"><rect x="-3.5" y="-4" width="7" height="13" rx="3" fill="#e2572b" /><rect x="-1.2" y="9" width="2.4" height="14" rx="1" fill="#9a958c" /></g>
+          <g class="it it-brush" transform="translate(323 262)"><rect x="-2" y="-3" width="4" height="16" rx="1.5" fill="#c9a27a" /><rect x="-2.6" y="13" width="5.2" height="4" fill="#9a958c" /><path d="M-3 17 Q0 29 3 17 Z" fill="#e2572b" /></g>
+          <!-- Thumb nub for the thumbs-up (copy reaction). -->
+          <circle class="it it-thumb" cx="333" cy="252" r="7" fill="#f1ebe2" stroke="#e2572b" stroke-width="5" />
+          <!-- Wrench in his right hand: only shown during skits (.holding). -->
+          <g class="held-tool">
+            <g class="tool">
+              <g transform="translate(304 232) scale(1.3)">
+                <g transform="rotate(-35 20 20)">
+                  <rect x="16.5" y="15" width="7" height="24" rx="3.5" fill="#c9c4ba" stroke="#6b6860" stroke-width="2.5" />
+                  <path d="M11 9 A9 9 0 0 0 29 9 L29 2 L24 2 L24 8 L16 8 L16 2 L11 2 Z" fill="#c9c4ba" stroke="#6b6860" stroke-width="2.5" stroke-linejoin="round" />
+                </g>
+              </g>
+            </g>
+          </g>
         </g>
-        <rect x="184" y="290" width="34" height="36" rx="14" fill="#f1ebe2" stroke="#e2572b" stroke-width="9" />
-        <rect x="242" y="290" width="34" height="36" rx="14" fill="#f1ebe2" stroke="#e2572b" stroke-width="9" />
+        <g class="leg leg-l"><rect x="184" y="290" width="34" height="36" rx="14" fill="#f1ebe2" stroke="#e2572b" stroke-width="9" /></g>
+        <g class="leg leg-r"><rect x="242" y="290" width="34" height="36" rx="14" fill="#f1ebe2" stroke="#e2572b" stroke-width="9" /></g>
         <g class="antenna">
           <line x1="230" y1="112" x2="230" y2="80" stroke="#e2572b" stroke-width="9" stroke-linecap="round" />
           <circle cx="230" cy="72" r="13" fill="#e2572b" />
         </g>
         <rect x="152" y="110" width="156" height="196" rx="66" fill="#f1ebe2" stroke="#e2572b" stroke-width="10" />
         <ellipse cx="230" cy="255" rx="50" ry="40" fill="#fffaf2" />
+        <!-- Token counter on his belly panel (shown once he has collected any). -->
+        <g class="token-count">
+          <circle cx="213" cy="262" r="8" fill="#ffcf5c" stroke="#c98a12" stroke-width="2.5" />
+          <path d="M210 262 H216" stroke="#c98a12" stroke-width="2" stroke-linecap="round" />
+          <text x="225" y="268" font-family="ui-monospace, Menlo, monospace" font-weight="700" font-size="17" fill="#e2572b">0</text>
+        </g>
+        <!-- Mouth: hidden by default; opens for yawns, sneezes and sips. -->
+        <ellipse class="mouth" cx="230" cy="213" rx="10" ry="9" fill="#3a2a1f" />
         <g class="eye eye-l" data-cx="198" data-cy="172">
           <circle cx="198" cy="172" r="26" fill="#ffffff" stroke="#e2572b" stroke-width="9" />
           <g class="pupil">
@@ -44,16 +108,102 @@ const { size = 240, class: className } = Astro.props;
             <circle cx="265" cy="168" r="3.5" fill="#ffffff" />
           </g>
         </g>
+        <!-- Angry eyebrows (.angry), hidden otherwise. -->
+        <g class="brows" stroke="#1c1b19" stroke-width="8" stroke-linecap="round">
+          <path d="M170 136 L214 152" />
+          <path d="M290 136 L246 152" />
+        </g>
+        <!-- Dancer costume (.costume): pink tutu, bow tie, top hat over the antenna. -->
+        <g class="costume">
+          <path d="M140 285 Q150 301 162 288 Q172 303 186 289 Q197 304 210 289 Q220 304 233 289 Q245 304 257 289 Q268 303 280 288 Q292 302 304 287 Q314 300 320 284 Q300 268 230 268 Q160 268 140 285 Z" fill="#ffb3c7" stroke="#e2572b" stroke-width="3" stroke-linejoin="round" />
+          <path d="M150 284 Q190 276 230 276 Q270 276 310 284" fill="none" stroke="#ff8fb0" stroke-width="2.5" />
+          <path d="M230 207 L213 198 L213 216 Z M230 207 L247 198 L247 216 Z" fill="#e2572b" stroke="#b8472a" stroke-width="2" stroke-linejoin="round" />
+          <circle cx="230" cy="207" r="4.5" fill="#b8472a" />
+          <ellipse cx="230" cy="113" rx="46" ry="7" fill="#1c1b19" />
+          <rect x="203" y="66" width="54" height="47" rx="5" fill="#1c1b19" />
+          <rect x="203" y="99" width="54" height="8" fill="#e2572b" />
+          <path d="M212 72 L212 96" stroke="#3a3835" stroke-width="3" stroke-linecap="round" />
+        </g>
+        <!-- Skit expressions, hidden by default: blush, sweat drop, "!" bubble. -->
+        <g class="blush">
+          <ellipse cx="188" cy="212" rx="13" ry="6" fill="#f39b8a" />
+          <ellipse cx="272" cy="212" rx="13" ry="6" fill="#f39b8a" />
+        </g>
+        <path class="sweat" d="M170 108 Q161 122 170 127 Q179 122 170 108 Z" fill="#8fd0f5" stroke="#3a8fc7" stroke-width="2.5" />
+        <g class="alert-mark">
+          <circle cx="304" cy="76" r="19" fill="#ffcf5c" stroke="#e2572b" stroke-width="5" />
+          <rect x="301" y="63" width="6" height="16" rx="3" fill="#e2572b" />
+          <circle cx="304" cy="86" r="3.6" fill="#e2572b" />
+        </g>
+        <!-- Front arm: a copy of the right arm drawn in front of the body, swapped in for
+             moves that cross the body (sipping, chest tap). Rotated by script around the
+             shoulder (308,205) via the transform attribute, so its pivot is exact. -->
+        <g class="front-arm" transform="rotate(0 308 205)">
+          <rect x="298" y="196" width="34" height="66" rx="17" fill="#f1ebe2" stroke="#e2572b" stroke-width="9" transform="rotate(-22 315 229)" />
+          <!-- Oil mug with a bendy straw. Script keeps it upright (counter-rotates it by the
+               arm angle); at the 45deg sip pose the straw tip lands exactly on his mouth. -->
+          <g class="mug" transform="translate(326 268) rotate(0) scale(1.8)">
+            <path d="M3 -4 L3 -23 Q3 -27.4 -1.5 -27.4 L-25 -27.4" fill="none" stroke="#e2572b" stroke-width="3.9" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M3 -4 L3 -23 Q3 -27.4 -1.5 -27.4 L-25 -27.4" fill="none" stroke="#fffaf2" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" />
+            <path class="straw-oil" d="M3 -4 L3 -23 Q3 -27.4 -1.5 -27.4 L-25 -27.4" fill="none" stroke="#3a2a1f" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" />
+            <rect x="-10" y="-12" width="20" height="22" rx="4" fill="#fffaf2" stroke="#e2572b" stroke-width="2.6" />
+            <path d="M10 -6 Q17 -6 17 1 Q17 8 10 8" fill="none" stroke="#e2572b" stroke-width="2.6" />
+            <rect x="-7" y="-10" width="14" height="3" rx="1.2" fill="#3a2a1f" />
+          </g>
+          <!-- Front copies of the props (kept upright by armTo). -->
+          <g class="it it-book upright" data-s="1.6" transform="translate(326 268) scale(1.6)"><path d="M0 -8 Q-7 -11 -14 -8 L-14 8 Q-7 5 0 8 Q7 5 14 8 L14 -8 Q7 -11 0 -8 Z" fill="#fffaf2" stroke="#e2572b" stroke-width="2.4" stroke-linejoin="round" /><path d="M0 -8 V8" stroke="#e2572b" stroke-width="2" /><path class="page-lines" d="M-11 -4 H-3 M-11 0 H-3 M-11 4 H-5 M3 -4 H11 M3 0 H11 M3 4 H9" stroke="#c9c4ba" stroke-width="1.4" /></g>
+          <g class="it it-cloth upright" data-s="1.5" transform="translate(326 268) scale(1.5)"><path d="M-10 -8 Q0 -13 10 -8 Q13 0 9 9 Q0 12 -9 9 Q-13 0 -10 -8 Z" fill="#ffcf5c" stroke="#c98a12" stroke-width="2" stroke-linejoin="round" /><path d="M-5 -5 Q-2 0 -6 6 M2 -6 Q5 0 1 7" fill="none" stroke="#c98a12" stroke-width="1.4" stroke-linecap="round" /></g>
+          <g class="it it-can upright" data-s="1.5" transform="translate(326 268) scale(1.5)"><path d="M8 -1 L21 -10" stroke="#3a8fc7" stroke-width="3.2" stroke-linecap="round" /><rect x="-10" y="-8" width="19" height="16" rx="3" fill="#8fd0f5" stroke="#3a8fc7" stroke-width="2.4" /><path d="M-10 -4 Q-17 0 -10 5" fill="none" stroke="#3a8fc7" stroke-width="2.4" /></g>
+          <g class="it it-pen upright" data-s="1.4" transform="translate(326 268) scale(1.4)"><rect x="-3" y="-12" width="6" height="20" rx="2" fill="#ffe066" stroke="#c98a12" stroke-width="1.8" /><path d="M-3 -12 L0 -17 L3 -12 Z" fill="#ffcf00" stroke="#c98a12" stroke-width="1.4" stroke-linejoin="round" /></g>
+          <g class="it it-box upright" data-s="1.6" transform="translate(326 268) scale(1.6)"><rect x="-12" y="-10" width="24" height="20" rx="2" fill="#d9a066" stroke="#9c6b38" stroke-width="2" /><rect x="-3" y="-10" width="6" height="20" fill="#e2572b" opacity="0.85" /><path d="M-12 -4 H12" stroke="#9c6b38" stroke-width="1.2" /></g>
+        </g>
       </g>
     </g>
   </g>
 </svg>
+</div>
 
 <style>
-  .mascot { height: auto; max-width: 100%; overflow: visible; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .mascot-slot { position: relative; width: var(--size); aspect-ratio: 240 / 302; max-width: 100%; }
+  /* "Out on a job" sign + phone, only while he's away. */
+  .away-sign { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+  :global(.mascot-slot.away) .away-sign { opacity: 1; pointer-events: auto; }
+  .sign { display: grid; gap: 2px; text-align: center; padding: 14px 18px; border-radius: 10px; background: #fffaf2; color: #1c1b19; border: 3px solid #e2572b; box-shadow: 0 6px 0 #b8472a; transform: rotate(-4deg); animation: sway-sign 3s ease-in-out infinite; }
+  .sign b { font-size: 16px; }
+  .sign small { font: 600 12px/1 var(--mono); color: #b8472a; }
+  @keyframes sway-sign { 50% { transform: rotate(3deg); } }
+  .phone { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: 600 14px/1 var(--font); cursor: pointer; }
+  .phone:hover { border-color: var(--accent); color: var(--accent); }
+  .phone.ringing svg { animation: ring 0.12s linear infinite alternate; color: var(--accent); }
+  @keyframes ring { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
+  .call-status { min-height: 1.3em; max-width: 220px; text-align: center; font: 13px/1.3 var(--mono); color: var(--muted); }
+  .mascot { display: block; width: 100%; height: auto; overflow: visible; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; outline: none; }
+  /* No blue focus ring on mouse/touch; keyboard users still get a clear outline. */
+  .mascot:focus-visible { outline: 2px dashed var(--accent); outline-offset: 6px; border-radius: 16px; }
+
+  /* Docked: hovering in the corner. transform-origin 0 0 makes the FLIP flight math simple. */
+  .mascot.docked { position: fixed; right: 20px; bottom: 18px; width: 92px; z-index: 50; }
+  .mascot.docked, .mascot.flying { transform-origin: 0 0; }
+  @media (max-width: 640px) { .mascot.docked { width: 68px; right: 12px; bottom: 12px; } }
+  .docked .shadow, .flying .shadow { visibility: hidden; }
+  .thrusters { opacity: 0; transition: opacity 0.2s; }
+  .docked .thrusters, .flying .thrusters { opacity: 1; }
+  .thrusters path { transform-box: fill-box; transform-origin: 50% 0; animation: flicker 0.18s ease-in-out infinite alternate; }
+  @keyframes flicker { to { transform: scaleY(0.7); } }
+
+  /* In flight: full-power flames, arms thrown up superhero-style. */
+  .flying .thrusters path, .boost .thrusters path { animation: boost 0.09s ease-in-out infinite alternate; }
+  @keyframes boost { from { transform: scaleY(1.5); } to { transform: scaleY(2.1); } }
+  .arm { transition: transform 0.3s cubic-bezier(0.3, 1.5, 0.5, 1); }
+  .flying .arm-l { animation: none; transform: rotate(125deg); }
+  .flying .arm-r { animation: none; transform: rotate(-125deg); }
   /* Pivots use each part's own box (fill-box), not the viewBox origin: with a
      non-zero viewBox, px origins land in the wrong place and parts drift. */
-  .shadow, .hop, .arm, .eye { transform-box: fill-box; }
+  .shadow, .hop, .eye { transform-box: fill-box; }
+  /* Arms pivot on the exact shoulder point in drawing coordinates (view-box). Not
+     fill-box: the right arm also holds hidden props, which would skew its box and
+     swing the arm around the wrong point. */
+  .arm { transform-box: view-box; }
   .shadow { transform-origin: center; animation: shadow 4s ease-in-out infinite; }
   .hop { transform-origin: 50% 100%; }
   .eye { transform-origin: center; transition: transform 0.08s ease-in; }
@@ -62,8 +212,8 @@ const { size = 240, class: className } = Astro.props;
   /* One 4s breath drives everything: body rises, shadow tightens, arms open slightly.
      The antenna has no loop of its own; JS springs it in reaction to movement. */
   .float { animation: float 4s ease-in-out infinite; }
-  .arm-l { transform-origin: 75% 8%; animation: breathe-l 4s ease-in-out infinite; }
-  .arm-r { transform-origin: 25% 8%; animation: breathe-r 4s ease-in-out infinite; }
+  .arm-l { transform-origin: 157px 200px; animation: breathe-l 4s ease-in-out infinite; }
+  .arm-r { transform-origin: 303px 200px; animation: breathe-r 4s ease-in-out infinite; }
   /* No CSS transform-origin on .antenna: it would also shift the JS-set
      rotate(a 230 112) attribute and detach the antenna from the head. */
 
@@ -90,127 +240,245 @@ const { size = 240, class: className } = Astro.props;
     50% { transform: rotate(-150deg); }
   }
 
+  /* ---- Skits (src/scripts/mascot-skits.ts) ---- */
+  .held-tool, .tool, .alert-mark, .sweat { transform-box: fill-box; }
+  /* Items appear/disappear instantly: they're always swapped while his hand is hidden
+     behind his back (see .reach-back), so there's nothing to animate. */
+  .held-tool, .mug-r { opacity: 0; }
+  .holding .held-tool, .has-mug .mug-r { opacity: 1; }
+  /* Reach behind his back: the real right arm is drawn behind the body, so swinging it
+     inward hides the hand; a small rummaging wiggle sells it. */
+  .reach-back .arm-r { animation: none; transform: rotate(82deg); transition: transform 0.35s cubic-bezier(0.5, 0, 0.3, 1); }
+  .reach-back .float { animation: rummage 0.18s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 100%; }
+  @keyframes rummage { from { transform: rotate(1.5deg); } to { transform: rotate(-1deg) translateY(1px); } }
+  /* Wrench is airborne (page-level copy flying): hide it but keep its geometry, so
+     the script can still read where the hand is and catch it there. */
+  .tool-out .held-tool { opacity: 0 !important; transition: none; }
+  .reach .arm-r { animation: none; transform: rotate(-22deg); transition: transform 0.18s ease-out; }
+  .tool { transform-origin: center; }
+  /* Toss: dip (wind-up) then flick up. Arm transition is fast + springy for snap. */
+  .windup .arm-r, .tossing .arm-r { animation: none; transition: transform 0.14s cubic-bezier(0.3, 1.6, 0.5, 1); }
+  .windup .arm-r { transform: rotate(12deg); }
+  .tossing .arm-r { transform: rotate(-55deg); }
+  /* Hammer: slow raise (ease-out), fast strike (ease-in) landing at 72% of the cycle,
+     small recoil. Cycle length must match HAMMER_MS / HAMMER_HIT in mascot-skits.ts. */
+  .fixing .arm-r { animation: hammer 0.34s infinite; }
+  @keyframes hammer {
+    0% { transform: rotate(-30deg); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+    55% { transform: rotate(-105deg); animation-timing-function: cubic-bezier(0.7, 0, 1, 0.6); }
+    72% { transform: rotate(-18deg); animation-timing-function: ease-out; }
+    85% { transform: rotate(-26deg); }
+    100% { transform: rotate(-30deg); }
+  }
+  .fixing .float { animation: recoil 0.34s infinite; }
+  @keyframes recoil { 72% { transform: translate(-1px, 1px); } 80% { transform: none; } }
+  /* Startle: quick jump of surprise on the double-take. */
+  .startle .hop { animation: startle 0.42s cubic-bezier(0.2, 0.9, 0.3, 1); }
+  @keyframes startle { 30% { transform: translateY(-16px) scale(0.96, 1.05); } 65% { transform: scale(1.05, 0.95); } }
+  /* Scared: eyes go wide, sweat drips, body trembles. Embarrassed: blush, sink a little. */
+  .blush, .sweat, .alert-mark { opacity: 0; transition: opacity 0.25s; }
+  .scared .eye { transform: scale(1.2); }
+  .scared .sweat { opacity: 1; animation: drip 0.9s ease-in infinite; }
+  .scared .float { animation: shake 0.1s linear infinite; }
+  .embarrassed .blush { opacity: 0.9; }
+  .embarrassed .float { animation: sink 1s ease-out forwards; }
+  /* Alert: "!" pops above his head. */
+  .alert-mark { transform: scale(0); transform-origin: 50% 100%; transition: opacity 0.2s, transform 0.35s cubic-bezier(0.3, 1.8, 0.5, 1); }
+  .alert .alert-mark { opacity: 1; transform: none; }
+  @keyframes drip { from { transform: translateY(-4px); } to { transform: translateY(12px); opacity: 0.2; } }
+  @keyframes shake { 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
+  @keyframes sink { to { transform: translateY(6px) scale(0.97); } }
+
+  /* ---- Ambient moments (src/scripts/mascot-skits.ts) ---- */
+  .mouth { transform-box: fill-box; }
+  .mouth { opacity: 0; transform: scale(0.2); transform-origin: center; transition: opacity 0.15s, transform 0.25s ease-out; }
+  .mug { opacity: 0; }
+
+  /* Stretch: both arms reach up, body lengthens on tiptoe. */
+  .stretch .arm-l, .stretch .arm-r { animation: none; transition: transform 0.6s cubic-bezier(0.3, 1.2, 0.5, 1); }
+  .stretch .arm-l { transform: rotate(150deg); }
+  .stretch .arm-r { transform: rotate(-150deg); }
+  .stretch .float { animation: none; transform: translateY(-8px) scale(0.96, 1.06); transform-box: fill-box; transform-origin: 50% 100%; transition: transform 0.6s cubic-bezier(0.3, 1.2, 0.5, 1); }
+
+  /* Yawn: mouth opens wide and slow, eyes squeeze. */
+  .yawn .mouth { opacity: 1; transform: scale(1.1, 1.35); transition: opacity 0.2s, transform 0.9s ease-in-out; }
+  .yawn .eye, .drinking .eye { transform: scaleY(0.35); transition: transform 0.25s; }
+
+  /* Antenna check: reaches up over his shoulder. */
+  .antenna-check .arm-r { animation: none; transform: rotate(-150deg); transition: transform 0.4s cubic-bezier(0.3, 1.4, 0.5, 1); }
+
+  /* Front arm swap (sip, chest tap): hide the real right arm, show the in-front copy. */
+  .front-arm { opacity: 0; }
+  .front .front-arm { opacity: 1; }
+  .front .arm-r { opacity: 0; }
+
+  /* Sneeze: three growing "ah"s (mouth opens, eyes squint, head tips back), then
+     "CHOO": snaps forward toward the viewer with a squash, eyes shut, mouth wide. */
+  .ah1 .float, .ah2 .float, .ah3 .float, .achoo .float { animation: none; transform-box: fill-box; transform-origin: 50% 100%; }
+  .ah1 .float, .ah2 .float, .ah3 .float { transition: transform 0.45s cubic-bezier(0.3, 0.6, 0.4, 1); }
+  .ah1 .float { transform: rotate(-3deg) translateY(-2px); }
+  .ah2 .float { transform: rotate(-5deg) translateY(-3px); }
+  .ah3 .float { transform: rotate(-8deg) translateY(-6px) scale(0.99, 1.03); }
+  .ah1 .mouth, .ah2 .mouth, .ah3 .mouth { opacity: 1; transition: opacity 0.15s, transform 0.4s ease-out; }
+  .ah1 .mouth { transform: scale(0.45); }
+  .ah2 .mouth { transform: scale(0.65, 0.75); }
+  .ah3 .mouth { transform: scale(0.85, 1.05); }
+  .ah1 .eye, .ah2 .eye, .ah3 .eye { transition: transform 0.35s ease-out; }
+  .ah1 .eye { transform: scaleY(0.62); }
+  .ah2 .eye { transform: scaleY(0.42); }
+  .ah3 .eye { transform: scaleY(0.25); }
+  .achoo .float { animation: achoo 0.7s cubic-bezier(0.2, 0.9, 0.3, 1); }
+  .achoo .eye { transform: scaleY(0.06); transition: transform 0.04s; }
+  .achoo .mouth { opacity: 1; transform: scale(1.2, 0.75); transition: transform 0.04s; }
+  @keyframes achoo {
+    0% { transform: rotate(-8deg) translateY(-6px); }
+    12% { transform: rotate(5deg) translateY(7px) scale(1.09, 0.88); }
+    35% { transform: rotate(-3deg) translateY(-2px) scale(0.97, 1.03); }
+    60% { transform: rotate(1deg); }
+    100% { transform: none; }
+  }
+  /* Sniff: two little upward squashes after the sneeze. */
+  .sniff .float { animation: sniff 0.24s ease-in-out 2; transform-box: fill-box; transform-origin: 50% 100%; }
+  @keyframes sniff { 50% { transform: translateY(-2px) scale(0.98, 1.02); } }
+
+  /* Drink: mug comes up to belly height, straw appears, oil runs up the straw on each sip. */
+  .drinking .mug { opacity: 1; }
+  .drinking .mouth { opacity: 1; transform: scale(0.32); }
+  .straw-oil { transition: stroke-dashoffset 0.35s ease-out; }
+  .sipping .straw-oil { stroke-dashoffset: 0; transition: stroke-dashoffset 0.5s ease-in; }
+  .sipping .blush { opacity: 0.45; }
+  .sipping .float { animation: none; transform: scale(1.015, 0.985); transform-box: fill-box; transform-origin: 50% 100%; transition: transform 0.4s; }
+
+  /* Stumble: foot catches on landing, pitches forward, catches himself, settles. */
+  .stumble .hop { animation: stumble 0.8s cubic-bezier(0.3, 0.8, 0.4, 1); }
+  @keyframes stumble {
+    15% { transform: rotate(22deg) translateY(2px); }
+    35% { transform: rotate(28deg) translate(6px, 6px) scale(1.04, 0.94); }
+    60% { transform: rotate(-9deg); }
+    80% { transform: rotate(3deg); }
+  }
+
+  /* ---- Props (src/scripts/mascot-jobs.ts) ---- */
+  /* Each prop exists on the real arm and on the front arm; only the visible arm's copy shows. */
+  .it { opacity: 0; }
+  .hold-book .it-book, .hold-cloth .it-cloth, .hold-can .it-can, .hold-pen .it-pen, .hold-box .it-box,
+  .hold-driver .it-driver, .hold-brush .it-brush, .hold-thumb .it-thumb { opacity: 1; }
+  .reading .page-lines { animation: read 1.2s steps(2) infinite; }
+  @keyframes read { 50% { opacity: 0.4; } }
+  /* Arm poses for jobs. */
+  .point-r .arm-r { animation: none; transform: rotate(-95deg); transition: transform 0.35s cubic-bezier(0.3, 1.5, 0.5, 1); }
+  .point-l .arm-l { animation: none; transform: rotate(95deg); transition: transform 0.35s cubic-bezier(0.3, 1.5, 0.5, 1); }
+  .screwing .arm-r { animation: screw 0.22s ease-in-out infinite alternate; }
+  @keyframes screw { from { transform: rotate(-58deg); } to { transform: rotate(-72deg); } }
+  .painting .arm-r { animation: none; transform: rotate(-70deg); transition: transform 0.25s; }
+  /* Push: leans into the card on his left (.pushing) or right (.pushing-r), arm out. */
+  .pushing .float, .pushing-r .float { animation: none; transform-box: fill-box; transform-origin: 50% 100%; transition: transform 0.2s; }
+  .pushing .float { transform: rotate(-9deg) scale(1.03, 0.96); }
+  .pushing-r .float { transform: rotate(9deg) scale(1.03, 0.96); }
+  .pushing .arm-l { animation: none; transform: rotate(70deg); }
+  .pushing-r .arm-r { animation: none; transform: rotate(-70deg); }
+  .grunt .float { transform-box: fill-box; transform-origin: 50% 100%; }
+  .pushing.grunt .float { animation: grunt-l 0.3s ease-out; }
+  .pushing-r.grunt .float { animation: grunt-r 0.3s ease-out; }
+  .grunt:not(.pushing):not(.pushing-r) .float { animation: nod 0.3s ease-out; }
+  @keyframes grunt-l { 40% { transform: rotate(-13deg) scale(1.07, 0.9); } }
+  @keyframes grunt-r { 40% { transform: rotate(13deg) scale(1.07, 0.9); } }
+  @keyframes nod { 45% { transform: rotate(4deg) translateY(2px); } }
+  .thumbs .arm-r { animation: none; transform: rotate(-150deg); transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
+  /* Nap: eyes shut, slumped, slow breathing. */
+  .nap .eye { transform: scaleY(0.06); transition: transform 0.6s; }
+  .nap .float { animation: snore 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+  @keyframes snore { 50% { transform: scale(1.03, 0.97) translateY(2px); } }
+  .nap .antenna { opacity: 0.85; }
+  .interested .eye { transform: scale(1.12); transition: transform 0.2s; }
+
+  /* ---- Extras (mascot-extras.ts) ---- */
+  .token-count { opacity: 0; transition: opacity 0.3s; }
+  .has-tokens .token-count { opacity: 1; }
+  .token-count text { transform-box: fill-box; transform-origin: center; }
+  .token-bump .token-count text { animation: bump 0.4s cubic-bezier(0.3, 1.8, 0.5, 1); }
+  @keyframes bump { 40% { transform: scale(1.6); } }
+  /* Grab and throw him while he's roaming. */
+  .mascot.docked { cursor: grab; touch-action: none; }
+  .mascot.dragging { cursor: grabbing; }
+  .dragging .arm-l { animation: flail-l 0.3s ease-in-out infinite alternate; }
+  .dragging .arm-r { animation: flail-r 0.3s ease-in-out -0.15s infinite alternate; }
+  .dragging .leg { animation: dangle 0.35s ease-in-out infinite alternate; }
+
+  /* Angry (someone broke his card): brows down, eyes narrow, fist shaking. */
+  .brows { opacity: 0; transition: opacity 0.15s; }
+  .angry .brows { opacity: 1; }
+  .angry .eye { transform: scaleY(0.75); transition: transform 0.15s; }
+  .fist .arm-r { animation: fist 0.16s ease-in-out infinite alternate; }
+  @keyframes fist { from { transform: rotate(-150deg); } to { transform: rotate(-118deg); } }
+  .carry .arm-l, .carry .arm-r { animation: none; transition: transform 0.25s; }
+  .carry .arm-l { transform: rotate(40deg); }
+  .carry .arm-r { transform: rotate(-40deg); }
+
+  /* ---- Dance (mascot-jobs.ts) ---- */
+  .costume { opacity: 0; }
+  .costume-on .costume { opacity: 1; }
+  .costume-on .antenna { opacity: 0; } /* under the top hat */
+  .dancing .float { animation: none; }
+  .dancing .thrusters { opacity: 0; }
+  .dancing .eye { transform: scaleY(0.45); transition: transform 0.2s; }
+  .dancing .arm-l { animation: dance-arm-l 0.5s ease-in-out infinite alternate; }
+  .dancing .arm-r { animation: dance-arm-r 0.5s ease-in-out -0.25s infinite alternate; }
+  .dancing .leg-l { animation: kick 0.5s ease-in-out infinite alternate; }
+  .dancing .leg-r { animation: kick 0.5s ease-in-out -0.25s infinite alternate; }
+  @keyframes dance-arm-l { from { transform: rotate(25deg); } to { transform: rotate(150deg); } }
+  @keyframes dance-arm-r { from { transform: rotate(-150deg); } to { transform: rotate(-25deg); } }
+  @keyframes kick { from { transform: rotate(-28deg); } to { transform: rotate(16deg); } }
+
+  /* ---- Roaming poses (src/scripts/mascot-brain.ts) ---- */
+  /* Resting on something: no hover bob, thrusters off. */
+  .perch .float, .ride .float, .hang .float { animation: none; }
+  .perch .thrusters, .ride .thrusters, .hang .thrusters, .peek .thrusters { opacity: 0; }
+  .leg { transform-box: fill-box; transform-origin: 50% 10%; }
+  /* Perch: sitting on an edge, legs swinging out of sync. */
+  .perch .leg { animation: dangle 1.7s ease-in-out infinite alternate; }
+  .perch .leg-r { animation-delay: -0.85s; }
+  @keyframes dangle { from { transform: rotate(-16deg); } to { transform: rotate(12deg); } }
+  /* Ride: knees slightly bent, weight on the feet. */
+  .ride .leg { transform: scaleY(0.9); }
+  /* Hang: hooked by the antenna, arms and legs limp and swaying out of sync. */
+  .hang .leg { animation: dangle 2.4s ease-in-out infinite alternate; }
+  .hang .leg-r { animation-delay: -1.2s; }
+  .hang .arm-l { animation: limp-l 2.8s ease-in-out infinite alternate; }
+  .hang .arm-r { animation: limp-r 2.8s ease-in-out -1.4s infinite alternate; }
+  @keyframes limp-l { from { transform: rotate(-8deg); } to { transform: rotate(10deg); } }
+  @keyframes limp-r { from { transform: rotate(8deg); } to { transform: rotate(-10deg); } }
+
+  /* ---- Scroll reactions (mascot-brain.ts) ---- */
+  /* Brace: hunkers down and squints against the wind, holding on to his perch. */
+  .brace .float { animation: none; transform: scale(1.06, 0.92); transform-box: fill-box; transform-origin: 50% 100%; transition: transform 0.2s; }
+  .brace .eye { transform: scaleY(0.45); }
+  .brace .arm-l { animation: none; transform: rotate(-25deg); }
+  .brace .arm-r { animation: none; transform: rotate(25deg); }
+  /* Flail: blown free, arms and legs windmilling. */
+  .flail .arm-l { animation: flail-l 0.16s ease-in-out infinite alternate; }
+  .flail .arm-r { animation: flail-r 0.16s ease-in-out -0.08s infinite alternate; }
+  .flail .leg { animation: dangle 0.22s ease-in-out infinite alternate; }
+  @keyframes flail-l { from { transform: rotate(50deg); } to { transform: rotate(140deg); } }
+  @keyframes flail-r { from { transform: rotate(-50deg); } to { transform: rotate(-140deg); } }
+  /* End of page: leans back on one foot, then points up ("back to the top"). */
+  .lean .float { animation: none; transform: rotate(-7deg); transform-box: fill-box; transform-origin: 50% 100%; transition: transform 0.4s ease-out; }
+  .point-up .arm-r { animation: none; transform: rotate(-168deg); transition: transform 0.4s cubic-bezier(0.3, 1.5, 0.5, 1); }
+  /* Elevator: a friendly wave as a section passes. */
+  .waving .arm-r { animation: wave 0.9s ease-in-out; }
+  /* Present: "ta-da!", both arms out toward what he made. */
+  .present .arm-l { animation: none; transform: rotate(70deg); transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
+  .present .arm-r { animation: none; transform: rotate(-70deg); transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
+
   /* On dark backgrounds a black shadow vanishes; deepen it a bit. */
   @media (prefers-color-scheme: dark) { .shadow { fill-opacity: 0.45; } }
 </style>
 
 <script>
-  // One loop drives every mascot on the page. Eyes and lean use plain SVG
-  // transform attributes so they never fight the CSS animations on parent groups.
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const MAX_PUPIL = 8;   // px in viewBox units: keeps pupil inside the eye ring
-  const MAX_TILT = 5;    // degrees of lean toward the pointer
-  const IDLE_MS = 2500;  // pointer still this long -> eyes wander on their own
-
-  const pointer = { x: 0, y: 0, last: -Infinity };
-  addEventListener('pointermove', (e) => { pointer.x = e.clientX; pointer.y = e.clientY; pointer.last = performance.now(); }, { passive: true });
-  document.addEventListener('pointerleave', () => { pointer.last = -Infinity; });
-
-  type Bot = {
-    svg: SVGSVGElement;
-    tilt: SVGGElement;
-    antenna: SVGGElement;
-    eyes: { el: SVGGElement; cx: number; cy: number; x: number; y: number }[];
-    lean: number;
-    ant: { a: number; v: number }; // antenna angle + angular velocity (spring)
-    wander: { x: number; y: number; until: number };
-    visible: boolean;
-  };
-
-  const bots: Bot[] = [...document.querySelectorAll<SVGSVGElement>('svg.mascot')].map((svg) => ({
-    svg,
-    tilt: svg.querySelector<SVGGElement>('.tilt')!,
-    antenna: svg.querySelector<SVGGElement>('.antenna')!,
-    ant: { a: 0, v: 0 },
-    eyes: [...svg.querySelectorAll<SVGGElement>('.eye')].map((eye) => ({
-      el: eye.querySelector<SVGGElement>('.pupil')!,
-      cx: Number(eye.dataset.cx), cy: Number(eye.dataset.cy), x: 0, y: 0,
-    })),
-    lean: 0,
-    wander: { x: 0, y: 0, until: 0 },
-    visible: true,
-  }));
-
-  // Skip work for mascots that are scrolled out of view.
-  const io = new IntersectionObserver((entries) => entries.forEach((e) => {
-    const bot = bots.find((b) => b.svg === e.target);
-    if (bot) bot.visible = e.isIntersecting;
-  }));
-  bots.forEach((b) => io.observe(b.svg));
-
-  /** viewBox point -> screen pixels, so the pointer and the eye share one space. */
-  function toScreen(svg: SVGSVGElement, x: number, y: number) {
-    const m = svg.getScreenCTM();
-    return m ? new DOMPoint(x, y).matrixTransform(m) : new DOMPoint(x, y);
-  }
-
-  function frame(now: number) {
-    const idle = now - pointer.last > IDLE_MS;
-    for (const bot of bots) {
-      if (!bot.visible) continue;
-
-      // Idle: pick a new spot to look at every 1.2-3s (sometimes straight ahead).
-      if (idle && now > bot.wander.until) {
-        const a = Math.random() * Math.PI * 2, r = Math.random() < 0.3 ? 0 : MAX_PUPIL * (0.4 + Math.random() * 0.6);
-        bot.wander = { x: Math.cos(a) * r, y: Math.sin(a) * r, until: now + 1200 + Math.random() * 1800 };
-      }
-
-      for (const eye of bot.eyes) {
-        let tx = bot.wander.x, ty = bot.wander.y;
-        if (!idle) {
-          const c = toScreen(bot.svg, eye.cx, eye.cy);
-          const dx = pointer.x - c.x, dy = pointer.y - c.y, d = Math.hypot(dx, dy) || 1;
-          // Near the face the pupils move less, so he doesn't go cross-eyed at the cursor.
-          const r = Math.min(MAX_PUPIL, d * 0.06);
-          tx = (dx / d) * r; ty = (dy / d) * r;
-        }
-        eye.x += (tx - eye.x) * 0.18;
-        eye.y += (ty - eye.y) * 0.18;
-        eye.el.setAttribute('transform', `translate(${eye.x.toFixed(2)} ${eye.y.toFixed(2)})`);
-      }
-
-      if (!reduced) {
-        const c = toScreen(bot.svg, 230, 200);
-        const target = idle ? 0 : Math.max(-MAX_TILT, Math.min(MAX_TILT, (pointer.x - c.x) / 80));
-        const prev = bot.lean;
-        bot.lean += (target - bot.lean) * 0.08;
-        bot.tilt.setAttribute('transform', `rotate(${bot.lean.toFixed(2)} 230 320)`);
-
-        // Antenna = damped spring. Lean changes kick it the opposite way (inertia),
-        // so it lags, overshoots and settles instead of looping on a timer.
-        const ant = bot.ant;
-        ant.v += -ant.a * 0.06 - (bot.lean - prev) * 2.2;
-        ant.v *= 0.9;
-        ant.a += ant.v;
-        bot.antenna.setAttribute('transform', `rotate(${ant.a.toFixed(2)} 230 112)`);
-      }
-    }
-    requestAnimationFrame(frame);
-  }
-  if (bots.length) requestAnimationFrame(frame);
-
-  if (!reduced) {
-    // Natural blinking: random gaps, occasional double blink.
-    const blink = (bot: Bot) => {
-      bot.svg.classList.add('blink');
-      setTimeout(() => bot.svg.classList.remove('blink'), 130);
-    };
-    bots.forEach((bot) => {
-      const loop = () => {
-        blink(bot);
-        if (Math.random() < 0.25) setTimeout(() => blink(bot), 260);
-        setTimeout(loop, 2200 + Math.random() * 3800);
-      };
-      setTimeout(loop, 1000 + Math.random() * 2000);
-
-      // Click/tap: hop + wave. Restart cleanly if clicked again mid-animation.
-      bot.svg.addEventListener('click', () => {
-        bot.svg.classList.remove('happy');
-        void bot.svg.getBoundingClientRect();
-        bot.svg.classList.add('happy');
-        bot.ant.v += 6; // jump flings the antenna; the spring settles it
-        setTimeout(() => bot.svg.classList.remove('happy'), 900);
-      });
-    });
-  }
+  // Behavior lives in src/scripts: core (eyes, lean, blink, dock flight) + skits.
+  import '../scripts/mascot';
+  import '../scripts/mascot-skits';
+  import '../scripts/mascot-brain';
+  import '../scripts/mascot-jobs';
+  import '../scripts/mascot-extras';
 </script>
