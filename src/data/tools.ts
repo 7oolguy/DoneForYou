@@ -13,8 +13,8 @@ export interface Tool {
   name: string;
   summary: string;    // one line: what it saves you from doing
   description: string;
-  kind: 'Web app' | 'CLI' | 'Browser extension' | 'Script' | 'Library';
-  icon: 'tabs' | 'table' | 'palette' | 'file';
+  kind: 'Web app' | 'Desktop app' | 'CLI' | 'Browser extension' | 'Script' | 'Library';
+  icon: 'tabs' | 'table' | 'palette' | 'file' | 'image';
   tags: string[];
   version: string;
   license: string;
@@ -29,10 +29,37 @@ export interface Tool {
 }
 
 /**
- * The catalog. These four are EXAMPLES (made-up tools, fake checksums) so the site can
- * be seen end to end: cards, detail pages, download flow. Replace with real tools.
+ * The catalog. Real tools first; entries with `example: true` are made-up demos
+ * (fake checksums) kept so the site can be seen end to end. Replace them over time.
  */
 export const tools: Tool[] = [
+  {
+    slug: 'wallup',
+    name: 'WallUp',
+    summary: 'Makes pixelated Pinterest pics sharp enough for a 4K wallpaper.',
+    description: 'Found a great wallpaper on Pinterest and it’s a blurry 736 px on your 4K screen? WallUp upscales it 4× with AI (Real-ESRGAN, on your GPU), then frames it to your exact screens: crop, drag to reframe, fill or fit, rotate, exposure, contrast, warmth. A before/after slider shows what the AI did. Try it as your real wallpaper with Keep / Revert, save it to a plain-folder library, or set it on one or all displays. The original image is always kept, so you can re-crop later at full quality.',
+    kind: 'Desktop app', icon: 'image', tags: ['wallpaper', 'ai-upscale', 'macos', 'windows', 'python'],
+    version: '0.1.0', license: 'MIT', updated: '2026-12-01',
+    touches: [
+      'The images you open, paste or drop (read).',
+      'Image links you paste: downloaded once to open them (Pinterest links try the full-size original first).',
+      'Model weights (~12 MB): downloaded on first use from the official Real-ESRGAN GitHub release, checked against pinned SHA-256 hashes.',
+      'Writes wallpapers and their originals to ~/Pictures/WallUp, a plain folder you can manage yourself.',
+      'Changes your desktop wallpaper only when you click Preview or Set as wallpaper; Revert restores the previous one.',
+    ],
+    data: 'Nothing. No accounts, analytics or uploads; images are processed on your computer.',
+    install: [
+      { title: 'No prebuilt download yet: run it from source (Python 3.10–3.14).', code: 'git clone https://github.com/7oolguy/WallUp.git && cd WallUp' },
+      { title: 'Install:', code: 'python3 -m venv .venv && .venv/bin/pip install -e .' },
+      { title: 'Run, then drop or paste an image (⌘V / Ctrl+V works with Pinterest links too):', code: '.venv/bin/python -m wallup' },
+      { title: 'Optional: build the app yourself (macOS: dist/WallUp.app).', code: '.venv/bin/pip install -e ".[build]" && .venv/bin/pyinstaller --noconfirm wallup.spec' },
+    ],
+    changelog: [
+      { version: '0.1.0', date: '2026-12-01', notes: 'First release: AI upscale with denoise, screen presets, non-destructive crop, before/after, desktop preview, library. Windows support written but not yet tested.' },
+    ],
+    platforms: [{ label: 'Source on GitHub (macOS, Windows)', store: 'https://github.com/7oolguy/WallUp' }],
+    repo: 'https://github.com/7oolguy/WallUp',
+  },
   {
     slug: 'tab-tamer',
     name: 'Tab Tamer',
