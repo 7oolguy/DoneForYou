@@ -1,0 +1,195 @@
+---
+import Base from '../layouts/Base.astro';
+import { tools } from '../data/tools';
+import { site } from '../config/site';
+---
+
+<Base title="Request a tool" description="Ask for a tool. Free requests get built by popularity; priority requests get a quote and get built next.">
+  <section class="container top">
+    <p class="eyebrow">Requests</p>
+    <h1>What should exist?</h1>
+    <p class="lead">Describe the chore. If it's tool-sized and useful to more people, it gets built and published here, free.</p>
+    {site.demo && <p class="demo-note">Demo: this form doesn't send anything yet.</p>}
+  </section>
+
+  <section class="container">
+    <div class="tabs" role="tablist">
+      <button role="tab" class="tab" data-tier="free" aria-selected="true">
+        <b>Free</b><span>Voted, built when there's time</span>
+      </button>
+      <button role="tab" class="tab" data-tier="priority" aria-selected="false">
+        <b>Priority</b><span>Get a quote, built next</span>
+      </button>
+    </div>
+
+    <form class="form" data-form novalidate>
+      <input type="hidden" name="tier" value="free" />
+      <label>
+        <span>What's the tool? <em>required</em></span>
+        <input name="title" required maxlength="80" placeholder="e.g. Rename screenshots by the text in them" />
+      </label>
+      <label>
+        <span>What problem does it solve? <em>required</em></span>
+        <textarea name="problem" required rows="4" placeholder="What do you do today, by hand or with an AI, that this would replace?"></textarea>
+      </label>
+      <label>
+        <span>Related tool (optional)</span>
+        <select name="tool">
+          <option value="">None, it's something new</option>
+          {tools.map((t) => <option value={t.slug}>{t.name}: change or add something</option>)}
+        </select>
+      </label>
+      <label>
+        <span>Who else would use it?</span>
+        <input name="audience" placeholder="e.g. anyone who takes lots of screenshots" />
+      </label>
+
+      <div class="priority-only" hidden>
+        <div class="row">
+          <label>
+            <span>Budget range <em>required</em></span>
+            <select name="budget">
+              <option value="">Choose…</option>
+              <option>Up to $50</option><option>$50 – $150</option><option>$150 – $400</option><option>$400+</option>
+            </select>
+          </label>
+          <label>
+            <span>Needed by</span>
+            <input type="date" name="deadline" />
+          </label>
+        </div>
+        <p class="fine">You only pay after you accept the quote. The tool is still published free and open source; you can be credited as sponsor.</p>
+      </div>
+
+      <label>
+        <span>Email <em class="email-req">optional</em></span>
+        <input type="email" name="email" placeholder="So we can tell you when it ships" />
+      </label>
+
+      <label class="check">
+        <input type="checkbox" name="rules" required />
+        <span>It's tool-sized and generic (no full apps, nothing tied to private data or one company's systems).</span>
+      </label>
+
+      <p class="error" data-error hidden></p>
+      <button class="btn btn-primary submit" type="submit">Send request</button>
+    </form>
+
+    <div class="done" data-done hidden>
+      <p class="eyebrow">Received</p>
+      <h2>Request <span data-id></span></h2>
+      <p class="muted" data-summary></p>
+      {site.demo && <p class="demo-note">Demo: nothing was sent. This is what you'd see.</p>}
+      <ol class="timeline" data-timeline></ol>
+      <div class="cta">
+        <a class="btn btn-ghost" href="/#tools">Browse tools</a>
+        <button class="btn btn-ghost" data-again>Send another</button>
+      </div>
+    </div>
+  </section>
+
+  <script is:inline>
+    const form = document.querySelector('[data-form]');
+    const tabs = document.querySelectorAll('[data-tier]');
+    const setTier = (tier) => {
+      form.tier.value = tier;
+      tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.tier === tier)));
+      form.querySelector('.priority-only').hidden = tier !== 'priority';
+      form.querySelector('.email-req').textContent = tier === 'priority' ? 'required' : 'optional';
+      form.querySelector('.submit').textContent = tier === 'priority' ? 'Ask for a quote' : 'Send request';
+    };
+    tabs.forEach((t) => t.addEventListener('click', () => setTier(t.dataset.tier)));
+    const params = new URLSearchParams(location.search);
+    if (params.get('tier') === 'priority') setTier('priority');
+    if (params.get('tool')) form.tool.value = params.get('tool');
+
+    const steps = {
+      free: [
+        ['Received', 'Your request is in the public list.'],
+        ['Votes', 'Others can upvote it. Most-wanted gets built first.'],
+        ['Built', 'Tool-sized, open source, tested.'],
+        ['Published', 'It shows up here, free. If you left an email, you get a note.'],
+      ],
+      priority: [
+        ['Received', 'Read within 2 working days.'],
+        ['Quote', 'You get a price and a date. Nothing to pay yet.'],
+        ['Accept & pay', 'Only if the quote works for you.'],
+        ['Built next', 'Updates as it goes.'],
+        ['Published', 'Free for everyone, credited to you if you want.'],
+      ],
+    };
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const err = form.querySelector('[data-error]');
+      const tier = form.tier.value;
+      const missing = [];
+      if (!form.title.value.trim()) missing.push('the tool');
+      if (!form.problem.value.trim()) missing.push('the problem');
+      if (tier === 'priority' && !form.budget.value) missing.push('a budget range');
+      if (tier === 'priority' && !form.email.checkValidity() || (tier === 'priority' && !form.email.value)) missing.push('a valid email');
+      if (!form.rules.checked) missing.push('the tool-sized checkbox');
+      if (missing.length) { err.textContent = 'Missing: ' + missing.join(', ') + '.'; err.hidden = false; return; }
+      err.hidden = true;
+
+      // Demo: no network call. The real version would POST to an issue/API here.
+      const id = 'DFY-' + (1000 + Math.floor(Math.random() * 9000));
+      const done = document.querySelector('[data-done]');
+      done.querySelector('[data-id]').textContent = '#' + id;
+      done.querySelector('[data-summary]').textContent = `"${form.title.value.trim()}" · ${tier === 'priority' ? 'Priority' : 'Free'}`;
+      done.querySelector('[data-timeline]').innerHTML = steps[tier]
+        .map(([t, d], i) => `<li class="${i === 0 ? 'now' : ''}"><b>${t}</b><span>${d}</span></li>`).join('');
+      form.hidden = true;
+      document.querySelector('.tabs').hidden = true;
+      done.hidden = false;
+      done.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      document.dispatchEvent(new CustomEvent('dfy:request-sent'));
+    });
+    document.querySelector('[data-again]').addEventListener('click', () => {
+      form.reset(); setTier('free');
+      form.hidden = false; document.querySelector('.tabs').hidden = false;
+      document.querySelector('[data-done]').hidden = true;
+    });
+  </script>
+</Base>
+
+<style>
+  .top { padding-block: 48px 24px; display: flex; flex-direction: column; gap: 14px; }
+  h1 { font-size: clamp(36px, 6vw, 56px); font-weight: 800; }
+  .lead { font-size: 19px; color: var(--muted); max-width: 60ch; }
+  .demo-note { font: 13px/1.4 var(--mono); color: var(--accent); border: 1px dashed var(--accent); border-radius: 10px; padding: 8px 12px; max-width: 70ch; }
+
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 640px; margin-bottom: 20px; }
+  .tab { display: grid; gap: 4px; text-align: left; padding: 16px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; font: inherit; }
+  .tab span { font-size: 13px; color: var(--muted); }
+  .tab[aria-selected='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+
+  .form { display: grid; gap: 16px; max-width: 640px; padding-bottom: 64px; }
+  label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
+  label em { font-style: normal; font-weight: 400; color: var(--muted); font-size: 12px; margin-left: 4px; }
+  input, textarea, select { font: inherit; font-weight: 400; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+  input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .priority-only { display: grid; gap: 10px; padding: 16px; border: 1px dashed var(--accent); border-radius: 12px; }
+  .priority-only[hidden] { display: none; }
+  .fine { font-size: 13px; color: var(--muted); font-weight: 400; }
+  .check { grid-template-columns: auto 1fr; align-items: start; font-weight: 400; color: var(--muted); }
+  .check input { margin-top: 3px; accent-color: var(--accent); }
+  .error { color: #ff7a6b; font-size: 14px; }
+  .submit { justify-self: start; font: inherit; font-weight: 600; cursor: pointer; }
+
+  .done { display: grid; gap: 12px; max-width: 640px; padding: 28px; margin-bottom: 64px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); scroll-margin-top: 24px; }
+  .done h2 { font-size: 28px; }
+  .muted { color: var(--muted); }
+  /* Timeline items are injected by script, so they need :global (no scoped attribute). */
+  .timeline { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 0; }
+  .timeline :global(li) { position: relative; display: grid; gap: 2px; padding: 0 0 18px 26px; border-left: 2px solid var(--border); margin-left: 7px; }
+  .timeline :global(li:last-child) { border-left-color: transparent; }
+  .timeline :global(li::before) { content: ''; position: absolute; left: -8px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--bg); border: 2px solid var(--border); }
+  .timeline :global(li.now::before) { background: var(--accent); border-color: var(--accent); }
+  .timeline :global(span) { color: var(--muted); font-size: 14px; }
+  /* [hidden] loses to display:grid on these, so restate it. */
+  .form[hidden], .tabs[hidden], .done[hidden] { display: none; }
+  .cta { display: flex; gap: 10px; flex-wrap: wrap; }
+  .cta button { font: inherit; font-weight: 600; cursor: pointer; }
+</style>

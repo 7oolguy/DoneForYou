@@ -11,9 +11,13 @@ export const site = {
   links: {
     github: '', // e.g. https://github.com/<user>
     donate: '', // e.g. GitHub Sponsors / Ko-fi / Buy Me a Coffee
-    request: '', // e.g. https://github.com/<user>/<repo>/issues/new?template=tool-request.yml
-    priority: '', // paid priority request: Polar.sh / Ko-fi Commissions / Stripe Payment Link
+    request: '/request', // demo form; later e.g. a GitHub issue template
+    priority: '/request?tier=priority', // demo form; later Polar.sh / Ko-fi / Stripe
   },
+  /** The robot mascot. */
+  mascot: { name: 'Pip' },
+  /** Demo mode: downloads and requests are mocked (nothing is sent or downloaded). */
+  demo: true,
   /** The person behind the site, shown on /about. TODO: full name, photo, links. */
   author: {
     name: 'Yan',

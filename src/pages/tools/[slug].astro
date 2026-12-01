@@ -1,0 +1,212 @@
+---
+import Base from '../../layouts/Base.astro';
+import ToolIcon from '../../components/ToolIcon.astro';
+import { tools, type Tool } from '../../data/tools';
+import { site } from '../../config/site';
+
+export function getStaticPaths() {
+  return tools.map((tool) => ({ params: { slug: tool.slug }, props: { tool } }));
+}
+
+const { tool } = Astro.props as { tool: Tool };
+const fmt = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en', { year: 'numeric', month: 'short', day: 'numeric' });
+---
+
+<Base title={tool.name} description={tool.summary}>
+  <section class="container top">
+    <a class="back" href="/#tools">&larr; All tools</a>
+    <div class="title">
+      <span class="icon"><ToolIcon icon={tool.icon} size={36} /></span>
+      <div>
+        <p class="eyebrow">{tool.kind}{tool.example && ' · Example'}</p>
+        <h1>{tool.name}</h1>
+      </div>
+    </div>
+    <p class="lead">{tool.summary}</p>
+    {tool.example && (
+      <p class="demo-note">This is an example entry to show how the site works. The tool, its files and checksums are made up.</p>
+    )}
+    <div class="cta" id="get">
+      <button class="btn btn-primary" data-open-download>Get {tool.name}</button>
+      {tool.repo && <a class="btn btn-ghost" href={tool.repo}>View source</a>}
+      <a class="btn btn-ghost" href={`/request?tool=${tool.slug}`}>Request a change</a>
+    </div>
+  </section>
+
+  <section class="container layout">
+    <div class="main">
+      <h2>What it does</h2>
+      <p>{tool.description}</p>
+
+      <h2>How to use it</h2>
+      <ol class="steps">
+        {tool.install.map((s) => (
+          <li>
+            <span>{s.title}</span>
+            {s.code && <pre><code>{s.code}</code><button class="copy" data-copy={s.code}>Copy</button></pre>}
+          </li>
+        ))}
+      </ol>
+
+      <h2>Changelog</h2>
+      <ul class="log">
+        {tool.changelog.map((c) => <li><b>{c.version}</b> <span>{fmt(c.date)}</span><p>{c.notes}</p></li>)}
+      </ul>
+    </div>
+
+    <aside class="trust">
+      <h2>Before you run it</h2>
+      <dl>
+        <dt>Version</dt><dd>{tool.version}</dd>
+        <dt>Updated</dt><dd>{fmt(tool.updated)}</dd>
+        <dt>License</dt><dd>{tool.license}</dd>
+        <dt>Source</dt><dd>{tool.repo ? <a href={tool.repo}>Open source ↗</a> : 'Not published yet'}</dd>
+      </dl>
+      <h3>What it touches</h3>
+      <ul class="touch">{tool.touches.map((t) => <li>{t}</li>)}</ul>
+      <h3>Data collected</h3>
+      <p class="data">{tool.data}</p>
+    </aside>
+  </section>
+
+  <!-- Download flow (mocked while site.demo is on): pick platform -> download -> verify. -->
+  <dialog class="dl" data-download>
+    <form method="dialog" class="dl-inner">
+      <header>
+        <span class="icon small"><ToolIcon icon={tool.icon} size={22} /></span>
+        <b>Get {tool.name} {tool.version}</b>
+        <button class="x" value="close" aria-label="Close">×</button>
+      </header>
+
+      <div class="stage" data-stage="pick">
+        <p class="muted">Choose where to get it. Files come only from GitHub Releases or official stores.</p>
+        <div class="platforms">
+          {tool.platforms.map((p, i) => (
+            <button type="button" class="platform" data-platform={i}>
+              <span>{p.label}</span>
+              <small>{p.store ? 'Official store' : `${p.file} · ${p.size}`}</small>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div class="stage" data-stage="progress" hidden>
+        <p><b data-name></b></p>
+        <div class="bar"><span></span></div>
+        <p class="muted" data-status>Connecting to GitHub Releases…</p>
+      </div>
+
+      <div class="stage" data-stage="done" hidden>
+        <p class="ok">Done!</p>
+        <div data-verify>
+          <p class="muted">Check the file is genuine before running it. The output should match:</p>
+          <pre><code data-sha></code></pre>
+          <pre><code data-cmd></code><button type="button" class="copy" data-copy-cmd>Copy</button></pre>
+        </div>
+        {site.demo && <p class="demo-note">Demo: nothing was actually downloaded.</p>}
+        <button class="btn btn-primary" value="close">Close</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script is:inline define:vars={{ platforms: tool.platforms, demo: site.demo }}>
+    const dlg = document.querySelector('[data-download]');
+    const stage = (name) => dlg.querySelectorAll('[data-stage]').forEach((s) => (s.hidden = s.dataset.stage !== name));
+    document.querySelector('[data-open-download]').addEventListener('click', () => { stage('pick'); dlg.showModal(); });
+    if (location.hash === '#get') setTimeout(() => { stage('pick'); dlg.showModal(); }, 300);
+
+    dlg.querySelectorAll('[data-platform]').forEach((btn) => btn.addEventListener('click', () => {
+      const p = platforms[Number(btn.dataset.platform)];
+      stage('progress');
+      dlg.querySelector('[data-name]').textContent = p.file ?? p.label;
+      const bar = dlg.querySelector('.bar span'), status = dlg.querySelector('[data-status]');
+      status.textContent = p.store ? `Opening ${p.label}…` : 'Downloading from GitHub Releases…';
+      let pct = 0;
+      const tick = setInterval(() => {
+        pct = Math.min(100, pct + 6 + Math.random() * 14);
+        bar.style.width = pct + '%';
+        if (pct >= 100) {
+          clearInterval(tick);
+          const v = dlg.querySelector('[data-verify]');
+          v.hidden = !p.sha256;
+          if (p.sha256) {
+            dlg.querySelector('[data-sha]').textContent = p.sha256;
+            const cmd = navigator.platform.startsWith('Win') ? `certutil -hashfile ${p.file} SHA256` : `shasum -a 256 ${p.file}`;
+            dlg.querySelector('[data-cmd]').textContent = cmd;
+            dlg.querySelector('[data-copy-cmd]').dataset.copy = cmd;
+          }
+          setTimeout(() => stage('done'), 250);
+          // The real thing would start the download / open the store here (demo: skipped).
+          if (!demo && p.store) open(p.store, '_blank', 'noopener');
+        }
+      }, 120);
+    }));
+
+    // Copy buttons (code blocks + checksum command).
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-copy], [data-copy-cmd]');
+      if (!b || !b.dataset.copy) return;
+      navigator.clipboard?.writeText(b.dataset.copy).catch(() => {});
+      document.dispatchEvent(new ClipboardEvent('copy')); // Pip gives a thumbs-up
+      const old = b.textContent; b.textContent = 'Copied'; setTimeout(() => (b.textContent = old), 1200);
+    });
+  </script>
+</Base>
+
+<style>
+  .top { padding-block: 40px 24px; display: flex; flex-direction: column; gap: 14px; }
+  .back { color: var(--muted); text-decoration: none; font-size: 14px; }
+  .back:hover { color: var(--text); }
+  .title { display: flex; align-items: center; gap: 16px; }
+  .icon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 16px; background: var(--surface); color: var(--accent); border: 1px solid var(--border); flex: none; }
+  .icon.small { width: 36px; height: 36px; border-radius: 10px; }
+  h1 { font-size: clamp(32px, 5vw, 48px); font-weight: 800; }
+  .lead { font-size: 19px; color: var(--muted); max-width: 60ch; }
+  .demo-note { font: 13px/1.4 var(--mono); color: var(--accent); border: 1px dashed var(--accent); border-radius: 10px; padding: 8px 12px; max-width: 70ch; }
+  .cta { display: flex; flex-wrap: wrap; gap: 10px; }
+  .cta button { font: inherit; font-weight: 600; cursor: pointer; }
+
+  .layout { display: grid; grid-template-columns: 1fr 320px; gap: 40px; padding-block: 24px 64px; }
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+  .main h2, .trust h2 { font-size: 20px; margin: 24px 0 10px; }
+  .main h2:first-child, .trust h2:first-child { margin-top: 0; }
+  .main p { color: var(--muted); }
+  .steps { padding-left: 20px; display: grid; gap: 14px; }
+  .steps li::marker { color: var(--accent); font-weight: 700; }
+  pre { position: relative; margin: 8px 0 0; padding: 12px 70px 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow-x: auto; font: 13px/1.5 var(--mono); }
+  .copy { position: absolute; top: 8px; right: 8px; font: 600 12px/1 var(--mono); padding: 6px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); cursor: pointer; }
+  .log { list-style: none; padding: 0; display: grid; gap: 12px; }
+  .log b { font-family: var(--mono); }
+  .log span { color: var(--muted); font-size: 13px; margin-left: 6px; }
+  .log p { margin-top: 2px; }
+
+  .trust { align-self: start; position: sticky; top: 24px; padding: 24px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+  .trust h3 { font-size: 14px; margin: 18px 0 8px; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0; font-size: 14px; }
+  dt { color: var(--muted); }
+  dd { margin: 0; font-family: var(--mono); }
+  dd a { color: var(--accent); }
+  .touch { padding-left: 18px; display: grid; gap: 6px; font-size: 14px; color: var(--muted); }
+  .data { font-size: 14px; color: var(--muted); }
+
+  .dl { border: 1px solid var(--border); border-radius: 16px; padding: 0; background: var(--surface); color: var(--text); width: min(520px, calc(100vw - 32px)); }
+  .dl::backdrop { background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(2px); }
+  .dl-inner { display: grid; gap: 16px; padding: 20px; }
+  .dl-inner > *, .stage > * { min-width: 0; }   /* let long checksums scroll instead of overflowing */
+  .stage { display: grid; gap: 10px; }
+  .stage[hidden] { display: none; }
+  .dl pre { max-width: 100%; }
+  .dl code { word-break: break-all; white-space: pre-wrap; }
+  .dl header { display: flex; align-items: center; gap: 10px; }
+  .dl header b { flex: 1; }
+  .x { font-size: 22px; line-height: 1; border: 0; background: none; color: var(--muted); cursor: pointer; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .platforms { display: grid; gap: 8px; margin-top: 10px; }
+  .platform { display: grid; gap: 4px; text-align: left; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); cursor: pointer; font: inherit; }
+  .platform:hover { border-color: var(--accent); }
+  .platform small { font: 12px/1.3 var(--mono); color: var(--muted); }
+  .bar { height: 8px; border-radius: 4px; background: var(--bg); overflow: hidden; margin: 10px 0; }
+  .bar span { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.12s linear; }
+  .ok { font-weight: 700; color: var(--accent); }
+  .dl .btn { justify-self: end; font: inherit; font-weight: 600; cursor: pointer; }
+</style>

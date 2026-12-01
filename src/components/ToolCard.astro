@@ -1,23 +1,32 @@
 ---
 import type { Tool } from '../data/tools';
+import ToolIcon from './ToolIcon.astro';
 
 interface Props { tool: Tool }
 const { tool } = Astro.props;
 ---
 
-<article class="card">
-  <span class="kind">{tool.kind}</span>
-  <h3>{tool.name}</h3>
+<article class="card" data-tool={tool.slug}>
+  <div class="head">
+    <!-- Icon slot: Pip assembles the icon here in the "build a tool" skit. -->
+    <span class="tool-icon"><ToolIcon icon={tool.icon} /></span>
+    <div class="meta">
+      <span class="kind">{tool.kind}</span>
+      {tool.example && <span class="badge">Example</span>}
+    </div>
+  </div>
+  <h3><a href={`/tools/${tool.slug}`}>{tool.name}</a></h3>
   <p>{tool.summary}</p>
   <ul class="tags">{tool.tags.map((t) => <li>{t}</li>)}</ul>
   <div class="actions">
-    {tool.url && <a class="btn btn-primary" href={tool.url}>Use it</a>}
-    {tool.repo && <a class="btn btn-ghost" href={tool.repo}>Source</a>}
+    <a class="btn btn-primary" href={`/tools/${tool.slug}#get`}>Get it</a>
+    <a class="btn btn-ghost" href={`/tools/${tool.slug}`}>Details</a>
   </div>
 </article>
 
 <style>
   .card {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -25,11 +34,23 @@ const { tool } = Astro.props;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius);
+    transition: border-color 0.2s, translate 0.2s;
   }
+  .card:hover { border-color: var(--accent); translate: 0 -2px; }
+  .head { display: flex; align-items: center; gap: 12px; }
+  .tool-icon {
+    display: grid; place-items: center; flex: none;
+    width: 48px; height: 48px; border-radius: 12px;
+    background: var(--bg); color: var(--accent); border: 1px solid var(--border);
+  }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .kind { font: 600 12px/1 var(--mono); color: var(--muted); text-transform: uppercase; }
+  .badge { font: 600 11px/1 var(--mono); padding: 4px 6px; border-radius: 6px; color: var(--accent); border: 1px dashed var(--accent); }
+  h3 a { text-decoration: none; }
+  h3 a::after { content: ''; position: absolute; inset: 0; } /* whole card clickable */
   p { color: var(--muted); }
   .tags { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
   .tags li { font: 12px/1 var(--mono); padding: 6px 8px; border-radius: 6px; background: var(--bg); }
-  .actions { display: flex; gap: 8px; margin-top: auto; padding-top: 8px; }
+  .actions { position: relative; z-index: 1; display: flex; gap: 8px; margin-top: auto; padding-top: 8px; }
   .actions .btn { padding: 8px 14px; font-size: 14px; }
 </style>
