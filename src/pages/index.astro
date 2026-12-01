@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import ToolCard from '../components/ToolCard.astro';
+import Mascot from '../components/Mascot.astro';
 import { site } from '../config/site';
 import { tools } from '../data/tools';
 
@@ -19,13 +20,16 @@ const scope = {
 
 <Base>
   <section class="hero container">
-    <p class="eyebrow">Free tools · Open source</p>
-    <h1>Already built.<br /><span>{site.tagline}</span></h1>
-    <p class="lead">{site.description}</p>
-    <div class="cta">
-      <a class="btn btn-primary" href="#tools">Browse tools</a>
-      <a class="btn btn-ghost" href="#request">Request a tool</a>
+    <div class="hero-text">
+      <p class="eyebrow">Free tools · Open source</p>
+      <h1>Already built.<br /><span>{site.tagline}</span></h1>
+      <p class="lead">{site.description}</p>
+      <div class="cta">
+        <a class="btn btn-primary" href="#tools">Browse tools</a>
+        <a class="btn btn-ghost" href="#request">Request a tool</a>
+      </div>
     </div>
+    <Mascot size={280} class="hero-mascot rise" />
   </section>
 
   <section class="steps container">
@@ -107,7 +111,13 @@ const scope = {
 <style>
   section { padding-block: 56px; }
 
-  .hero { padding-block: 96px 56px; display: flex; flex-direction: column; gap: 20px; }
+  .hero { padding-block: 96px 56px; display: flex; align-items: center; justify-content: space-between; gap: 32px; }
+  .hero-text { display: flex; flex-direction: column; gap: 20px; }
+  .hero :global(.hero-mascot) { flex: none; --d: 200ms; }
+  @media (max-width: 760px) {
+    .hero { flex-direction: column-reverse; align-items: flex-start; padding-top: 48px; }
+    .hero :global(.hero-mascot) { width: 180px; }
+  }
   .hero h1 { font-size: clamp(40px, 8vw, 76px); font-weight: 800; }
   .hero h1 span { color: var(--accent); }
   .lead { font-size: 19px; color: var(--muted); max-width: 56ch; }

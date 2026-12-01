@@ -1,0 +1,48 @@
+---
+/**
+ * The DoneForYou robot, inline so it can animate: gentle float, antenna pulse, eye blink.
+ * Colors are fixed (not theme tokens) so the character looks the same in light and dark mode.
+ * Static copies live in public/mascot.svg and public/favicon.svg (badge).
+ */
+interface Props { size?: number; class?: string }
+const { size = 240, class: className } = Astro.props;
+---
+
+<svg class:list={['mascot', className]} width={size} viewBox="110 52 240 290" role="img" aria-label="DoneForYou robot mascot">
+  <ellipse class="shadow" cx="230" cy="328" rx="92" ry="11" fill="#000" fill-opacity="0.14" />
+  <g class="body">
+    <rect x="128" y="196" width="34" height="66" rx="17" fill="#f1ebe2" stroke="#e2572b" stroke-width="9" transform="rotate(22 145 229)" />
+    <rect x="298" y="196" width="34" height="66" rx="17" fill="#f1ebe2" stroke="#e2572b" stroke-width="9" transform="rotate(-22 315 229)" />
+    <rect x="184" y="290" width="34" height="36" rx="14" fill="#f1ebe2" stroke="#e2572b" stroke-width="9" />
+    <rect x="242" y="290" width="34" height="36" rx="14" fill="#f1ebe2" stroke="#e2572b" stroke-width="9" />
+    <line x1="230" y1="112" x2="230" y2="80" stroke="#e2572b" stroke-width="9" stroke-linecap="round" />
+    <circle class="antenna" cx="230" cy="72" r="13" fill="#e2572b" />
+    <rect x="152" y="110" width="156" height="196" rx="66" fill="#f1ebe2" stroke="#e2572b" stroke-width="10" />
+    <ellipse cx="230" cy="255" rx="50" ry="40" fill="#fffaf2" />
+    <circle cx="198" cy="172" r="26" fill="#ffffff" stroke="#e2572b" stroke-width="9" />
+    <circle cx="262" cy="172" r="26" fill="#ffffff" stroke="#e2572b" stroke-width="9" />
+    <g class="pupils">
+      <circle cx="205" cy="175" r="11" fill="#e2572b" />
+      <circle cx="269" cy="175" r="11" fill="#e2572b" />
+      <circle cx="208" cy="171" r="3.5" fill="#ffffff" />
+      <circle cx="272" cy="171" r="3.5" fill="#ffffff" />
+    </g>
+  </g>
+</svg>
+
+<style>
+  .mascot { height: auto; max-width: 100%; overflow: visible; }
+  /* Float the body; the shadow shrinks in sync so it feels grounded. */
+  .body { animation: float 4s ease-in-out infinite; }
+  .shadow { transform-origin: 230px 328px; animation: shadow 4s ease-in-out infinite; }
+  .antenna { transform-origin: 230px 72px; animation: pulse 2s ease-in-out infinite; }
+  /* Blink: a quick squash a few times per cycle, mostly idle. */
+  .pupils { transform-origin: 230px 175px; animation: blink 5s infinite; }
+
+  @keyframes float { 50% { transform: translateY(-6px); } }
+  @keyframes shadow { 50% { transform: scale(0.9); opacity: 0.7; } }
+  /* On dark backgrounds a black shadow vanishes; deepen it a bit. */
+  @media (prefers-color-scheme: dark) { .shadow { fill-opacity: 0.45; } }
+  @keyframes pulse { 50% { transform: scale(1.15); } }
+  @keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+</style>
