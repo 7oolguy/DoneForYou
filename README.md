@@ -1,43 +1,31 @@
-# Astro Starter Kit: Minimal
+# DoneForYou
 
-```sh
-npm create astro@latest -- --template minimal
+Small, free, open-source tools that each do one job well. Already built, so you don't have to prompt your AI for them.
+
+Live site: https://7oolguy.github.io/DoneForYou/
+
+## Develop
+
+```bash
+npm install
+npm run dev        # http://localhost:4321/DoneForYou/
+npm run build      # static site in dist/
+npm run preview    # serve dist/ locally
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+The dev panel for the mascot (Pip) only appears in `npm run dev`.
 
-## 🚀 Project Structure
+## Deploy
 
-Inside of your Astro project, you'll see the following folders and files:
+Every push to `main` builds the site and publishes it to GitHub Pages (`.github/workflows/deploy.yml`).
+The site is served under `/DoneForYou/`, so internal links must go through `href()` from `src/config/site.ts`.
 
-```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
-```
+## Add a tool
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+1. Publish a GitHub Release in the tool's own repo, with the binary and a `.sha256` file.
+2. Add an entry to `src/data/tools.ts`: `platforms[].url` is the release asset URL, `sha256` its checksum.
+3. Push. The tool gets a card on the home page and its own page at `/tools/<slug>/`.
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
+## Tools
 
-Any static assets, like images, can be placed in the `public/` directory.
-
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+- [WallUp](https://github.com/7oolguy/WallUp): AI upscaling and framing for sharp desktop wallpapers.
