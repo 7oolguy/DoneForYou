@@ -32,6 +32,14 @@ const principles = [
   },
 ];
 
+// How outside help reaches a project. Same flow in every repo (see each CONTRIBUTING.md).
+const contribute = [
+  { step: 'Open an issue', text: 'Bugs, ideas, test reports. Anyone can open one, and it’s the best way to help.' },
+  { step: 'Propose a change', text: 'Fork the repo, branch from develop and open a pull request against develop. It’s a proposal, not a merge.' },
+  { step: 'I review it', text: 'I merge it, adjust it, or close it with a reason. Only I push to develop, so the tools stay small and consistent.' },
+  { step: 'Release', text: 'main only takes a PR from develop with a new version. Merging it makes GitHub build the app and publish a release with checksums.' },
+];
+
 const contact = [
   { label: 'GitHub', href: links.github },
   { label: 'LinkedIn', href: author.linkedin },
@@ -88,6 +96,24 @@ const contact = [
         </article>
       ))}
     </div>
+  </section>
+
+  <section class="container block" id="contribute">
+    <p class="eyebrow" data-reveal>Contributing</p>
+    <h2 data-reveal style="--d:60ms">How changes get in</h2>
+    <p class="note" data-reveal style="--d:80ms">
+      The code is open to read, fork and build. Changing the official version goes through me: one maintainer
+      keeps every tool focused, and nothing lands that I haven’t reviewed and tested.
+    </p>
+    <ol class="steps">
+      {contribute.map((c, i) => (
+        <li data-reveal style={`--d:${100 + i * 80}ms`}>
+          <span class="n">{String(i + 1).padStart(2, '0')}</span>
+          <h3>{c.step}</h3>
+          <p>{c.text}</p>
+        </li>
+      ))}
+    </ol>
   </section>
 
   <section class="container block">
@@ -180,6 +206,16 @@ const contact = [
   .principle svg { color: var(--accent); }
   .principle h3 { font-size: 18px; }
   .principle p { color: var(--muted); font-size: 15px; }
+
+  .note { color: var(--muted); font-size: 17px; max-width: 64ch; margin: -8px 0 24px; }
+  /* Four steps in a row on wide screens, 2x2 on tablets, one column on phones. */
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; list-style: none; margin: 0; padding: 0; }
+  @media (max-width: 900px) { .steps { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px) { .steps { grid-template-columns: 1fr; } }
+  .steps li { display: flex; flex-direction: column; gap: 8px; padding: 22px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+  .steps .n { font: 600 13px/1 var(--mono); color: var(--accent); }
+  .steps h3 { font-size: 17px; }
+  .steps p { color: var(--muted); font-size: 15px; }
 
   .why {
     display: flex;
