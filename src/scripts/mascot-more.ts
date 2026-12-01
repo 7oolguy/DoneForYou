@@ -13,7 +13,7 @@
 //   loading    - juggles while a download runs
 //   donate     - click "Donations coming soon": happy jig + a smoke heart
 import { bots, reduced, pointer, MAX_PUPIL, isMobile, robotOff, type Bot } from './mascot';
-import { pilot, flyTo, toOffset, goToSpot, origin } from './mascot-pilot';
+import { pilot, flyTo, toOffset, goToSpot, origin, setPose } from './mascot-pilot';
 import { isClear, twinkle, CARDS } from './mascot-brain';
 import {
   skits, run, step, Aborted, currentToken, onCleanup, overlay, sparks, dust, lookAt,
@@ -234,40 +234,62 @@ async function secret(bot: Bot, t: number) {
 }
 
 // ---- rocket ride (rare) -------------------------------------------------------------------
+const lightTheme = () => matchMedia('(prefers-color-scheme: light)').matches;
 async function rocket(bot: Bot, t: number) {
   const { w, h } = size();
-  const y = 70;
-  await flyTo(toOffset(-w - 40, y), 900); live(t);
-  const rk = overlay(-80, y + h * 0.7, 70, 30,
-    '<svg viewBox="0 0 70 30" width="100%" height="100%"><path d="M6 15 Q6 4 30 4 L56 4 Q68 15 56 26 L30 26 Q6 26 6 15 Z" fill="#fffaf2" stroke="#e2572b" stroke-width="3"/><circle cx="46" cy="15" r="5" fill="#8fd0f5" stroke="#3a8fc7" stroke-width="2"/><path d="M14 4 L4 -2 L18 4 Z M14 26 L4 32 L18 26 Z" fill="#e2572b"/><path d="M6 10 L-6 15 L6 20 Z" fill="#ffcf5c"/></svg>');
-  // Pip rides it across the top; smoke spells FREE TOOLS behind it.
-  const DUR = Math.max(5000, vw() * 5.5);
-  const t0 = performance.now();
-  const text = 'FREE TOOLS';
-  const tx0 = vw() * 0.15, tx1 = vw() * 0.85;
-  let shown = 0;
+  const y = 64;                              // his flight line (top of the screen)
+  await flyTo(toOffset(-w - 60, y), 900); live(t);
+  // Rocket under him; flame flickers at the tail.
+  const rk = overlay(-200, y + h * 0.78, 80, 34,
+    `<svg viewBox="-14 -4 84 38" width="100%" height="100%">
+      <path class="flame" d="M0 11 L-12 15 L0 19 Z" fill="#ffcf5c"/>
+      <path d="M6 15 Q6 4 30 4 L56 4 Q68 15 56 26 L30 26 Q6 26 6 15 Z" fill="#fffaf2" stroke="#e2572b" stroke-width="3"/>
+      <circle cx="46" cy="15" r="5" fill="#8fd0f5" stroke="#3a8fc7" stroke-width="2"/>
+      <path d="M14 4 L4 -2 L18 4 Z M14 26 L4 32 L18 26 Z" fill="#e2572b"/></svg>`);
+  Object.assign(rk.style, { zIndex: '51' });
+  rk.querySelector('.flame')!.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(1.8)' }], { duration: 90, iterations: Infinity, direction: 'alternate' });
+  setPose('perch');                         // sits on it, legs dangling
   setMood(bot, 'happy');
   bot.flightLook = { x: MAX_PUPIL, y: 0 };
+
+  // Smoke writing goes on its own line under the trail, so he never covers it, and in a
+  // colour that shows on both themes.
+  const ink = lightTheme() ? 'rgba(60,56,50,0.75)' : 'rgba(240,236,228,0.92)';
+  const glow = lightTheme() ? '0 0 10px rgba(255,255,255,0.9)' : '0 0 10px rgba(255,255,255,0.5)';
+  const puffColor = lightTheme() ? 'rgba(161,157,148,0.8)' : 'rgba(240,236,228,0.9)';
+  const textY = y + h * 0.78 + 46;
+  const DUR = Math.max(5500, vw() * 6);
+  const t0 = performance.now();
+  const text = 'FREE TOOLS';
+  const tx0 = vw() * 0.12, tx1 = vw() * 0.88;
+  let shown = 0;
   while (performance.now() - t0 < DUR) {
     const p = (performance.now() - t0) / DUR;
-    const x = -w - 40 + (vw() + 2 * w + 80) * p;
-    pilot.target = () => toOffset(x, y + Math.sin(p * 20) * 4);
-    rk.style.left = `${x + w * 0.1}px`;
-    const rx = x + w * 0.1;
-    // Each letter "puffs" into place as the rocket passes it.
-    const idx = Math.floor(((rx - tx0) / (tx1 - tx0)) * text.length);
-    while (shown < text.length && shown <= idx && rx > tx0) {
+    const x = -w - 60 + (vw() + 2 * w + 120) * p;
+    const bob = Math.sin(p * 22) * 4;
+    pilot.target = () => toOffset(x, y + bob);
+    rk.style.left = `${x + w * 0.5 - 40}px`;
+    rk.style.top = `${y + bob + h * 0.78}px`;
+    const tail = x + w * 0.5 - 40;           // rocket's tail = where smoke comes out
+    // Each letter puffs into place once the tail passes its spot.
+    while (shown < text.length) {
       const lx = tx0 + ((tx1 - tx0) * (shown + 0.5)) / text.length;
-      const letter = overlay(lx - 14, y + h * 0.55, 28, 34);
-      letter.textContent = text[shown];
-      Object.assign(letter.style, { font: '900 30px/1 system-ui, sans-serif', color: 'rgba(240,236,228,0.92)', textAlign: 'center', filter: 'blur(0.6px)', textShadow: '0 0 8px rgba(255,255,255,0.6)', zIndex: '48' });
-      letter.animate([{ opacity: 0, transform: 'scale(0.6)' }, { opacity: 1, transform: 'scale(1)', offset: 0.1 }, { opacity: 1, offset: 0.7 }, { opacity: 0, transform: 'scale(1.3) translateY(-8px)', filter: 'blur(4px)' }], { duration: 4200 }).onfinish = () => letter.remove();
+      if (tail < lx) break;
+      if (text[shown] !== ' ') {
+        const letter = overlay(lx - 16, textY, 32, 38);
+        letter.textContent = text[shown];
+        Object.assign(letter.style, { font: '900 32px/1 system-ui, sans-serif', color: ink, textAlign: 'center', filter: 'blur(0.5px)', textShadow: glow, zIndex: '48' });
+        letter.animate([{ opacity: 0, transform: 'scale(0.5)' }, { opacity: 1, transform: 'scale(1.05)', offset: 0.08 }, { opacity: 1, transform: 'scale(1)', offset: 0.7 }, { opacity: 0, transform: 'scale(1.3) translateY(-10px)', filter: 'blur(5px)' }],
+          { duration: 5000 }).onfinish = () => letter.remove();
+        for (let k = 0; k < 3; k++) puff(lx + (Math.random() - 0.5) * 24, textY + 18 + (Math.random() - 0.5) * 20, 16, 1600, puffColor);
+      }
       shown++;
     }
-    if (Math.random() < 0.5) puff(rx - 4, y + h * 0.7 + 15, 12, 900);
+    if (Math.random() < 0.6) puff(tail - 6, y + bob + h * 0.78 + 17, 12, 1000, puffColor);
     await step(t, 33);
   }
   rk.remove();
+  setPose('');
   setMood(bot);
   await goToSpot(); live(t);
 }
