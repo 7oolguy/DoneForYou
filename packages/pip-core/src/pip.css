@@ -147,7 +147,8 @@
   /* Each prop exists on the real arm and on the front arm; only the visible arm's copy shows. */
   .it{ opacity: 0; }
   :scope.hold-book .it-book, :scope.hold-cloth .it-cloth, :scope.hold-can .it-can, :scope.hold-pen .it-pen, :scope.hold-box .it-box,
-  :scope.hold-driver .it-driver, :scope.hold-brush .it-brush, :scope.hold-thumb .it-thumb, :scope.hold-pig .it-pig, :scope.hold-longbrush .it-longbrush{ opacity: 1; }
+  :scope.hold-driver .it-driver, :scope.hold-brush .it-brush, :scope.hold-thumb .it-thumb, :scope.hold-pig .it-pig, :scope.hold-longbrush .it-longbrush,
+  :scope.hold-flashlight .it-flashlight, :scope.hold-remote .it-remote, :scope.hold-magnifier .it-magnifier, :scope.hold-popcorn .it-popcorn{ opacity: 1; }
   :scope.reading .page-lines{ animation: read 1.2s steps(2) infinite; }
   /* Arm poses for jobs. */
   :scope.point-r .arm-r{ animation: none; transform: rotate(-95deg); transition: transform 0.35s cubic-bezier(0.3, 1.5, 0.5, 1); }
@@ -178,8 +179,17 @@
   .acc{ opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; }
   :scope.acc-glasses .acc-glasses-g, :scope.acc-shades .acc-shades-g, :scope.acc-cap .acc-cap-g, :scope.acc-beanie .acc-beanie-g,
   :scope.acc-party .acc-party-g, :scope.acc-santa .acc-santa-g, :scope.acc-nightcap .acc-nightcap-g, :scope.acc-hardhat .acc-hardhat-g,
-  :scope.acc-headphones .acc-headphones-g, :scope.acc-crown .acc-crown-g, :scope.acc-bowtie .acc-bowtie-g{ opacity: 1; animation: acc-pop 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
-  :scope.acc-beanie .antenna, :scope.acc-party .antenna, :scope.acc-santa .antenna, :scope.acc-nightcap .antenna, :scope.acc-hardhat .antenna, :scope.acc-crown .antenna{ opacity: 0; }
+  :scope.acc-headphones .acc-headphones-g, :scope.acc-crown .acc-crown-g, :scope.acc-bowtie .acc-bowtie-g,
+  :scope.acc-police .acc-police-g, :scope.acc-3d .acc-3d-g{ opacity: 1; animation: acc-pop 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
+  :scope.acc-beanie .antenna, :scope.acc-party .antenna, :scope.acc-santa .antenna, :scope.acc-nightcap .antenna, :scope.acc-hardhat .antenna, :scope.acc-crown .antenna, :scope.acc-police .antenna{ opacity: 0; }
+  /* Munching (popcorn at the movies): mouth opens and closes. */
+  :scope.munch .mouth{ opacity: 1; animation: munch 0.26s ease-in-out infinite alternate; }
+  /* Covering his eyes (scary scene): both front arms up over the face. */
+  :scope.cover .front-arm, :scope.cover .front-arm-l{ opacity: 1; transform-box: view-box; transition: transform 0.25s ease-out; }
+  :scope.cover .arm-l, :scope.cover .arm-r{ opacity: 0; }
+  :scope.cover .front-arm{ transform: rotate(-128deg); transform-origin: 308px 205px; }
+  :scope.cover .front-arm-l{ transform: rotate(128deg); transform-origin: 152px 205px; }
+  :scope.cover .front-arm .it, :scope.cover .front-arm .mug{ opacity: 0 !important; }
   /* Gold finish (wardrobe, 50-token milestone): warms the whole body toward gold. */
   :scope.acc-gold .tilt{ filter: sepia(0.7) saturate(2.4) hue-rotate(-8deg) brightness(1.04); }
   /* Battery low: dim and slow. */
@@ -324,6 +334,7 @@
 @keyframes snore { 50% { transform: scale(1.03, 0.97) translateY(2px); } }
 @keyframes doze { 0%, 100% { transform: rotate(5deg) translateY(3px) scale(1.02, 0.96); } 50% { transform: rotate(8deg) translateY(5px) scale(1.03, 0.94); } }
 @keyframes acc-pop { from { transform: translateY(-14px) scale(0.7); opacity: 0; } }
+@keyframes munch { from { transform: scale(0.25); } to { transform: scale(0.55, 0.4); } }
 @keyframes giggle { 25% { transform: rotate(-5deg); } 75% { transform: rotate(5deg); } }
 @keyframes backflip { 15% { transform: scale(1.08, 0.88); } 50% { transform: translateY(-70px) rotate(-180deg); } 85% { transform: rotate(-360deg) scale(1.06, 0.92); } 100% { transform: rotate(-360deg); } }
 @keyframes fist { from { transform: rotate(-150deg); } to { transform: rotate(-118deg); } }

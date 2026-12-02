@@ -21,6 +21,8 @@ import { setWornCheck } from '@dfy/pip-core/skits-fun';
 import { connectWallet } from './wallet-store';
 import { runTool } from './tool-moves';
 import * as agentPage from './agent/page';
+import { perform } from './agent/scenes';
+import { startWatching } from './watch';
 import type { AgentMsg } from './agent/protocol';
 
 // ---- Mount ----------------------------------------------------------------------
@@ -104,6 +106,7 @@ const play = (name: string) => forcePlay(name);
 startSkits();
 startMoreTriggers(play);
 startFunTriggers();
+startWatching(() => active); // movie night: he watches videos you play
 
 // ---- Wallet: coins, wardrobe, paid tricks (separate from the site's tokens) -------------
 // Coins land on cards now and then; he collects them (or you click them first). What you
@@ -208,7 +211,8 @@ chrome.runtime.onMessage.addListener((msg: Msg | AgentMsg, _sender, reply) => {
   if (retired) return; // a newer copy answers for this tab
   // Agent mode (side panel): run an action, describe one for its confirm card, or settle.
   if (msg.type === 'pip:agent') {
-    if (msg.op === 'run') { void agentPage.run(msg.action).then(reply); return true; }
+    if (msg.op === 'run') { void perform(msg.action, agentPage.run, agentPage.element, active).then(reply); return true; }
+    if (msg.op === 'resolve') { reply(agentPage.lookup(msg.query)); return; }
     if (msg.op === 'describe') {
       const d = agentPage.describe(msg.action);
       if ('error' in d) reply(d); else { if (active) agentPage.point(bot, d.el); reply({ text: d.text }); }

@@ -45,6 +45,11 @@ export const PIP_SVG = `
         <g class="it it-longbrush" transform="translate(323 262)"><rect x="-2.6" y="-6" width="5.2" height="104" rx="2.4" fill="#c9a27a" stroke="#9c7a54" stroke-width="1.2" /><rect x="-3.4" y="96" width="6.8" height="6" rx="1" fill="#9a958c" /><path class="bristles" d="M-4.2 102 Q0 118 4.2 102 Z" fill="#e2572b" /></g>
                   <g class="it it-brush" transform="translate(323 262)"><rect x="-2" y="-3" width="4" height="16" rx="1.5" fill="#c9a27a" /><rect x="-2.6" y="13" width="5.2" height="4" fill="#9a958c" /><path d="M-3 17 Q0 29 3 17 Z" fill="#e2572b" /></g>
         <g class="it it-pig" data-s="1.6" transform="translate(326 268) scale(1.6)"><ellipse cx="0" cy="0" rx="13" ry="10" fill="#f6a5b8" stroke="#d9667f" stroke-width="2.2" /><path d="M-7 -8 L-4 -14 L-1 -9 Z" fill="#f6a5b8" stroke="#d9667f" stroke-width="1.8" stroke-linejoin="round" /><circle cx="12" cy="1" r="4.2" fill="#f39bb0" stroke="#d9667f" stroke-width="1.8" /><circle cx="11" cy="0.3" r="0.9" fill="#d9667f" /><circle cx="13.4" cy="0.3" r="0.9" fill="#d9667f" /><circle cx="5" cy="-4" r="1.3" fill="#3a2a1f" /><rect x="-5" y="-11" width="8" height="2.4" rx="1.2" fill="#8a3d50" /><path d="M-8 9 v4 M-2 9.6 v4 M4 9.6 v4 M9 8.6 v4" stroke="#d9667f" stroke-width="2.4" stroke-linecap="round" /><path d="M-13 -1 q-5 -2 -3 -5 q2 -2 1 1" fill="none" stroke="#d9667f" stroke-width="1.6" stroke-linecap="round" /></g>
+        <!-- Agent props (scenes.ts): drawn pointing down the arm, so .point-r aims them sideways. -->
+        <g class="it it-flashlight" data-s="1.6" transform="translate(326 268) scale(1.6)"><rect x="-3.5" y="-8" width="7" height="20" rx="2" fill="#3a3835" stroke="#1c1b19" stroke-width="1.5" /><path d="M-6 12 H6 L5 19 H-5 Z" fill="#6b6860" stroke="#1c1b19" stroke-width="1.5" stroke-linejoin="round" /><rect x="-4.5" y="18.5" width="9" height="2.5" rx="1" fill="#ffe27a" /><rect x="-1.5" y="-2" width="3" height="4" rx="1" fill="#e2572b" /><circle class="tip" cx="0" cy="22" r="0.6" fill="none" /></g>
+        <g class="it it-remote" data-s="1.5" transform="translate(326 268) scale(1.5)"><rect x="-5" y="-6" width="10" height="24" rx="3" fill="#2c2b33" stroke="#1c1b19" stroke-width="1.5" /><circle cx="0" cy="12" r="2.4" fill="#e2572b" /><path d="M-2.5 3 h5 M-2.5 6.5 h5" stroke="#8a8794" stroke-width="1.6" stroke-linecap="round" /><circle cx="0" cy="17" r="1.2" fill="#7fe3ff" /><circle class="tip" cx="0" cy="19" r="0.6" fill="none" /></g>
+        <g class="it it-magnifier" data-s="1.5" transform="translate(326 268) scale(1.5)"><rect x="-2" y="-8" width="4" height="12" rx="1.5" fill="#9c6b38" stroke="#6b4a26" stroke-width="1" /><circle cx="0" cy="13" r="8" fill="#bfe6ff" fill-opacity="0.5" stroke="#6b6860" stroke-width="2.5" /><path d="M-3.5 9 q2 -2.4 5.5 -1.2" stroke="#ffffff" stroke-width="1.4" fill="none" stroke-linecap="round" /><circle class="tip" cx="0" cy="13" r="0.6" fill="none" /></g>
+        <g class="it it-popcorn" data-s="1.6" transform="translate(326 268) scale(1.6)"><path d="M-9 -4 L9 -4 L6 14 L-6 14 Z" fill="#fffaf2" stroke="#d8383a" stroke-width="1.6" stroke-linejoin="round" /><path d="M-4 -4 L-3.2 14 M2.2 -4 L1.8 14" stroke="#d8383a" stroke-width="3" /><circle cx="-6" cy="-6" r="3.2" fill="#fff3c4" /><circle cx="-1" cy="-8" r="3.6" fill="#fff8dc" /><circle cx="4.5" cy="-6.5" r="3.3" fill="#fff3c4" /><circle cx="1" cy="-4.5" r="3" fill="#ffeaa0" /></g>
         <!-- Wrench in his right hand: only shown during skits (.holding). -->
         <g class="held-tool">
           <g class="tool">
@@ -180,6 +185,18 @@ export const PIP_SVG = `
       <g class="acc acc-bowtie-g">
         <path d="M230 207 L211 196 L211 218 Z M230 207 L249 196 L249 218 Z" fill="#3a5fc7" stroke="#2a3f8a" stroke-width="2.5" stroke-linejoin="round" />
         <circle cx="230" cy="207" r="5" fill="#2a3f8a" />
+      </g>
+      <!-- Agent costumes (scenes.ts): police cap for finding things, 3D glasses at the movies. -->
+      <g class="acc acc-police-g">
+        <path d="M176 126 Q178 88 230 86 Q282 88 284 126 Z" fill="#26408b" stroke="#16285c" stroke-width="4" stroke-linejoin="round" />
+        <rect x="170" y="117" width="120" height="14" rx="6" fill="#16285c" />
+        <path d="M184 131 Q230 146 276 131 Z" fill="#1c1b19" />
+        <path d="M230 96 l5 6 7 1 -5 5 1 7 -8 -4 -8 4 1 -7 -5 -5 7 -1 z" fill="#ffcf5c" stroke="#c98a12" stroke-width="1.5" stroke-linejoin="round" />
+      </g>
+      <g class="acc acc-3d-g">
+        <rect x="164" y="152" width="62" height="38" rx="8" fill="#e83a3a" fill-opacity="0.7" stroke="#f1ebe2" stroke-width="5" />
+        <rect x="234" y="152" width="62" height="38" rx="8" fill="#3aa0e8" fill-opacity="0.7" stroke="#f1ebe2" stroke-width="5" />
+        <path d="M226 166 H234 M164 162 L150 156 M296 162 L310 156" stroke="#f1ebe2" stroke-width="5" stroke-linecap="round" />
       </g>
       <g class="acc acc-nightcap-g">
         <path d="M178 130 Q188 74 246 74 Q298 74 320 116 L304 122 Q288 98 264 102 Q282 120 282 130 Z" fill="#3a5fc7" stroke="#2a3f8a" stroke-width="3" stroke-linejoin="round" />

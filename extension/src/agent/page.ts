@@ -52,6 +52,10 @@ function ref(el: Element): ElementRef {
   return { id, kind: kind(el), label: label(el) || '(no label)', detail };
 }
 const resolve = (id: number) => refs.get(id)?.deref() ?? null;
+/** The element behind a number from the last read/find (scenes need the real thing). */
+export const element = resolve;
+/** Named-target lookup for the panel (same matching as find, no scene). */
+export const lookup = (query: string) => find(query);
 
 export function snapshot(): PageSnapshot {
   refs = new Map(); next = 1;

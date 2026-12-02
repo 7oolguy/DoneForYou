@@ -38,7 +38,8 @@ export type ActionResult = { ok: true; data?: unknown; note?: string } | { ok: f
 export type AgentMsg =
   | { type: 'pip:agent'; op: 'run'; action: Action }
   | { type: 'pip:agent'; op: 'describe'; action: Action }   // the confirm card's wording (+ Pip points at it)
-  | { type: 'pip:agent'; op: 'settle' };                    // card closed: outline off, Pip free
+  | { type: 'pip:agent'; op: 'settle' }                     // card closed: outline off, Pip free
+  | { type: 'pip:agent'; op: 'resolve'; query: string };    // quiet lookup of a named target (no scene)
 
 /** JSON-schema tool definitions, ready for a provider's tool-use API. */
 export const TOOLS = [

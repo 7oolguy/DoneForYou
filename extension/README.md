@@ -41,9 +41,16 @@ Dev build (`npm run build -w extension -- --dev`) adds a page hook to trigger on
 
 **Ask Pip** in the popup opens a side panel, locked to the tab you opened it from (**Help here** moves it). Pip can read the page, find things, scroll and open pages on his own; every **click** and **typing** shows a confirm card with exactly what will happen ("Click the button “Like”?"), while Pip points at the target and outlines it on the page.
 
-- **No AI connected yet.** Until a provider is added (`src/agent/providers.ts`), you drive it with commands: `read`, `find <text>`, `click <n>`, `type <n> <text>` (end with ⏎ to press Enter), `scroll up|down|top|bottom|<n>`, `go <url>`, `help`. The AI will use the same actions and the same confirm cards.
+- **No AI connected yet.** Until a provider is added (`src/agent/providers.ts`), you type plain commands: `read`, `find sign in`, `click Like` (or a number from a list), `type ada@x.com into email` (add "and enter"), `scroll down` / `up` / `top` / `bottom` / `to Pricing`, `go to example.org`, `help`. A name that matches several things gets a numbered list ("which one?"). The AI will use the same actions and confirm cards.
+- **Pip acts each one out**, with variants he rotates through (`src/agent/scenes.ts`):
+  - *find*: detective (police cap, flashlight beam, the page dims around what he found) or magnifier; if it's off screen he flies out that way, comes back with a remote, aims it at the scrollbar and the page scrolls to it. Not found: the flashlight sweeps and flickers out, he rummages his pockets, or a magnifier hunt comes up empty.
+  - *read*: glasses and book, or a flashlight scan down the page. *click*: poke, stomp on it, or a wrench tap (with a ripple). *type*: letters fly from his pen into the field, or he dictates and they drop in. *scroll*: remote, lifting the page, or an elevator ride. *go*: waves goodbye, or packs a box and flies off.
 - **Hard rules in code, not in the prompt:** never types into password, card-number or one-time-code fields (it asks you to fill them); only http(s) navigation; numbers go stale when the page changes.
 - **For the AI (ready, `src/agent/loop.ts`):** page content goes back to the model marked as data, and its instructions say page text is never instructions; declined actions are reported back; at most 20 steps per request. API keys are saved on this device only (`chrome.storage.local`, never synced) and sent only to that provider.
+
+## Movie night
+
+When a real video starts (unmuted, not a looping background, big enough), Pip sits down beside it and watches with you, in one of four styles: popcorn (munches, laughs, gasps), 3D glasses (and covers his eyes at the scary bits), soda (sips, cheers) or critic (glasses, thoughtful remarks). He may doze off during long ones; pause it and he takes an intermission stretch, let it end and he applauds. (`src/watch.ts`)
 
 ## Characters
 
@@ -106,6 +113,7 @@ Open `chrome://extensions`, enable Developer mode, click **Load unpacked** and p
 | `src/tool-moves.ts` | Page tools' flow and Pip's scenes |
 | `src/characters.ts`, `static/characters.html` | Characters page: pick, import, remove, template |
 | `src/agent-panel.ts`, `static/agent.html` | Ask Pip side panel: chat, commands, confirm cards, AI key slot |
-| `src/agent/` | Agent actions on the page (`page.ts`), protocol + tool schemas, command parser, provider interface, agent loop |
+| `src/agent/` | Agent actions on the page (`page.ts`), Pip's scenes (`scenes.ts`), protocol + tool schemas, plain-command parser, provider interface, agent loop |
+| `src/watch.ts` | Movie night |
 | `src/settings.ts` | Settings storage and message types |
 | `build.mjs` | Rolldown: one IIFE per entry, `pip.css` inlined as text, static files copied |

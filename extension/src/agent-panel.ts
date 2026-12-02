@@ -3,7 +3,7 @@
 // (agent/providers.ts) they go to the agent loop instead. Either way, page-changing
 // actions show a confirm card first, and Pip points at the target on the page.
 import { NEEDS_OK, type Action, type ActionResult, type AgentMsg, type ElementRef, type PageSnapshot } from './agent/protocol';
-import { parse, HELP } from './agent/commands';
+import { parse, HELP, type Intent, type Target } from './agent/commands';
 import { PROVIDERS, getKey, setKey, type ChatTurn } from './agent/providers';
 import { runAgent } from './agent/loop';
 
@@ -98,6 +98,45 @@ async function act(a: Action) {
   } else pip(r.note ?? 'Done.');
 }
 
+// ---- Plain commands: named targets -> element numbers -----------------------------------------
+const FIELD = /field|text area|editable|dropdown|textbox|combobox|searchbox/;
+const HEADING = /^h[1-6]$/;
+/**
+ * Turn "Like" / "email" / 3 into an element number. One match: that one. Several: the exact
+ * name if there is one, else a numbered list ("which one?"). None: Pip's not-found scene.
+ */
+async function pick(target: Target, want: 'click' | 'field' | 'any'): Promise<number | null> {
+  if (typeof target === 'number') return target;
+  const tries = [target, target.replace(/\s+(button|link|field|box|input|tab|menu|option)$/i, '')].filter((q, i, a) => q && a.indexOf(q) === i);
+  let found: ElementRef[] = [];
+  for (const q of tries) {
+    found = (await send<ElementRef[]>({ type: 'pip:agent', op: 'resolve', query: q })) ?? [];
+    const fit = found.filter((e) => (want === 'field' ? FIELD.test(e.kind) : want === 'click' ? !HEADING.test(e.kind) : true));
+    if (fit.length) { found = fit; break; }
+  }
+  if (!found.length) { await act({ name: 'find', query: target }); return null; } // he searches, comes up empty
+  if (found.length === 1) return found[0].id;
+  const exact = found.filter((e) => e.label.toLowerCase() === target.toLowerCase());
+  if (exact.length === 1) return exact[0].id;
+  list(`More than one “${target}”. Which one? (e.g. ${want === 'field' ? 'type … into' : 'click'} ${found[0].id})`, found);
+  return null;
+}
+
+async function handle(i: Intent) {
+  switch (i.do) {
+    case 'read': return act({ name: 'read_page' });
+    case 'find': return act({ name: 'find', query: i.query });
+    case 'go': return act({ name: 'navigate', url: i.url });
+    case 'click': { const id = await pick(i.target, 'click'); if (id !== null) await act({ name: 'click', id }); return; }
+    case 'type': { const id = await pick(i.target, 'field'); if (id !== null) await act({ name: 'type', id, text: i.text, submit: i.submit }); return; }
+    case 'scroll': {
+      if (typeof i.to === 'string' && ['up', 'down', 'top', 'bottom'].includes(i.to)) return act({ name: 'scroll', to: i.to as 'up' });
+      const id = await pick(i.to, 'any');
+      if (id !== null) await act({ name: 'scroll', to: id });
+    }
+  }
+}
+
 // ---- AI provider (none registered yet) -----------------------------------------------------------
 let turns: ChatTurn[] = [];
 let busy: AbortController | null = null;
@@ -124,7 +163,7 @@ $('[data-form]').addEventListener('submit', async (e) => {
   input.value = '';
   you(line);
   const p = provider(), key = p ? await getKey(p.id) : '';
-  if (p && key && !/^(read|find|click|type|scroll|go|open|help)\b/i.test(line)) {
+  if (p && key && 'error' in parse(line)) {             // not a command: the AI takes it
     busy = new AbortController();
     turns.push({ role: 'user', text: line });
     try { await runAgent(p, key, turns, { run, approve, say: (t) => pip(t) }, busy.signal); }
@@ -135,9 +174,9 @@ $('[data-form]').addEventListener('submit', async (e) => {
   const c = parse(line);
   if ('help' in c) pip(HELP);
   else if ('error' in c) pip(c.error, true);
-  else await act(c);
+  else await handle(c);
 });
 input.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $<HTMLFormElement>('[data-form]').requestSubmit(); }
 });
-pip(`Hi! I can read this page and click or type for you; I'll always ask before changing anything.\n\n${HELP}`);
+pip(`Hi! Tell me what to do on this page. I'll always ask before clicking or typing.\n\n${HELP}`);
