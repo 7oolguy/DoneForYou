@@ -7,15 +7,16 @@ import { site } from '../config/site';
 import { tools } from '../data/tools';
 
 const steps = [
-  { n: '01', title: 'Find it', text: 'Browse tools and projects that already solve the problem.' },
-  { n: '02', title: 'Use it', text: 'Run it, install it or fork it. Free, open source, no sign-up.' },
-  { n: '03', title: 'Skip the prompt', text: 'No hours spent (or tokens burned) getting an AI to rebuild it.' },
+  // icon: SVG path data on a 32x32 grid, drawn as 2.4px strokes like ToolIcon.
+  { n: '01', title: 'Find it', text: 'It’s probably already built.', icon: 'M14 6a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM20 20l7 7M10 14h8M14 10v8' },
+  { n: '02', title: 'Use it', text: 'Free, open source, no sign-up.', icon: 'M16 4v15m0 0-6-6m6 6 6-6M5 21v5h22v-5' },
+  { n: '03', title: 'Skip the prompt', text: 'Keep your hours and tokens.', icon: 'M5 7h22v14H14l-6 5v-5H5zM9 4l15 21' },
 ];
 
 // Sets expectations: these are tool-sized utilities, not products with support contracts.
 const scope = {
-  is: ['Scripts and CLIs', 'Browser extensions', 'Small web utilities', 'Focused on one job'],
-  isnt: ['Full applications or platforms', 'Products with support or SLAs', 'Custom software for one company'],
+  is: ['Scripts and CLIs', 'Browser extensions', 'Small apps', 'One job each'],
+  isnt: ['Full platforms', 'Support contracts', 'Custom work'],
 };
 ---
 
@@ -24,7 +25,7 @@ const scope = {
     <div class="hero-text">
       <p class="eyebrow">Free tools · Open source</p>
       <h1>Already built.<br /><span>{site.tagline}</span></h1>
-      <p class="lead">{site.description}</p>
+      <p class="lead">Small free tools, one job each. No prompting needed.</p>
       <div class="cta">
         <a class="btn btn-primary" href="#tools">Browse tools</a>
         <a class="btn btn-ghost" href="#request">Request a tool</a>
@@ -36,6 +37,7 @@ const scope = {
   <section class="steps container">
     {steps.map((s) => (
       <div class="step">
+        <svg class="step-icon" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={s.icon} /></svg>
         <span class="n">{s.n}</span>
         <h3>{s.title}</h3>
         <p>{s.text}</p>
@@ -47,7 +49,6 @@ const scope = {
     <div class="section-head">
       <p class="eyebrow" data-reveal>Scope</p>
       <h2 data-reveal style="--d:60ms">Tools, not software.</h2>
-      <p class="sub" data-reveal style="--d:120ms">Small things that remove a chore. Use them as they are, or fork them and make them yours.</p>
     </div>
     <div class="scope-grid">
       <div class="scope-col is" data-reveal style="--d:160ms">
@@ -65,12 +66,20 @@ const scope = {
     <div class="section-head">
       <p class="eyebrow">The shelf</p>
       <h2>Tools</h2>
-      <p class="sub">Each one does one job. Free, open source, and every download comes with a checksum.</p>
+      <p class="sub">Every download comes with a checksum.</p>
     </div>
     {tools.length > 0 ? (
       <div class="grid">
         <ToolSpotlight tool={tools[0]} />
         {tools.slice(1).map((tool) => <ToolCard tool={tool} />)}
+        {/* An empty peg: the next tool's spot. Not a .card, so Pip's card skits leave it alone. */}
+        {site.links.request && (
+          <a class="peg-empty" href={site.links.request} target="_blank" rel="noopener">
+            <svg viewBox="0 0 32 32" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M16 9v14M9 16h14" /></svg>
+            <b>This peg is free.</b>
+            <span>Request the next tool ↗</span>
+          </a>
+        )}
       </div>
     ) : (
       <div class="empty">
@@ -83,21 +92,21 @@ const scope = {
     <div id="request" class="panel">
       <p class="eyebrow">Requests</p>
       <h2>Need a tool that doesn’t exist yet?</h2>
-      <p>Open a request. The most-wanted ones get built when there’s time, and published here free and open source, credited to you if you want.</p>
+      <p>Ask for it. The most-wanted ones get built, free.</p>
       {site.links.request
         ? <a class="btn btn-primary" href={site.links.request} target="_blank" rel="noopener">Send a request ↗</a>
         : <span class="soon">Coming soon</span>}
-      <p class="fine">Requests have to be tool-sized and generic: no full apps, nothing tied to private data.</p>
+      <p class="fine">Tool-sized and generic only.</p>
     </div>
     <div class="panel">
       <p class="eyebrow">Support</p>
       <h2>Everything here is free.</h2>
-      <p>No ads, no accounts, no tracking. If a tool helped you, this is how to help back:</p>
+      <p>No ads, accounts or tracking. Want to help back?</p>
       <!-- Free ways to help until there is a donation link; the donate button joins them once links.donate is set. -->
       <ul class="helps">
-        <li><span><b>Star it on GitHub.</b> It helps other people find the tools.</span></li>
-        <li><span><b>Report what breaks.</b> Bug reports and tests on your setup (Windows especially) make every tool better.</span></li>
-        <li><span><b>Pass it on.</b> Know someone who needs one of these? Send them the link.</span></li>
+        <li><span><b>Star it</b> so others find it.</span></li>
+        <li><span><b>Report what breaks</b>, Windows especially.</span></li>
+        <li><span><b>Pass it on.</b></span></li>
       </ul>
       <div class="actions">
         {/* data-thanks: Pip answers the click with a thank-you heart (mascot-more.ts). */}
@@ -127,6 +136,18 @@ const scope = {
   .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; border-top: 1px solid var(--border); }
   .step { display: flex; flex-direction: column; gap: 8px; }
   .step .n { font: 600 14px/1 var(--mono); color: var(--accent); }
+  .step-icon { color: var(--accent); margin-bottom: 4px; }
+
+  /* Empty slot at the end of the shelf: dashed, quiet, the whole thing is the link. */
+  .peg-empty {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    min-height: 260px; padding: 24px; text-align: center; text-decoration: none; color: var(--muted);
+    border: 2px dashed var(--border); border-radius: var(--radius);
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .peg-empty b { color: var(--text); font-size: 17px; }
+  .peg-empty span { font-size: 14px; }
+  .peg-empty:hover { border-color: var(--accent); color: var(--accent); }
   .step p { color: var(--muted); }
 
   .section-head { display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; }

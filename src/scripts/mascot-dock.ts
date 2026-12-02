@@ -16,6 +16,8 @@ document.querySelectorAll<SVGSVGElement>('svg.mascot[data-dock]').forEach((svg) 
     if (dock !== svg.classList.contains('docked')) {
       // Back at the top but he's busy out there: leave the sign up, he'll come back.
       if (!dock && undockGuards.some((g) => !g())) { slot.classList.add('away'); first = false; return; }
+      // Coming home through this path (not wantHome): take the sign down too, or it stays over him.
+      if (!dock) slot.classList.remove('away');
       fly(svg, dock, !first); // no flight on initial load
     }
     first = false;

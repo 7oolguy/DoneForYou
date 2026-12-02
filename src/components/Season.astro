@@ -1,0 +1,39 @@
+---
+/**
+ * Seasonal theme switch. Each season lives in src/seasons/<name>/ as one component that brings
+ * its own CSS (scoped under html[data-season="<name>"]) and decorations. Nothing else in the
+ * site knows about it: turning it off (site.season = null) or deleting the folder leaves the
+ * board style untouched.
+ *
+ * The date window is checked in the browser, not at build time, so a static deploy turns the
+ * theme on and off by itself. Rendered first in <body>: the attribute lands before first paint.
+ */
+import { site } from '../config/site';
+import Christmas from '../seasons/christmas/Christmas.astro';
+
+// New season = new folder + one line here (and its name in the Season type).
+const decor = { christmas: Christmas };
+const season = site.season;
+const Decor = season ? decor[season.name] : null;
+---
+
+{season && Decor && (
+  <>
+    <script is:inline define:vars={{ season }}>
+      try {
+        // ?season=<name> forces it on, ?season=off forces it off; kept for this tab session.
+        const q = new URLSearchParams(location.search).get('season');
+        if (q) sessionStorage.setItem('dfy-season', q);
+        const force = sessionStorage.getItem('dfy-season');
+        const d = new Date();
+        const md = String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        // Windows like 12-01..01-06 wrap the new year.
+        const inWindow = season.from <= season.until
+          ? md >= season.from && md <= season.until
+          : md >= season.from || md <= season.until;
+        if (force === season.name || (force !== 'off' && inWindow)) document.documentElement.dataset.season = season.name;
+      } catch {}
+    </script>
+    <Decor />
+  </>
+)}

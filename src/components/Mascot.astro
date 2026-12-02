@@ -39,6 +39,8 @@ const name = site.mascot.name;
   /* "Out on a job" sign + phone, only while he's away. */
   .away-sign { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
   :global(.mascot-slot.away) .away-sign { opacity: 1; pointer-events: auto; }
+  /* Safety net: never over him. If he's back in his spot (not docked), the sign stays down. */
+  :global(.mascot-slot.away:has(> .mascot:not(.docked))) .away-sign { opacity: 0; pointer-events: none; }
   .sign { display: grid; gap: 2px; text-align: center; padding: 14px 18px; border-radius: 10px; background: #fffaf2; color: #1c1b19; border: 3px solid #e2572b; box-shadow: 0 6px 0 #b8472a; transform: rotate(-4deg); animation: sway-sign 3s ease-in-out infinite; }
   .sign b { font-size: 16px; }
   .sign small { font: 600 12px/1 var(--mono); color: #b8472a; }

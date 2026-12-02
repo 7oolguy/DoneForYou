@@ -13,7 +13,8 @@ export interface Tool {
   slug: string;
   name: string;
   summary: string;    // one line: what it saves you from doing
-  description: string;
+  description: string; // two lines at most: what it does, shown up front
+  details?: string;    // the longer explanation, folded behind "More details"
   kind: 'Web app' | 'Desktop app' | 'CLI' | 'Browser extension' | 'Script' | 'Library';
   icon: 'tabs' | 'table' | 'palette' | 'file' | 'image' | 'path';
   appIcon?: string;   // the tool's real app icon (path under public/, without the base), shown instead of `icon`
@@ -23,7 +24,7 @@ export interface Tool {
   updated: string;    // ISO date
   touches: string[];  // what it reads/writes/needs (permissions with reasons)
   data: string;       // what it collects
-  install: { title: string; code?: string }[];
+  install: { title: string; code?: string; source?: boolean }[];  // source: folded under "Run from source"
   changelog: { version: string; date: string; notes: string }[];
   platforms: Platform[];
   repo?: string;
@@ -44,20 +45,21 @@ export const tools: Tool[] = [
     slug: 'copy-full-path',
     name: 'Copy Full Path',
     summary: 'Puts “Copy Full Path” right in Finder’s right-click menu.',
-    description: 'Getting a file’s path on a Mac means remembering ⌥⌘C, or holding Option at the right moment, or digging through Quick Actions. Copy Full Path adds one plain item to the top level of Finder’s right-click menu. Right-click files or folders and their full paths go to the clipboard, one per line. Right-click empty space in a window and you get that folder’s path. It works on every disk, external drives and network shares included. It’s a tiny Finder Sync extension (about 41 KB, universal) that only wakes up when Finder builds the menu.',
+    description: 'Adds “Copy Full Path” to Finder’s right-click menu. Right-click files, folders or empty space, and the paths go to your clipboard.',
+    details: 'Getting a file’s path on a Mac means remembering ⌥⌘C, or holding Option at the right moment, or digging through Quick Actions. Copy Full Path adds one plain item to the top level of Finder’s right-click menu. Right-click files or folders and their full paths go to the clipboard, one per line. Right-click empty space in a window and you get that folder’s path. It works on every disk, external drives and network shares included. It’s a tiny Finder Sync extension (about 41 KB, universal) that only wakes up when Finder builds the menu.',
     kind: 'Desktop app', icon: 'path', tags: ['finder', 'clipboard', 'macos', 'swift'],
     version: '1.0.1', license: 'MIT', updated: '2026-12-02',
     touches: [
-      'The paths of the items you right-click, only when you choose Copy Full Path (read).',
-      'Your clipboard: replaced with those paths when you click the item.',
-      'Finder: adds one menu item. It runs sandboxed, with no network access.',
+      'Paths of what you right-click, only when you choose the item.',
+      'Your clipboard: replaced with those paths.',
+      'Finder: one menu item. Sandboxed, no network.',
     ],
-    data: 'Nothing. No accounts, analytics or network access.',
+    data: 'Nothing.',
     install: [
       { title: 'macOS 13+ (Apple Silicon or Intel): download, unzip and move CopyFullPath.app to Applications. It isn’t notarized yet: open it once, then System Settings → Privacy & Security → Open Anyway.' },
       { title: 'The app opens the extension settings: under Added Extensions, tick Copy Full Path. Then right-click any file in Finder.' },
       { title: 'If the item doesn’t show up yet, restart Finder:', code: 'killall Finder' },
-      { title: 'Or build from source (needs Xcode):', code: 'git clone https://github.com/7oolguy/CopyFullPath.git && cd CopyFullPath && ./build.sh install' },
+      { source: true, title: 'Or build from source (needs Xcode):', code: 'git clone https://github.com/7oolguy/CopyFullPath.git && cd CopyFullPath && ./build.sh install' },
     ],
     changelog: [
       { version: '1.0.1', date: '2026-12-02', notes: 'Universal build: runs natively on Apple Silicon and Intel Macs.' },
@@ -75,23 +77,24 @@ export const tools: Tool[] = [
     slug: 'wallup',
     name: 'WallUp',
     summary: 'Makes pixelated Pinterest pics sharp enough for a 4K wallpaper.',
-    description: 'Found a great wallpaper on Pinterest and it’s a blurry 736 px on your 4K screen? WallUp upscales it 4× with AI (Real-ESRGAN, on your GPU), then frames it to your exact screens: crop, drag to reframe, fill or fit, rotate, exposure, contrast, warmth. Each image picks its own model and denoise, starting from how compressed the JPEG is, and heavy JPEG blocks get cleaned before the AI so they don’t turn into fake detail. A before/after slider shows what the AI did. Try it as your real wallpaper with Keep / Revert, save it to a plain-folder library, or set it on one or all displays. The original image is always kept, so you can re-crop later at full quality.',
+    description: 'Upscales a small image 4× with AI on your GPU, then crops and fits it to your screens. Your original is always kept.',
+    details: 'Found a great wallpaper on Pinterest and it’s a blurry 736 px on your 4K screen? WallUp upscales it 4× with AI (Real-ESRGAN, on your GPU), then frames it to your exact screens: crop, drag to reframe, fill or fit, rotate, exposure, contrast, warmth. Each image picks its own model and denoise, starting from how compressed the JPEG is, and heavy JPEG blocks get cleaned before the AI so they don’t turn into fake detail. A before/after slider shows what the AI did. Try it as your real wallpaper with Keep / Revert, save it to a plain-folder library, or set it on one or all displays. The original image is always kept, so you can re-crop later at full quality.',
     kind: 'Desktop app', icon: 'image', appIcon: '/icons/wallup.png', tags: ['wallpaper', 'ai-upscale', 'macos', 'windows', 'python'],
     version: '0.1.2', license: 'MIT', updated: '2026-12-01',
     touches: [
-      'The images you open, paste or drop (read).',
-      'Image links you paste: downloaded once to open them (Pinterest links try the full-size original first).',
-      'Model weights (~12 MB): downloaded on first use from the official Real-ESRGAN GitHub release, checked against pinned SHA-256 hashes.',
-      'Writes wallpapers and their originals to ~/Pictures/WallUp, a plain folder you can manage yourself.',
-      'Changes your desktop wallpaper only when you click Preview or Set as wallpaper; Revert restores the previous one.',
+      'Images you open, paste or drop (read only).',
+      'Image links you paste: fetched once (Pinterest: full size first).',
+      'AI model (~12 MB): fetched once from the official Real-ESRGAN release, hash-checked.',
+      'Saves to ~/Pictures/WallUp, a plain folder.',
+      'Your wallpaper: only on Preview or Set; Revert undoes it.',
     ],
-    data: 'Nothing. No accounts, analytics or uploads; images are processed on your computer.',
+    data: 'Nothing. Images stay on your computer.',
     install: [
       { title: 'macOS (Apple Silicon): download, unzip and move WallUp.app to Applications. It isn’t signed yet: open it once, then System Settings → Privacy & Security → Open Anyway.' },
       { title: 'Windows (experimental, not tested yet): download, unzip and run WallUp\\WallUp.exe. If SmartScreen warns, choose More info → Run anyway.' },
       { title: 'Open an image, drop one in, or paste one (⌘V / Ctrl+V works with Pinterest links too). Pick your screen, adjust, then Preview or Save.' },
-      { title: 'Or run from source on any OS, with Python 3.10–3.14.', code: 'git clone https://github.com/7oolguy/WallUp.git && cd WallUp' },
-      { title: 'Install and run:', code: 'python3 -m venv .venv && .venv/bin/pip install -e . && .venv/bin/python -m wallup' },
+      { source: true, title: 'Or run from source on any OS, with Python 3.10–3.14.', code: 'git clone https://github.com/7oolguy/WallUp.git && cd WallUp' },
+      { source: true, title: 'Install and run:', code: 'python3 -m venv .venv && .venv/bin/pip install -e . && .venv/bin/python -m wallup' },
     ],
     changelog: [
       { version: '0.1.2', date: '2026-12-01', notes: 'Model and denoise chosen per image (denoise starts from the JPEG’s estimated quality); automatic JPEG clean-up before the AI; first Windows build (experimental). Releases are now built by GitHub.' },
