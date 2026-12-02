@@ -15,6 +15,8 @@ export type PipConfig = {
   landmarks: string;
   /** Page footer: at the bottom of the page he stands on it and points back up. */
   footer: string;
+  /** Buttons that make him perk up when you hover them. */
+  buttons: string;
   /** Elements his "is this spot clear?" probe ignores (himself, host UI over the page). */
   ignore: string;
   /** Where fx (exhaust puffs, sparkles) go. The extension keeps them inside its shadow root. */
@@ -30,6 +32,7 @@ export const config: PipConfig = {
   headings: 'h2',
   landmarks: 'h2, footer',
   footer: 'footer',
+  buttons: 'button, [role="button"]',
   ignore: 'svg.mascot',
   fxLayer: () => document.body,
   off: () => document.documentElement.classList.contains('no-robot'),

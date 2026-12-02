@@ -13,6 +13,7 @@ configure({
   headings: '.section-head h2',
   landmarks: '.section-head h2, .site-footer',
   footer: '.site-footer',
+  buttons: '.btn',
   ignore: 'svg.mascot, [data-dev-panel]',
 });
 

@@ -2,6 +2,12 @@
 
 Pip, the DoneForYou robot, on every page. He lives in the tab you're looking at: switch tabs and he flies into the new one. He perches on headings, rides images and cards as you scroll, gets blown off by hard scrolls and stays clear of text and controls. Click him to say hi, or grab and throw him.
 
+## Skits
+
+The same skits as on the DoneForYou site, from `@dfy/pip-core` (`skits.ts`, `skits-more.ts`, `skits-fun.ts`): small ambient moments (stretch, yawn, sneeze, drink, antenna check, chest tap, self-fix, dress-up) and bigger ones while he roams (drop the wrench, dance, pet spark, battery, rocket), plus reactions: hover a link (startle / sign with its domain), park the cursor near him (tag), copy text (thumbs-up), come back to the tab (welcome), Konami code or type "pip" (secret), OS theme switch, scroll past the bottom (bumper), click him fast (giggles, then grumpy). Their effects draw in his shadow root, never in the page; the one page touch is the bumper, a short animation that pushes the page back up.
+
+Not yet here: nap (builds a hammock under a card) and highlight (marks your selection), which still draw into the page; and the site-only ones (fix/trip/construction on its cards, tool deliveries, coins).
+
 ## Tricks
 
 Now and then, while you're reading, he plays with the page:

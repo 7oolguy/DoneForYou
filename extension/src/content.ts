@@ -8,6 +8,9 @@ import '@dfy/pip-core/brain'; // registers the roaming brain (starts when he doc
 import { enableThrowing } from '@dfy/pip-core/throw';
 import { say } from '@dfy/pip-core/fx';
 import { runTrick, abortTrick, mayPlay, TRICKS, type TrickName } from '@dfy/pip-core/tricks';
+import { startSkits, forcePlay, skits } from '@dfy/pip-core/skits';
+import { startMoreTriggers, onPipClicks } from '@dfy/pip-core/skits-more';
+import { startFunTriggers } from '@dfy/pip-core/skits-fun';
 import { PIP_SVG, PIP_VIEWBOX } from '@dfy/pip-core/body';
 import css from '@dfy/pip-core/pip.css';
 import { load, DEFAULTS, type Msg, type Where } from './settings';
@@ -65,6 +68,23 @@ function hop() {
 }
 // Click: hop and wave (the site uses a docked click for "back to top"; here he just says hi).
 svg.addEventListener('click', hop);
+
+// ---- Skits (the same ones as on the DoneForYou site) -----------------------------------
+// Ambient moments and big skits on their own schedule, plus their page triggers (theme
+// switch, cursor tag, Konami / typing "pip", link signs, copy, coming back to the tab...).
+// He's always docked here, so a forced skit needs no preparing.
+const play = (name: string) => forcePlay(name);
+startSkits();
+startMoreTriggers(play);
+startFunTriggers();
+// Rapid clicks: 4 = giggles, 9 = grumpy.
+let clicks = 0, clickTimer = 0;
+svg.addEventListener('click', () => {
+  clicks++;
+  onPipClicks(clicks, play);
+  clearTimeout(clickTimer);
+  clickTimer = window.setTimeout(() => { clicks = 0; }, 600);
+});
 
 // ---- Arrive / leave -----------------------------------------------------------------
 const allowedHere = () => !settings.paused && !settings.hidden.includes(location.hostname);
@@ -150,6 +170,12 @@ setInterval(async () => {
 // Dev builds only (`npm run build -w extension -- --dev`): trigger a trick from the page,
 // e.g. document.dispatchEvent(new CustomEvent('pip:dev-trick', { detail: 'bite' })).
 if (__PIP_DEV__) {
+  // e.g. document.dispatchEvent(new CustomEvent('pip:dev-skit', { detail: 'sneeze' }))
+  document.addEventListener('pip:dev-skit', (e) => {
+    const name = (e as CustomEvent<string>).detail;
+    void (name in skits ? play(name) : Promise.resolve(false))
+      .then((ok) => document.dispatchEvent(new CustomEvent('pip:dev-skit-done', { detail: ok })));
+  });
   document.addEventListener('pip:dev-trick', (e) => {
     const name = (e as CustomEvent<string>).detail;
     void runTrick(name in TRICKS ? (name as TrickName) : undefined, true)
