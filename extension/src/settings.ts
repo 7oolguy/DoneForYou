@@ -23,6 +23,9 @@ export type Msg =
   | { type: 'pip:leave' }   // worker -> content: you're not the current tab any more
   | { type: 'pip:where' }   // popup -> content: which site is this, is Pip here?
   | { type: 'pip:call'; tabId?: number } // popup -> worker (with tabId) -> content: come here now
-  | { type: 'pip:play'; skit: string };   // popup -> content: play this (a paid trick)
+  | { type: 'pip:play'; skit: string }    // popup -> content: play this (a paid trick)
+  | { type: 'pip:tool'; tool: 'markdown' | 'pdf' | 'screenshot' | 'video' } // popup -> content: run a page tool
+  | { type: 'pip:capture' }                // content -> worker: the visible tab as a PNG data URL
+  | { type: 'pip:download'; url: string; filename: string }; // content -> worker: save a file (video)
 
 export type Where = { host: string; active: boolean };

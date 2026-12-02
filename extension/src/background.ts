@@ -37,6 +37,17 @@ async function call(tabId: number) {
 
 // A page (re)loaded: it's Pip's home if it's the tab you're looking at.
 chrome.runtime.onMessage.addListener((msg: Msg, sender, reply) => {
+  // Page tools. Capture works through activeTab (you clicked the toolbar button on this tab).
+  if (msg.type === 'pip:capture' && sender.tab) {
+    void chrome.tabs.captureVisibleTab(sender.tab.windowId, { format: 'png' }).then(reply, () => reply(null));
+    return true;
+  }
+  // Video files: needs the optional "downloads" permission, asked in the popup first.
+  if (msg.type === 'pip:download') {
+    if (!chrome.downloads) { reply(false); return; }
+    void chrome.downloads.download({ url: msg.url, filename: msg.filename, conflictAction: 'uniquify' }).then(() => reply(true), () => reply(false));
+    return true;
+  }
   if (msg.type === 'pip:call' && msg.tabId !== undefined) { void call(msg.tabId).then(reply); return true; }
   if (msg.type !== 'pip:hello' || sender.tab?.id === undefined) return;
   const id = sender.tab.id;

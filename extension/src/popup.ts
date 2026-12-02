@@ -51,14 +51,18 @@ void (async () => {
   // view. No answer from the page = no content script there (tab opened before the
   // extension was installed or reloaded): inject it now. Clicking the toolbar button
   // granted activeTab, so this needs no broad permission.
+  /** Make sure this tab runs Pip's content script (injects it if the tab predates the extension). */
+  async function ensureContent() {
+    if (where || tab?.id === undefined) return !!where;
+    const injected = await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js'] }).then(() => true, () => false);
+    if (injected) where = await ask();
+    return !!where;
+  }
+
   callBtn.addEventListener('click', async () => {
     if (tab?.id === undefined) return;
     callBtn.disabled = true;
-    if (!where) {
-      const injected = await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js'] }).then(() => true, () => false);
-      if (injected) where = await ask();
-    }
-    if (!where) { status.textContent = "Pip can't visit this page."; callBtn.disabled = false; return; }
+    if (!(await ensureContent())) { status.textContent = "Pip can't visit this page."; callBtn.disabled = false; return; }
     settings.paused = false;
     settings.hidden = settings.hidden.filter((h) => h !== where!.host);
     await save({ paused: false, hidden: settings.hidden });
@@ -67,6 +71,29 @@ void (async () => {
     status.textContent = ok ? 'On his way!' : "Couldn't reach him. Try reloading the page.";
     callBtn.disabled = false;
     if (ok) setTimeout(() => window.close(), 700); // get out of the way so you can see him land
+  });
+
+  // ---- Page tools ------------------------------------------------------------------------
+  // The tools' code (tools.js) is injected only now, on click. PDF and screenshot close the
+  // popup right away (the print dialog / the capture shouldn't wait on it).
+  $('.tools').addEventListener('click', async (e) => {
+    const b = (e.target as Element).closest<HTMLButtonElement>('button[data-tool]');
+    if (!b || tab?.id === undefined) return;
+    const tool = b.dataset.tool as 'markdown' | 'pdf' | 'screenshot' | 'video';
+    // Saving a video file needs the downloads permission: asked once, here, on your click.
+    if (tool === 'video' && !(await chrome.permissions.request({ permissions: ['downloads'] }).catch(() => false))) {
+      note.textContent = 'Pip needs permission to save files to your downloads.';
+      return;
+    }
+    if (!(await ensureContent())) { note.textContent = "Pip can't visit this page."; return; }
+    const loaded = await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['tools.js'] }).then(() => true, () => false);
+    if (!loaded) { note.textContent = "Pip can't visit this page."; return; }
+    const run = chrome.tabs.sendMessage<Msg, { ok: boolean; note: string }>(tab.id, { type: 'pip:tool', tool }).catch(() => null);
+    if (tool === 'pdf' || tool === 'screenshot') { window.close(); return; }
+    note.textContent = 'Working on it…';
+    const res = await run;
+    note.textContent = res?.note ?? 'Something went wrong. Try reloading the page.';
+    if (res?.ok) setTimeout(() => window.close(), 900);
   });
 
   // ---- Pocket: tokens he collected, the wardrobe, paid tricks ---------------------------

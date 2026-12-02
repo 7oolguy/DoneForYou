@@ -18,6 +18,7 @@ import { startCoins, spawnCoin } from '@dfy/pip-core/coins';
 import { onWallet, dress, wearing } from '@dfy/pip-core/wallet';
 import { setWornCheck } from '@dfy/pip-core/skits-fun';
 import { connectWallet } from './wallet-store';
+import { runTool } from './tool-moves';
 
 // ---- Mount ----------------------------------------------------------------------
 // An older copy of this script may still run here (the extension was reloaded, or the
@@ -176,6 +177,7 @@ chrome.runtime.onMessage.addListener((msg: Msg, _sender, reply) => {
   else if (msg.type === 'pip:leave') leave();
   else if (msg.type === 'pip:call') { summon(); reply(true); }
   else if (msg.type === 'pip:play') { void play(msg.skit).then(reply); return true; } // a trick paid in the popup
+  else if (msg.type === 'pip:tool') { void runTool(msg.tool, { svg, host, here: active }).then(reply); return true; }
   else if (msg.type === 'pip:where') reply({ host: location.hostname, active } satisfies Where);
 });
 

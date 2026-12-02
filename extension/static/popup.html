@@ -19,6 +19,10 @@
   .call:hover { filter: brightness(1.08); }
   .call:active { transform: translateY(1px); }
   .call:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .tools { padding: 0 16px 12px; }
+  .tools h4 { margin: 0 0 6px; font: 600 11px/1 system-ui, sans-serif; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .toolgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .toolgrid .pk { padding: 8px 10px; }
   .wallet { border-top: 1px solid var(--border); padding: 10px 16px 12px; }
   .wallet-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
   .wallet-head b { font-size: 14px; }
@@ -42,6 +46,15 @@
     <div><b>Pip</b><small data-status>…</small></div>
   </header>
   <button class="call" type="button" data-call>Call Pip</button>
+  <section class="tools" aria-label="Page tools">
+    <h4>Page tools</h4>
+    <div class="toolgrid">
+      <button type="button" class="pk" data-tool="markdown">Markdown</button>
+      <button type="button" class="pk" data-tool="pdf">PDF</button>
+      <button type="button" class="pk" data-tool="screenshot">Screenshot</button>
+      <button type="button" class="pk" data-tool="video">Video</button>
+    </div>
+  </section>
   <label><span>Pause Pip<small>Everywhere, until you switch him back on.</small></span><input type="checkbox" data-paused></label>
   <label><span>Playful tricks<small>Harmless page mischief, always undone.</small></span><input type="checkbox" data-tricks></label>
   <label data-site-row><span>Hide on this site<small data-host></small></span><input type="checkbox" data-hidden></label>

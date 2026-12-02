@@ -37,6 +37,19 @@ Rules (`packages/pip-core/src/hands.ts`, `tricks.ts`):
 
 Dev build (`npm run build -w extension -- --dev`) adds a page hook to trigger one: `document.dispatchEvent(new CustomEvent('pip:dev-trick', { detail: 'bite' }))`.
 
+## Page tools
+
+In the popup, each with its own little scene. Their code (`tools.js`, Readability + Turndown) is injected into the tab only when you click one.
+
+| Tool | What you get | How |
+| --- | --- | --- |
+| Markdown | The article as `.md` (title, source, date, headings, lists, tables, links) | Mozilla Readability picks the article, Turndown converts it. Pip reads it with his book first. |
+| PDF | Chrome's print dialog: pick "Save as PDF" | `window.print()`; Pip and his layers hide while printing. No extra permission. |
+| Screenshot | The whole page as one `.png` | Scrolls and captures one screen at a time (`captureVisibleTab`, max 2/s), stitched. Pip steps out of frame; sticky headers and floating widgets are hidden after the first screen (reversible animations). Very long pages are cut at 32,000 device pixels. |
+| Video | The page's video file in your downloads | Only plain files (`.mp4`, `.webm`...). Streams (YouTube, most video sites, DRM) have no file to save, and Pip says so. Asks for the `downloads` permission the first time. Only save videos you have the right to keep. |
+
+Pages that scroll inside an inner box (Gmail, Slack...) screenshot only what's on screen.
+
 His drawing, styles and brain come from `@dfy/pip-core` (`packages/pip-core`), the same code the site uses.
 
 ## Build and load
@@ -53,9 +66,11 @@ Open `chrome://extensions`, enable Developer mode, click **Load unpacked** and p
 ## What it touches
 
 - **Content script on http/https pages**: mounts Pip in a closed shadow root at the end of `<html>`. Looks at element positions (where to perch, what to play with), never at page text or form values. Never changes the page: tricks are temporary animations (see Tricks). Not injected into `chrome://` pages, the Web Store or iframes.
-- **`activeTab` + `scripting`**: only when you click **Call Pip** on a tab that doesn't have him yet (opened before install), to inject him there. No access to any tab you didn't click on.
+- **`activeTab` + `scripting`**: only when you click something in the popup: to inject Pip into a tab that doesn't have him yet (opened before install), to load the page tools, and to capture the tab for a screenshot. No access to any tab you didn't click on.
+- **`downloads`** (optional, asked the first time you save a video): to save the video file.
+- **Page text**: only the Markdown tool reads it, on your click, locally.
 - **`storage` permission**: three settings in `chrome.storage.local` (paused, tricks on/off, sites he stays off), the wallet (tokens, wardrobe), recent trick cancels, plus which tab he's in (`chrome.storage.session`).
-- **No network requests, no analytics, no accounts.** Nothing leaves your browser.
+- **No analytics, no accounts, nothing sent anywhere.** The only network request the extension ever makes is the video download you asked for (to the site the video comes from).
 
 ## Layout
 
@@ -65,5 +80,7 @@ Open `chrome://extensions`, enable Developer mode, click **Load unpacked** and p
 | `src/background.ts` | One Pip per browser: tracks the active tab, hands him over on tab/window switch |
 | `src/popup.ts`, `static/popup.html` | Call Pip, pause everywhere, tricks on/off, hide on this site, pocket (balance, wardrobe, tricks) |
 | `src/wallet-store.ts` | Wallet in `chrome.storage.local`, synced across tabs and the popup |
+| `src/tools.ts` | Page tools' work (Markdown, video lookup, screenshot stitching), injected on click |
+| `src/tool-moves.ts` | Page tools' flow and Pip's scenes |
 | `src/settings.ts` | Settings storage and message types |
 | `build.mjs` | Rolldown: one IIFE per entry, `pip.css` inlined as text, static files copied |
