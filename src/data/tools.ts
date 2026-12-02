@@ -31,6 +31,7 @@ export interface Tool {
   visual?: 'upscale';         // custom showcase in ToolVisual.astro; omitted = the icon, large
   screenshot?: { src: string; alt: string };  // real screenshot (path under public/), shown when there is no `visual`
   example?: boolean;  // demo entry: shown with an "Example" badge, downloads are mocked
+  wip?: boolean;      // still being built: "Work in progress" badge, no release yet (build from source)
 }
 
 /**
@@ -105,6 +106,35 @@ export const tools: Tool[] = [
     repo: 'https://github.com/7oolguy/WallUp',
     highlights: ['4× AI upscale', 'Runs on your GPU', 'Fits any screen', 'Nothing uploaded'],
     visual: 'upscale',
+  },
+  {
+    slug: 'pip',
+    name: 'Pip for Chrome',
+    summary: 'Pip, this site’s robot, keeps you company on every page you visit.',
+    description: 'A browser extension that lets Pip leave this site and live in your browser. He flies into whichever tab you’re on, perches on headings, rides images as you scroll, plays the same skits as here, and now and then plays a harmless trick on the page that’s always undone. He watches videos with you (popcorn optional), collects coins for his wardrobe, and can be swapped for another character, even one you design with an AI chat. Ask Pip, in a side panel, reads the page, finds things (in a police cap, with a flashlight) and clicks or types for you, always asking first. Page tools save the article as Markdown, a PDF, a full-page screenshot or the video file. It’s a work in progress: no store release yet, you build it from source and load it unpacked.',
+    kind: 'Browser extension', icon: 'tabs', appIcon: '/favicon.svg', tags: ['chrome', 'mascot', 'agent', 'typescript', 'work in progress'],
+    version: '0.1.0', license: 'Not chosen yet', updated: '2026-12-02',
+    touches: [
+      'Every http(s) page: Pip lives in a closed shadow root at the end of the page. He looks at where things are (to perch and play), not at what they say.',
+      'Page text: only when you use a page tool (Markdown) or Ask Pip read/find, locally, on your click.',
+      'Clicks and typing: only from Ask Pip, each one confirmed by you first; never in password, card or one-time-code fields.',
+      'storage: settings, his wallet and wardrobe, your characters, which tab he’s in. activeTab + scripting: only on the tab you click the toolbar button on. sidePanel: Ask Pip. downloads (optional, asked first): saving a video.',
+    ],
+    data: 'Nothing. No accounts, analytics or uploads; everything stays in your browser. The only request it makes is a video download you asked for.',
+    install: [
+      { title: 'Work in progress: there’s no Chrome Web Store release yet. Build it from source (needs Node 22+):', code: 'git clone https://github.com/7oolguy/DoneForYou.git && cd DoneForYou && npm install && npm run build -w extension' },
+      { title: 'Open chrome://extensions, turn on Developer mode, click Load unpacked and pick the extension/dist folder.' },
+      { title: 'Click the Pip icon in the toolbar: Call Pip, Ask Pip, page tools, characters and his pocket are all there.' },
+    ],
+    changelog: [
+      { version: '0.1.0', date: '2026-12-02', notes: 'Work in progress: Pip on every page, skits and tricks, movie night, coins and wardrobe, characters (built-in, imported or AI-made), page tools, and Ask Pip with commands (an AI provider comes later).' },
+    ],
+    platforms: [
+      { label: 'Source code (GitHub)', store: 'https://github.com/7oolguy/DoneForYou/tree/main/extension' },
+    ],
+    repo: 'https://github.com/7oolguy/DoneForYou/tree/main/extension',
+    highlights: ['Pip on every page', 'Movie night', 'Ask Pip', 'Work in progress'],
+    wip: true,
   },
 ];
 

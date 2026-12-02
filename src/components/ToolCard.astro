@@ -16,6 +16,7 @@ const { tool } = Astro.props;
     <div class="meta">
       <span class="kind">{tool.kind}</span>
       {tool.example && <span class="badge">Example</span>}
+      {tool.wip && <span class="badge">Work in progress</span>}
     </div>
   </div>
   <h3><a href={href(`/tools/${tool.slug}`)}>{tool.name}</a></h3>

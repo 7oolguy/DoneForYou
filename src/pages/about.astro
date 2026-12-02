@@ -11,7 +11,7 @@ const { author, links } = site;
 const stack = ['Python', 'Swift', 'Astro', 'Chrome Extensions (MV3)'];
 
 // "Shipped so far": every published tool, newest update first. Grows by itself with src/data/tools.ts.
-const shipped = tools.filter((t) => !t.example).sort((a, b) => b.updated.localeCompare(a.updated));
+const shipped = tools.filter((t) => !t.example && !t.wip).sort((a, b) => b.updated.localeCompare(a.updated));
 const fmt = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en', { year: 'numeric', month: 'short', day: 'numeric' });
 
 // Privacy facts, kept literal: if the site starts storing or sending anything new, this list must change.
