@@ -12,6 +12,7 @@ import {
   skits, run, step, Aborted, currentToken, onCleanup, overlay, sparks, dust, lookAt,
   setMood, fromBack, toBack, armTo, setArm, onCard, aimTip, MOODS, forcePlay, devButton, pt,
 } from './mascot-skits';
+import { wearing as worn } from './tokens';
 
 MOODS.push('hold-longbrush', 'doze', 'costume-on', 'dancing', 'waving', 'reading', 'point-r', 'point-l', 'screwing', 'painting', 'pushing', 'pushing-r', 'grunt', 'thumbs', 'nap', 'interested',
   'hold-book', 'hold-cloth', 'hold-can', 'hold-pen', 'hold-box', 'hold-driver', 'hold-brush', 'hold-thumb');
@@ -23,6 +24,24 @@ const live = (t: number) => { if (t !== currentToken()) throw new Aborted(); };
 const size = () => { const o = origin(); return { w: o.width, h: o.height }; };
 const pickOne = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 const SEAT = 0.86;
+
+/** Speech bubble above him for a moment (same as the other mascot modules; dressUp used it without one). */
+function say(anchor: Element, text: string, ms = 1600) {
+  const r = anchor.getBoundingClientRect();
+  const b = overlay(0, 0, 10, 10);
+  b.textContent = text;
+  Object.assign(b.style, {
+    width: 'auto', height: 'auto', whiteSpace: 'nowrap', padding: '6px 10px', borderRadius: '12px',
+    background: '#fffaf2', color: '#1c1b19', border: '2px solid #e2572b', font: '700 13px/1.1 system-ui, sans-serif',
+    boxShadow: '0 4px 14px rgba(0,0,0,0.18)', zIndex: '52',
+  });
+  const bw = b.offsetWidth || text.length * 7 + 20;
+  b.style.left = `${Math.min(vw() - bw - 6, Math.max(6, r.left + r.width / 2 - bw / 2))}px`;
+  b.style.top = `${Math.max(6, r.top - 36)}px`;
+  b.animate([{ transform: 'translateY(6px) scale(0.7)', opacity: 0 }, { transform: 'none', opacity: 1, offset: 0.12 }, { transform: 'none', opacity: 1, offset: 0.85 }, { transform: 'translateY(-4px)', opacity: 0 }],
+    { duration: ms, easing: 'ease-out', fill: 'forwards' }).onfinish = () => b.remove();
+  return b;
+}
 const onView = (el: Element, pad = 60) => { const r = el.getBoundingClientRect(); return r.top > pad && r.bottom < vh() - pad && r.width > 0; };
 
 /** Fly to a screen position (top-left of his box) that follows an element as the page scrolls. */
@@ -822,6 +841,9 @@ function seasonal() {
   return null;
 }
 async function dressUp(bot: Bot, t: number) {
+  // Wearing something the visitor bought (pocket wardrobe): he keeps it on, no random swaps.
+  const w = worn();
+  if (w.head || w.face) return;
   const now = performance.now();
   if (wearing && now < wearUntil) return;               // keeps it on a while
   // Hand comes up to his head (front arm, so you see it), accessory on/off, admires it.

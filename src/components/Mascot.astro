@@ -189,6 +189,21 @@ const name = site.mascot.name;
           <path d="M176 128 Q178 84 230 82 Q282 84 284 128 Z" fill="#ffcf5c" stroke="#c98a12" stroke-width="4" stroke-linejoin="round" />
           <rect x="166" y="120" width="128" height="14" rx="7" fill="#ffcf5c" stroke="#c98a12" stroke-width="4" /><path d="M230 84 V120" stroke="#c98a12" stroke-width="5" />
         </g>
+        <!-- Wardrobe-only items (bought with tokens in the pocket, see pocket.ts). -->
+        <g class="acc acc-headphones-g">
+          <path d="M160 166 Q156 72 230 70 Q304 72 300 166" fill="none" stroke="#2c2b33" stroke-width="10" stroke-linecap="round" />
+          <rect x="144" y="146" width="26" height="50" rx="12" fill="#e2572b" stroke="#2c2b33" stroke-width="5" />
+          <rect x="290" y="146" width="26" height="50" rx="12" fill="#e2572b" stroke="#2c2b33" stroke-width="5" />
+        </g>
+        <g class="acc acc-crown-g">
+          <path d="M186 130 L180 84 L206 104 L230 72 L254 104 L280 84 L274 130 Z" fill="#ffcf5c" stroke="#c98a12" stroke-width="4" stroke-linejoin="round" />
+          <rect x="184" y="118" width="92" height="12" rx="4" fill="#f0b43c" />
+          <circle cx="230" cy="102" r="6" fill="#d8383a" /><circle cx="206" cy="112" r="4" fill="#3a8fc7" /><circle cx="254" cy="112" r="4" fill="#3a8fc7" />
+        </g>
+        <g class="acc acc-bowtie-g">
+          <path d="M230 207 L211 196 L211 218 Z M230 207 L249 196 L249 218 Z" fill="#3a5fc7" stroke="#2a3f8a" stroke-width="2.5" stroke-linejoin="round" />
+          <circle cx="230" cy="207" r="5" fill="#2a3f8a" />
+        </g>
         <g class="acc acc-nightcap-g">
           <path d="M178 130 Q188 74 246 74 Q298 74 320 116 L304 122 Q288 98 264 102 Q282 120 282 130 Z" fill="#3a5fc7" stroke="#2a3f8a" stroke-width="3" stroke-linejoin="round" />
           <rect x="168" y="118" width="124" height="22" rx="11" fill="#fffaf2" /><circle cx="314" cy="120" r="10" fill="#ffcf5c" /><path d="M236 92 l3 6 6 1 -5 4 1 6 -5 -3 -5 3 1 -6 -5 -4 6 -1 z" fill="#ffcf5c" />
@@ -436,9 +451,12 @@ const name = site.mascot.name;
   /* Accessories: one at a time; hats that cover the antenna hide it. */
   .acc { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; }
   .acc-glasses .acc-glasses-g, .acc-shades .acc-shades-g, .acc-cap .acc-cap-g, .acc-beanie .acc-beanie-g,
-  .acc-party .acc-party-g, .acc-santa .acc-santa-g, .acc-nightcap .acc-nightcap-g, .acc-hardhat .acc-hardhat-g { opacity: 1; animation: acc-pop 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
+  .acc-party .acc-party-g, .acc-santa .acc-santa-g, .acc-nightcap .acc-nightcap-g, .acc-hardhat .acc-hardhat-g,
+  .acc-headphones .acc-headphones-g, .acc-crown .acc-crown-g, .acc-bowtie .acc-bowtie-g { opacity: 1; animation: acc-pop 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
   @keyframes acc-pop { from { transform: translateY(-14px) scale(0.7); opacity: 0; } }
-  .acc-beanie .antenna, .acc-party .antenna, .acc-santa .antenna, .acc-nightcap .antenna, .acc-hardhat .antenna { opacity: 0; }
+  .acc-beanie .antenna, .acc-party .antenna, .acc-santa .antenna, .acc-nightcap .antenna, .acc-hardhat .antenna, .acc-crown .antenna { opacity: 0; }
+  /* Gold finish (wardrobe, 50-token milestone): warms the whole body toward gold. */
+  .acc-gold .tilt { filter: sepia(0.7) saturate(2.4) hue-rotate(-8deg) brightness(1.04); }
   /* Battery low: dim and slow. */
   .low-battery .tilt { filter: saturate(0.35) brightness(0.8); transition: filter 0.6s; }
   .low-battery .float { animation-duration: 8s; }

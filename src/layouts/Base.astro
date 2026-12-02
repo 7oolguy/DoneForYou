@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import { site, href } from '../config/site';
+import Pocket from '../components/Pocket.astro';
 
 interface Props {
   title?: string;
@@ -58,7 +59,10 @@ const ogImage = new URL(href('/og.png'), Astro.site).href; // rendered from scri
     <footer class="site-footer">
       <div class="container">
         <p>© {new Date().getFullYear()} {site.name}. Free tools, no strings attached.</p>
-        <button class="robot-toggle" type="button" data-robot-toggle aria-pressed="false">Hide {site.mascot.name}</button>
+        <div class="footer-actions">
+          <Pocket />
+          <button class="robot-toggle" type="button" data-robot-toggle aria-pressed="false">Hide {site.mascot.name}</button>
+        </div>
       </div>
     </footer>
 
@@ -110,6 +114,7 @@ const ogImage = new URL(href('/og.png'), Astro.site).href; // rendered from scri
   @media (max-width: 400px) { .logo span { display: none; } }
   .site-footer { border-top: 1px solid var(--border); padding: 32px 0; color: var(--muted); font-size: 14px; }
   .site-footer .container { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .footer-actions { display: flex; align-items: center; gap: 10px; }
   .robot-toggle { font: 600 13px/1 var(--mono); padding: 8px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer; }
   .robot-toggle:hover { color: var(--text); border-color: var(--accent); }
 </style>

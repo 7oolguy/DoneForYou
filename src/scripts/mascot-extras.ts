@@ -4,9 +4,10 @@
 //  2. Building a tool live: assembles parts on a card, first test fails, second works.
 // 15. Throwing him: grab, drag (he dangles and swings), let go: physics, bounces, dizzy, laughs.
 // 21. Hide and seek: hides behind a card with his antenna poking out; find him.
-import { bots, reduced, MAX_PUPIL, comeHome, type Bot } from './mascot';
+import { bots, reduced, MAX_PUPIL, comeHome, robotOff, type Bot } from './mascot';
 import { pilot, flyTo, haltFlight, toOffset, setPose, goToSpot, origin } from './mascot-pilot';
 import { isClear, twinkle, remember, CARDS, brainBusy } from './mascot-brain';
+import { add as addTokens, reset as resetTokens, type TokenEvent } from './tokens';
 import {
   skits, run, step, Aborted, currentToken, onCleanup, overlay, sparks, dust, lookAt,
   setMood, fromBack, toBack, armTo, MOODS, pt, isRunning, forcePlay, devButton, onCard,
@@ -44,15 +45,8 @@ function say(anchor: Element, text: string, ms = 1600) {
 // =====================================================================================
 // 1. Token coins
 // =====================================================================================
-const TOKEN_KEY = 'dfy-tokens';
-let tokens = 0;
-try { tokens = Number(localStorage.getItem(TOKEN_KEY) ?? 0) || 0; } catch { /* private mode: count resets */ }
-
-function addToken() {
-  tokens++;
-  try { localStorage.setItem(TOKEN_KEY, String(tokens)); } catch { /* ignore */ }
-  return tokens;
-}
+// The count itself lives in tokens.ts (shared with the pocket UI and downloads).
+const addToken = () => addTokens(1);
 
 const COIN_SVG = `<svg viewBox="0 0 40 40" width="100%" height="100%"><circle cx="20" cy="20" r="17" fill="#ffcf5c" stroke="#c98a12" stroke-width="3"/>
   <circle cx="20" cy="20" r="11" fill="none" stroke="#c98a12" stroke-width="2" stroke-dasharray="3 3"/>
@@ -724,6 +718,15 @@ if (!reduced && bot0) {
   }, { capture: true });
   setupPhone();
 
+  // Pocket (Pocket.astro): a paid trick plays right away; a milestone gets a little party.
+  document.addEventListener('dfy:trick', (e) => { void forcePlay((e as CustomEvent<{ skit: string }>).detail.skit); });
+  document.addEventListener('dfy:tokens', (e) => {
+    if (!(e as CustomEvent<TokenEvent>).detail.unlocked.length || robotOff()) return;
+    const r = bot0.svg.getBoundingClientRect();
+    confetti(r.left + r.width / 2, r.top + r.height * 0.3);
+    say(bot0.svg, pickOne(['Milestone!', 'New unlock!', 'Look what we saved!']), 1800);
+  });
+
   if (import.meta.env.DEV) {
     setTimeout(() => {
       devButton('coin', async () => {
@@ -738,7 +741,8 @@ if (!reduced && bot0) {
       devButton('beat AI', () => forcePlay('beatAI'), 'extra');
       devButton('build tool', () => forcePlay('buildTool'), 'extra');
       devButton('hide', () => forcePlay('hide'), 'extra');
-      devButton('tokens=0', () => { tokens = 0; try { localStorage.removeItem(TOKEN_KEY); } catch { /**/ } return true; }, 'extra');
+      devButton('tokens=0', () => { resetTokens(); return true; }, 'extra');
+      devButton('tokens+10', () => { addTokens(10); return true; }, 'extra');
     }, 0);
   }
 }

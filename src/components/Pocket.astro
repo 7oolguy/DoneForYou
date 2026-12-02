@@ -1,0 +1,291 @@
+---
+/**
+ * Pip's pocket: the footer token counter and the dialog where tokens get spent.
+ * - Wardrobe: buy an item once, then wear it / take it off (one per slot).
+ * - Tricks: 1 token, Pip performs it (the dialog closes so you see it).
+ * - Milestones: unlocks based on tokens ever earned (spending never re-locks them).
+ * All state is in tokens.ts (this browser only). This file only renders and wires it.
+ */
+---
+
+<button class="pocket-btn" type="button" data-pocket-open aria-haspopup="dialog">
+  <span class="coin" aria-hidden="true">T</span>
+  <span><b data-pocket-count>0</b> saved</span>
+</button>
+
+<dialog class="pocket" data-pocket aria-labelledby="pocket-title">
+  <form method="dialog" class="inner">
+    <header>
+      <span class="coin big" aria-hidden="true">T</span>
+      <div class="bal">
+        <h2 id="pocket-title"><b data-pocket-balance>0</b> tokens</h2>
+        <p class="joke" data-pocket-joke></p>
+      </div>
+      <button class="x" value="close" aria-label="Close">×</button>
+    </header>
+
+    <div class="next" data-pocket-next>
+      <div class="bar"><span data-pocket-bar></span></div>
+      <p data-pocket-next-text></p>
+    </div>
+
+    <section>
+      <h3>Wardrobe</h3>
+      <div class="items" data-pocket-items></div>
+    </section>
+
+    <section>
+      <h3>Tricks <small>1 token each</small></h3>
+      <p class="hidden-note" data-pocket-hidden hidden></p>
+      <div class="items" data-pocket-tricks></div>
+    </section>
+
+    <section>
+      <h3>Milestones</h3>
+      <ol class="miles" data-pocket-miles></ol>
+    </section>
+
+    <p class="how">
+      Earn tokens by catching the coins that land on cards, finding Pip in hide-and-seek, and downloading a tool
+      (+5, once per tool). They stay in this browser only.
+    </p>
+  </form>
+</dialog>
+
+<script>
+  import {
+    ITEMS, TRICKS, MILESTONES, TRICK_PRICE, balance, earned, owns, wearing, isUnlocked,
+    buy, toggleWear, payTrick, downloadBonus, type TokenEvent,
+  } from '../scripts/tokens';
+
+  const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const dlg = $<HTMLDialogElement>('[data-pocket]');
+  const robotOff = () => document.documentElement.classList.contains('no-robot');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const SLOT_LABEL = { head: 'Head', face: 'Face', neck: 'Neck', finish: 'Finish' } as const;
+  const ACC_CLASSES = ['glasses', 'shades', 'cap', 'beanie', 'party', 'santa', 'nightcap', 'hardhat', 'headphones', 'crown', 'bowtie', 'gold'].map((a) => `acc-${a}`);
+
+  /**
+   * Puts the worn items on every Pip on the page. Wearing something replaces any random
+   * accessory he had on; with nothing worn, only what the pocket put on comes off, so his
+   * own random hats (dressUp) are left alone.
+   */
+  let applied: string[] = [];
+  function dressPip() {
+    const w = Object.values(wearing()).map((id) => `acc-${id}`);
+    document.querySelectorAll('svg.mascot').forEach((svg) => {
+      svg.classList.remove(...(w.length ? ACC_CLASSES : applied));
+      svg.classList.add(...w);
+    });
+    applied = w;
+  }
+
+  const btn = (label: string, action: string, id: string, disabled = false, primary = false) =>
+    `<button type="button" class="pk${primary ? ' primary' : ''}" data-act="${action}" data-id="${id}"${disabled ? ' disabled' : ''}>${label}</button>`;
+
+  function render() {
+    const bal = balance(), got = earned(), w = wearing();
+    $('[data-pocket-count]').textContent = String(bal);
+    $('[data-pocket-balance]').textContent = String(bal);
+    // The site's tagline is "Spare your tokens": each coin stands for a prompt you didn't have to write.
+    $('[data-pocket-joke]').textContent = got
+      ? `That's about ${(got * 1000).toLocaleString('en')} AI tokens you didn't have to spend.`
+      : 'Catch a coin to start saving.';
+
+    const next = MILESTONES.find((m) => got < m.at);
+    const prev = [...MILESTONES].reverse().find((m) => got >= m.at)?.at ?? 0;
+    $('[data-pocket-bar]').style.width = next ? `${((got - prev) / (next.at - prev)) * 100}%` : '100%';
+    $('[data-pocket-next-text]').textContent = next
+      ? `${next.at - got} more to unlock: ${next.reward}`
+      : 'Every milestone unlocked. Pip is impressed.';
+
+    $('[data-pocket-items]').innerHTML = ITEMS.map((it) => {
+      const on = w[it.slot] === it.id, have = owns(it.id), open = isUnlocked(it);
+      const action = !open ? btn(`🔒 ${it.unlock} earned`, '', it.id, true)
+        : have ? btn(on ? 'Take off' : 'Wear', 'wear', it.id, false, !on)
+        : btn(it.price ? `Buy · ${it.price}` : 'Claim', 'buy', it.id, bal < it.price, true);
+      return `<div class="item${on ? ' on' : ''}${open ? '' : ' locked'}"><b>${it.name}</b><small>${SLOT_LABEL[it.slot]}${on ? ' · wearing' : ''}</small>${action}</div>`;
+    }).join('');
+
+    // Tricks need Pip on screen and animating (his skits are off with reduced motion).
+    const hidden = robotOff() || reduced;
+    const note = $('[data-pocket-hidden]');
+    note.hidden = !hidden;
+    note.textContent = reduced ? 'Tricks are off: your system asks for reduced motion.' : 'Pip is hidden. Show him (footer button) to see tricks.';
+    $('[data-pocket-tricks]').innerHTML = TRICKS.map((tr) => {
+      const open = isUnlocked(tr);
+      return `<div class="item${open ? '' : ' locked'}"><b>${tr.name}</b>${open
+        ? btn('Do it · 1', 'trick', tr.id, hidden || bal < TRICK_PRICE, true)
+        : btn(`🔒 ${tr.unlock} earned`, '', tr.id, true)}</div>`;
+    }).join('');
+
+    $('[data-pocket-miles]').innerHTML = MILESTONES.map((m) =>
+      `<li class="${got >= m.at ? 'done' : ''}"><span>${m.at}</span>${m.reward}</li>`).join('');
+  }
+
+  $('[data-pocket-open]').addEventListener('click', () => { render(); dlg.showModal(); });
+  dlg.addEventListener('click', (e) => {
+    if (e.target === dlg) { dlg.close(); return; }          // click on the backdrop
+    const b = (e.target as Element).closest<HTMLButtonElement>('button[data-act]');
+    if (!b || b.disabled) return;
+    const id = b.dataset.id!;
+    if (b.dataset.act === 'buy') buy(id);
+    if (b.dataset.act === 'wear') toggleWear(id);
+    if (b.dataset.act === 'trick') {
+      const tr = payTrick(id);
+      if (tr) { dlg.close(); document.dispatchEvent(new CustomEvent('dfy:trick', { detail: { skit: tr.skit } })); }
+    }
+  });
+
+  // Any change (coins caught, purchases, other tabs of this page) re-renders and re-dresses Pip.
+  document.addEventListener('dfy:tokens', (e) => {
+    render(); dressPip();
+    const { added, unlocked } = (e as CustomEvent<TokenEvent>).detail;
+    if (added) bump();
+    unlocked.forEach((m) => toast(`Milestone ${m.at}! Unlocked: ${m.reward}`));
+  });
+  document.addEventListener('dfy:robot-toggle', render);   // tricks enable/disable with Pip
+  render();
+  dressPip();
+  // Pip's modules may load after this script; dress him again once they're up.
+  setTimeout(dressPip, 500);
+
+  // ---- feedback: counter bump, milestone toast ----------------------------------------------
+  function bump() {
+    if (reduced) return;
+    $('[data-pocket-open]').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.15)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'ease-out' });
+  }
+  // One toast at a time: milestones crossed by separate events would otherwise stack.
+  let toastAt = 0;
+  function toast(text: string) {
+    const wait = Math.max(0, toastAt - performance.now());
+    toastAt = performance.now() + wait + 3700;
+    setTimeout(() => showToast(text), wait);
+  }
+  function showToast(text: string) {
+    const t = document.createElement('div');
+    t.className = 'pocket-toast';
+    t.setAttribute('role', 'status');
+    t.textContent = text;
+    document.body.appendChild(t);
+    t.animate([{ transform: 'translate(-50%, 20px)', opacity: 0 }, { transform: 'translate(-50%, 0)', opacity: 1, offset: 0.1 }, { transform: 'translate(-50%, 0)', opacity: 1, offset: 0.85 }, { transform: 'translate(-50%, -10px)', opacity: 0 }],
+      { duration: reduced ? 3000 : 3600, fill: 'forwards' }).onfinish = () => t.remove();
+  }
+
+  // ---- downloads: a burst of coins from the "Done!" line, +5 the first time per tool --------
+  document.addEventListener('dfy:download-done', (e) => {
+    const { slug, demo } = (e as CustomEvent<{ slug?: string; demo?: boolean }>).detail ?? {};
+    const open = document.querySelector<HTMLDialogElement>('dialog[open]');
+    const from = open?.querySelector('[data-stage="done"] .ok') ?? open ?? document.body;
+    const paid = slug && !demo ? downloadBonus(slug) : 0;
+    burst(from, open ?? document.body, paid);
+  });
+
+  /** Coins pop out of `from`, arc up and fall away. Drawn inside `host` so they show above a modal dialog. */
+  function burst(from: Element, host: Element, paid: number) {
+    const r = from.getBoundingClientRect();
+    const x = r.left + Math.min(r.width, 120) / 2, y = r.top + r.height / 2;
+    const layer = document.createElement('div');
+    layer.className = 'coin-burst';
+    host.appendChild(layer);
+    const n = reduced ? 0 : 26;
+    for (let i = 0; i < n; i++) {
+      const c = document.createElement('span');
+      c.className = 'coin';
+      c.textContent = 'T';
+      Object.assign(c.style, { left: `${x - 11}px`, top: `${y - 11}px` });
+      layer.appendChild(c);
+      const a = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.3;
+      const v = 140 + Math.random() * 220;
+      const dx = Math.cos(a) * v, dy = Math.sin(a) * v;
+      c.animate([
+        { transform: 'translate(0,0) scale(0.4)', opacity: 1, easing: 'cubic-bezier(0.2, 0.7, 0.4, 1)' },
+        { transform: `translate(${dx * 0.7}px, ${dy * 0.7}px) scale(1) rotateY(180deg)`, opacity: 1, offset: 0.35, easing: 'cubic-bezier(0.5, 0, 1, 0.6)' },
+        { transform: `translate(${dx * 1.05}px, ${dy * 0.25 + 220}px) scale(0.95) rotateY(330deg)`, opacity: 1, offset: 0.75 },
+        { transform: `translate(${dx * 1.2}px, ${dy * 0.1 + 340}px) scale(0.9) rotateY(420deg)`, opacity: 0 },
+      ], { duration: 1300 + Math.random() * 700, delay: Math.random() * 120, fill: 'forwards' });
+    }
+    if (paid) {
+      const plus = document.createElement('span');
+      plus.className = 'plus';
+      plus.textContent = `+${paid} tokens`;
+      // Beside the "Done!" line, rising: keeps clear of the dialog title above it.
+      Object.assign(plus.style, { left: `${r.left + 130}px`, top: `${y - 9}px` });
+      layer.appendChild(plus);
+      plus.animate([{ transform: 'translate(-50%, 0)', opacity: 0 }, { transform: 'translate(-50%, -24px)', opacity: 1, offset: 0.2 }, { transform: 'translate(-50%, -60px)', opacity: 0 }], { duration: 1800, fill: 'forwards' });
+    }
+    setTimeout(() => layer.remove(), 2400);
+  }
+</script>
+
+<style>
+  /* Coin look shared by the footer button, the dialog header and the burst. */
+  .coin {
+    display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; flex: none;
+    background: #ffcf5c; border: 2px solid #c98a12; color: #c98a12; font: 800 11px/1 var(--mono);
+  }
+  .coin.big { width: 48px; height: 48px; border-width: 3px; font-size: 20px; }
+
+  .pocket-btn {
+    display: inline-flex; align-items: center; gap: 8px; font: 600 13px/1 var(--mono); padding: 5px 12px 5px 5px;
+    border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer;
+  }
+  .pocket-btn b { color: var(--text); }
+  .pocket-btn:hover { border-color: var(--accent); color: var(--text); }
+
+  .pocket {
+    width: min(560px, calc(100vw - 32px)); max-height: min(86vh, 760px); padding: 0;
+    border: 1px solid var(--border); border-radius: 16px; background: var(--surface); color: var(--text);
+  }
+  .pocket::backdrop { background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(2px); }
+  .inner { display: grid; gap: 22px; padding: 22px; }
+  header { display: flex; align-items: center; gap: 14px; }
+  .bal { flex: 1; min-width: 0; }
+  .bal h2 { font-size: 22px; line-height: 1.2; }
+  .joke { color: var(--muted); font-size: 14px; }
+  .x { align-self: flex-start; font-size: 24px; line-height: 1; background: none; border: 0; color: var(--muted); cursor: pointer; padding: 2px 6px; }
+  .x:hover { color: var(--text); }
+
+  .next { display: grid; gap: 6px; }
+  .next p { font-size: 13px; color: var(--muted); }
+  .bar { height: 8px; border-radius: 99px; background: var(--bg); border: 1px solid var(--border); overflow: hidden; }
+  .bar span { display: block; height: 100%; background: #ffcf5c; border-radius: inherit; transition: width 0.4s ease; }
+
+  section { display: grid; gap: 10px; }
+  h3 { font-size: 15px; }
+  h3 small { font: 400 12px var(--mono); color: var(--muted); margin-left: 6px; }
+  .hidden-note { font-size: 13px; color: var(--muted); }
+
+  /* Rendered by script, so :global inside .pocket. */
+  .items { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 10px; }  /* 2 columns even on a 375px phone */
+  .pocket :global(.item) { display: grid; gap: 4px; align-content: start; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); }
+  .pocket :global(.item b) { font-size: 14px; }
+  .pocket :global(.item small) { font: 12px var(--mono); color: var(--muted); }
+  .pocket :global(.item.on) { border-color: var(--accent); }
+  .pocket :global(.item.locked) { opacity: 0.6; }
+  .pocket :global(.pk) {
+    margin-top: 6px; justify-self: start; font: 600 12px/1 var(--mono); padding: 7px 10px; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  }
+  .pocket :global(.pk.primary) { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .pocket :global(.pk:disabled) { cursor: not-allowed; opacity: 0.55; background: var(--surface); border-color: var(--border); color: var(--muted); }
+
+  .miles { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; color: var(--muted); }
+  .pocket :global(.miles li) { display: flex; gap: 10px; align-items: center; }
+  .pocket :global(.miles li span) { font: 600 12px/1 var(--mono); min-width: 34px; padding: 5px 0; text-align: center; border-radius: 99px; border: 1px solid var(--border); }
+  .pocket :global(.miles li.done) { color: var(--text); }
+  .pocket :global(.miles li.done span) { background: #ffcf5c; border-color: #c98a12; color: #7a520a; }
+  .how { font-size: 12px; color: var(--muted); }
+
+  /* Burst + toast live outside this component's markup: global. */
+  :global(.coin-burst) { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: visible; }
+  :global(.coin-burst .coin) {
+    position: fixed; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+    background: #ffcf5c; border: 2px solid #c98a12; color: #c98a12; font: 800 11px/1 ui-monospace, Menlo, monospace;
+  }
+  :global(.coin-burst .plus) { position: fixed; font: 800 18px/1 ui-monospace, Menlo, monospace; color: #c98a12; text-shadow: 0 1px 0 #fff; white-space: nowrap; }
+  :global(.pocket-toast) {
+    position: fixed; left: 50%; bottom: 24px; z-index: 70; padding: 10px 16px; border-radius: 999px;
+    background: #ffcf5c; color: #3a2a06; border: 2px solid #c98a12; font: 700 14px/1.2 var(--font); box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+  }
+</style>

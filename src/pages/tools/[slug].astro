@@ -117,7 +117,7 @@ const fmt = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en', { 
     </form>
   </dialog>
 
-  <script is:inline define:vars={{ platforms: tool.platforms, demo: !!tool.example }}>
+  <script is:inline define:vars={{ platforms: tool.platforms, demo: !!tool.example, slug: tool.slug }}>
     const dlg = document.querySelector('[data-download]');
     const stage = (name) => dlg.querySelectorAll('[data-stage]').forEach((s) => (s.hidden = s.dataset.stage !== name));
     document.querySelector('[data-open-download]').addEventListener('click', () => { stage('pick'); dlg.showModal(); });
@@ -144,7 +144,7 @@ const fmt = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en', { 
             dlg.querySelector('[data-cmd]').textContent = cmd;
             dlg.querySelector('[data-copy-cmd]').dataset.copy = cmd;
           }
-          setTimeout(() => { stage('done'); document.dispatchEvent(new CustomEvent('dfy:download-done', { detail: { verify: !!p.sha256 } })); }, 250);
+          setTimeout(() => { stage('done'); document.dispatchEvent(new CustomEvent('dfy:download-done', { detail: { verify: !!p.sha256, slug, demo } })); }, 250);
           // Example entries stop here; real ones open the store or start the release download.
           if (!demo && p.store) open(p.store, '_blank', 'noopener');
           if (!demo && p.url) location.href = p.url; // GitHub serves assets as attachments: the page stays
