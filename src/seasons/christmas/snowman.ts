@@ -195,6 +195,17 @@ async function tilt(t: number, hd: Head, to: number, ms: number, easing: string)
   hd.rot = to;
 }
 
+/** Card tabs drawn above its top edge (board style): [left, right] in px from the card's left. */
+function tabsAbove(card: HTMLElement): [number, number][] {
+  const out: [number, number][] = [];
+  for (const pseudo of ['::before', '::after']) {
+    const cs = getComputedStyle(card, pseudo);
+    const top = parseFloat(cs.top), l = parseFloat(cs.left), w = parseFloat(cs.width);
+    if (cs.content !== 'none' && cs.position === 'absolute' && top < 0 && !isNaN(l) && !isNaN(w)) out.push([l, l + w]);
+  }
+  return out;
+}
+
 // ---- the job ---------------------------------------------------------------------------
 async function snowman(bot: Bot, t: number) {
   if (built >= MAX_SNOWMEN) return;
@@ -203,13 +214,29 @@ async function snowman(bot: Bot, t: number) {
   // jets for the head. (A tiny snowman had him hovering with parts floating at arm's length.)
   const base = Math.round(h * 0.5);
   const headD = Math.round(base * 0.8);
-  const relX = 16 + w * 0.95 + base * 1.9;              // snowman centre from the card's left
+  const twigW = base * 0.8;
+  // Snowman centre from the card's left: past him and the roll, and clear of the card's
+  // hanger tabs (the board style draws them as ::before/::after above the top edge), so
+  // it doesn't stand in front of one.
+  const relXOf = (c: HTMLElement, r: DOMRect) => {
+    let x = 16 + w * 0.95 + base * 1.9;
+    for (const [l, rt] of tabsAbove(c)) {
+      if (x + base * 0.7 > l - 4 && x - base * 0.7 - twigW < rt + 4) x = rt + 8 + twigW + base * 0.7;
+    }
+    return x + base * 0.8 < r.width ? x : null;
+  };
   const spotOf = (r: DOMRect) => ({ left: r.left + 16, top: r.top - h * 0.86 });
+  let relX = 0;
   const card = [...document.querySelectorAll<HTMLElement>(CARDS)].find((c) => {
     if (!onView(c) || c.dataset.snowman) return false;
     const r = c.getBoundingClientRect();
+    const x = relXOf(c, r);
+    if (x === null) return false;
     const p = spotOf(r);
-    return r.width > relX + base && isClear(p.left, p.top, [0.1, 0.4, 0.7]) && isClear(r.left + relX - w / 2, r.top - h - 10, [0.3, 0.6, 0.9]);
+    // Room for him, and for the whole snowman up to its antenna tip (~2.3x the body).
+    const ok = isClear(p.left, p.top, [0.1, 0.4, 0.7]) && isClear(r.left + x - w / 2, r.top - base * 2.35, [0.02, 0.25, 0.5, 0.75]);
+    if (ok) relX = x;
+    return ok;
   });
   if (!card) return;
   const made: HTMLElement[] = [];
@@ -320,7 +347,7 @@ async function snowman(bot: Bot, t: number) {
   setMood(bot, 'front');
 
   // 5. Arms: first twig into the near side of the body, sticking out toward him.
-  const twW = Math.round(base * 0.8), twH = Math.round(twW * 0.4);
+  const twW = Math.round(twigW), twH = Math.round(twW * 0.4);
   const tw1 = await grab(bot, t, TWIG, twW, twH, 0.92, 0.65);
   const armAt = () => { const b = ballRect(); return { x: b.left + b.width * 0.18, y: b.top + b.height * 0.4 }; };
   await reach(bot, t, armAt, 350, ground);
