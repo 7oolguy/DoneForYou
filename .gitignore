@@ -24,3 +24,7 @@ pnpm-debug.log*
 .idea/
 .claude/
 .serena/
+
+# Worker secrets for local dev, and wrangler state
+worker/.dev.vars
+worker/.wrangler/

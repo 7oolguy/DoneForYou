@@ -63,6 +63,7 @@ body:
         - Windows
         - Linux
         - Browser (extension or web app)
+        - Phone
         - Command line
         - Doesn't matter
     validations:
