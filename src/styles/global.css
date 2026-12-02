@@ -115,3 +115,9 @@ p { margin: 0; }
   outline-offset: 4px;
   transform: scale(0.97) !important;
 }
+
+/* ---------------------------------------------------------------------------
+   Design explorations (branch design/explorations). Self-hosted variable fonts,
+   latin subset only; each direction stylesheet picks its own pair.
+   --------------------------------------------------------------------------- */
+@font-face { font-family: 'Archivo'; font-weight: 400 900; font-stretch: 62% 125%; font-display: swap; src: url('/fonts/archivo-latin.woff2') format('woff2'); }

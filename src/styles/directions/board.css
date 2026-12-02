@@ -1,0 +1,200 @@
+/* ===========================================================================
+   Direction BOARD: a workshop shadow board. Every tool hangs in its own painted
+   hang card on a peg; touch one (hover / focus) and it swings and settles.
+   - Archivo, expanded and heavy for headings, normal width for reading.
+   - Third colour: steel blue, for labels and tags. Orange stays the action.
+   - Peg holes only where tools hang (the shelf); the rest of the page is bare.
+   =========================================================================== */
+:root[data-style='board'] {
+  --bg: #f7f6f2;
+  --surface: #ffffff;
+  --text: #1c1b19;
+  --muted: #5f5c55;
+  --border: #dcd8cd;
+  --accent: #e2572b;
+  --accent-ink: #ffffff;
+  --steel: #3d5a80;
+  --hole: rgba(28, 27, 25, 0.16);
+  --board: color-mix(in oklab, var(--bg) 90%, var(--text));
+  --font: 'Archivo', ui-sans-serif, system-ui, sans-serif;
+  --radius: 12px;
+  --lift: cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-style='board'] {
+    --bg: #131312; --surface: #1d1c1a; --text: #efede8; --muted: #a8a49b;
+    --border: #2f2d2a; --accent: #ff7148; --accent-ink: #1a0c06; --steel: #86a8d6; --hole: rgba(0, 0, 0, 0.55);
+  }
+}
+
+:root[data-style='board'] {
+  & body { font: 16px/1.6 var(--font); font-stretch: 100%; }
+  & body::before { display: none; }
+  & ::selection { background: var(--steel); color: #fff; }
+  & :focus-visible { outline: 2px solid var(--steel); outline-offset: 3px; }
+  & h1, & h2, & h3 { font-stretch: 125%; letter-spacing: -0.02em; }
+
+  /* No kicker labels: headings speak for themselves. */
+  & .eyebrow { display: none; }
+
+  & .site-header { border-bottom: 0; }
+  & .logo { font-stretch: 125%; font-weight: 800; }
+  & .logo em { color: var(--steel); }
+  & .nav-links a { color: var(--text); font-weight: 500; }
+  & .nav-links a:hover { color: var(--steel); }
+
+  /* Buttons don't move on hover (they're not objects on the board); colour answers the pointer,
+     a small press answers the click. */
+  & .btn { border-radius: 8px; font-weight: 700; padding: 12px 18px; border: 2px solid var(--text); transition: background-color 0.15s ease, color 0.15s ease, scale 0.1s ease; }
+  & .btn:hover { transform: none; }
+  & .btn:active { scale: 0.97; }
+  & .btn-ghost:hover { background: var(--text); color: var(--bg); }
+  & .btn-primary:hover { background: color-mix(in oklab, var(--accent) 86%, #000); border-color: transparent; }
+  & .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  & .btn-ghost { background: transparent; color: var(--text); }
+
+  /* --- Home --- */
+  & .hero { padding-block: 72px 40px; }
+  & .hero h1 { font-size: clamp(44px, 8.4vw, 104px); font-weight: 900; line-height: 0.92; letter-spacing: -0.03em; text-transform: uppercase; }
+  & .hero h1 span { color: var(--accent); }
+  & .lead { color: var(--muted); font-size: 19px; }
+
+  & section.steps { border-top: 0; gap: 28px; padding-top: 8px; }
+  & .step { border-top: 2px solid var(--text); padding-top: 14px; }
+  & .step .n { display: none; }
+  & .step h3 { font-size: 22px; font-weight: 800; }
+
+  & .section-head h2 { font-size: clamp(30px, 4.4vw, 48px); font-weight: 900; text-transform: uppercase; line-height: 0.95; }
+  & .scope-col { background: none; border: 0; padding: 0; border-radius: 0; }
+  & .scope-col h3 { font-size: 15px; text-transform: uppercase; font-stretch: 112%; letter-spacing: 0.02em; }
+  & .is li::before, & .helps li::before, & .facts li::before, & .highlights li::before { color: var(--steel); }
+
+  /* --- The board: a pegboard behind the shelf. Each tool is a hang card, like in a hardware
+     store: a tab on top with a slot, a metal peg through it. --- */
+  & .tools .grid {
+    padding: 72px 36px 44px; margin-inline: -36px; border-radius: 18px; gap: 72px 36px;
+    background: radial-gradient(circle, var(--hole) 2.6px, transparent 3.2px) 0 0 / 28px 28px, var(--board);
+  }
+  @media (max-width: 760px) { & .tools .grid { padding: 60px 16px 28px; margin-inline: -16px; border-radius: 0; gap: 64px; } }
+
+  & .card, & .spotlight {
+    position: relative; border: 0; background: var(--surface); border-radius: var(--radius);
+    /* Hanging a few mm off the board: a soft shadow that falls downward. */
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1), 0 12px 22px -12px rgba(0, 0, 0, 0.35);
+    transform-origin: 50% -19px;   /* the peg: everything pivots around it */
+  }
+  /* The hang tab: part of the card, with a slot and the peg seen head-on through it. */
+  & .card::before, & .spotlight::before, & .spotlight::after {
+    content: ''; position: absolute; bottom: calc(100% - 1px); left: 50%; translate: -50% 0;
+    width: 76px; height: 34px; pointer-events: none; border-radius: 16px 16px 0 0;
+    background:
+      radial-gradient(circle at 46% 13px, #f4f6f9 0 1.5px, transparent 2px),                       /* glint */
+      radial-gradient(circle at 50% 15px, #c3c9d2 0 3.5px, #6f7782 4.5px 5.5px, transparent 6px),   /* peg tip */
+      radial-gradient(ellipse 9px 5px at 50% 19px, rgba(0, 0, 0, 0.35), transparent 100%),          /* peg shadow */
+      radial-gradient(ellipse 18px 6.5px at 50% 15px, var(--board) 94%, transparent 100%),          /* slot */
+      var(--surface);
+  }
+  & .card:not(.spotlight)::after { content: none; }   /* the spotlight is also .card */
+  /* The spotlight is wide: it hangs from two pegs, so it can't swing. */
+  & .spotlight::before { left: 22%; }
+  & .spotlight::after { left: 78%; }
+  & .spotlight:hover, & .spotlight:focus-within { translate: none; border: 0; }
+
+  /* Hover = you touched something hanging: it swings on its peg and settles. Once per touch. */
+  & .card:hover, & .card:focus-within { translate: none; border: 0; animation: dfy-sway 1.1s cubic-bezier(0.25, 1, 0.5, 1); }
+  & .spotlight { padding: 28px; }
+  & .spotlight h3 { font-weight: 900; text-transform: uppercase; }
+  & .kind, & .kind b { font-family: var(--font); font-stretch: 112%; letter-spacing: 0.04em; }
+  & .kind b { color: var(--steel); }
+  & .tool-icon { border-radius: 10px; }
+  & .tags li { font-family: var(--font); border-radius: 4px; background: color-mix(in oklab, var(--steel) 12%, transparent); color: var(--steel); }
+  & .badge { font-family: var(--font); color: var(--steel); border-color: var(--steel); }
+  & .fine { font-family: var(--font); }
+  & .shot .viz { border-radius: var(--radius) var(--radius) 0 0; }
+
+  & .panel { border: 0; border-top: 2px solid var(--text); border-radius: 0; background: none; padding: 20px 0 0; }
+  & .panel h2 { font-size: 26px; font-weight: 900; text-transform: uppercase; line-height: 1; }
+  & .soon { font-family: var(--font); }
+
+  /* --- Inner pages (tool, About): quieter than the home page. Only the page title is set
+     wide and uppercase; section titles are calm, sentence case. One filled action per view,
+     the rest are plain links. --- */
+  & .top h1, & .intro h1 { font-weight: 900; text-transform: uppercase; line-height: 0.95; }
+  & .top h1 { font-size: clamp(36px, 6vw, 68px); }
+  & .main h2, & .trust h2, & .block h2 {
+    text-transform: none; font-weight: 800; font-stretch: 112%; letter-spacing: -0.02em; line-height: 1.15;
+  }
+  & .main h2 { font-size: 26px; margin: 48px 0 14px; }
+  & .main h2:first-child { margin-top: 0; }
+  & .block h2 { font-size: clamp(26px, 3vw, 32px); margin: 0 0 20px; }
+  /* Secondary actions on inner pages: text links with an arrow, not more boxes. */
+  & main:is(:has(.top), :has(.intro)) .btn-ghost {
+    border: 0; padding: 12px 4px; background: none; color: var(--text);
+    text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 0.3em; text-decoration-thickness: 2px;
+  }
+  & main:is(:has(.top), :has(.intro)) .btn-ghost:hover { background: none; color: var(--text); text-decoration-color: var(--accent); }
+
+  /* Tool page */
+  & .top { gap: 18px; }
+  & .title .icon { border-radius: 14px; border: 0; background: none; }
+  & .lead { color: var(--muted); }
+  & .demo-note { font-family: var(--font); color: var(--steel); border-color: var(--steel); }
+  & .layout { gap: 56px; padding-block: 48px 80px; }
+  & .main p { max-width: 66ch; font-size: 17px; line-height: 1.65; }
+  & .main .steps { gap: 18px; padding-left: 22px; max-width: 70ch; }
+  & .steps li::marker { color: var(--steel); font-weight: 800; }
+  & pre { border-radius: 8px; border: 0; background: color-mix(in oklab, var(--text) 6%, var(--bg)); }
+  & .log { gap: 18px; }
+  & .log b { font-family: var(--font); font-weight: 800; }
+  /* "Before you run it": a plain column with hairlines, not a boxed card. */
+  & .trust { padding: 0; border: 0; background: none; box-shadow: none; border-radius: 0; font-size: 15px; }
+  & .trust h2 { font-size: 20px; margin-bottom: 14px; }
+  & .trust h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 24px 0 8px; padding-top: 16px; border-top: 1px solid var(--border); }
+  & dl { font-size: 15px; gap: 6px 16px; }
+  & dd { font-family: var(--font); font-variant-numeric: tabular-nums; }
+  & dd a { color: var(--steel); }
+  & .touch { font-size: 15px; gap: 8px; }
+  & .data { font-size: 15px; }
+  & .bar span { background: var(--steel); }
+
+  /* About */
+  & .block { padding-block: 56px; }
+  & .role, & .when { font-family: var(--font); }
+  & .chips li { font-family: var(--font); border-radius: 4px; }
+  & .chips li:hover { border-color: var(--border); color: inherit; }
+  & .note { font-size: 17px; }
+  /* Shipped: a list separated by hairlines. */
+  & .shipped { border: 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); border-radius: 0; background: none; }
+  & .shipped li + li { border-top: 1px solid var(--border); }
+  & .shipped a { padding-inline: 0; }
+  & .shipped a:hover { background: none; }
+  & .shipped .tool-icon { border: 0; background: none; }
+  /* Principles and the contribution steps: no cards, just a hairline above each. */
+  & .principle, & .block .steps li {
+    border: 0; border-top: 1px solid var(--border); border-radius: 0; background: none; padding: 18px 0 0; gap: 8px;
+  }
+  & .principle:hover { translate: none; border-color: var(--border); }
+  & .principle svg { color: var(--steel); }
+  & .principle h3, & .block .steps h3 { font-size: 17px; font-weight: 800; }
+  & .principle p, & .block .steps p { font-size: 15px; }
+  & .grid { gap: 28px 40px; }
+  & .block .steps { gap: 28px; }
+  & .block .steps .n { font-family: var(--font); font-weight: 800; color: var(--steel); }
+  /* "Why free?": a closing statement on the page, not another panel. */
+  & .why { padding: 0; border: 0; background: none; border-radius: 0; }
+  & .why .quote { font-weight: 800; font-stretch: 112%; letter-spacing: -0.02em; max-width: 34ch; }
+}
+
+/* A damped swing: each pass smaller, ending at rest. Small peak (1.2deg ~ 10px at the buttons)
+   so a click right after hovering still lands. rotate composes with Pip's transform skits. */
+@keyframes dfy-sway {
+  0% { rotate: 0deg; }
+  18% { rotate: 1.2deg; }
+  40% { rotate: -0.75deg; }
+  60% { rotate: 0.35deg; }
+  80% { rotate: -0.12deg; }
+  100% { rotate: 0deg; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-style='board'] .card:hover, :root[data-style='board'] .card:focus-within { animation: none; }
+}
