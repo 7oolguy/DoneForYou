@@ -1,0 +1,61 @@
+/* ===========================================================================
+   Season CHRISTMAS: a layer over the board style. Every rule is scoped to
+   html[data-season="christmas"]; without the attribute this file does nothing.
+   =========================================================================== */
+
+/* Decorations are hidden unless the season is active (markup always ships). */
+.xmas-lights, .xmas-snow { display: none; }
+
+html:root[data-season='christmas'] { /* html:root outranks board.css tokens whatever the bundle order */
+  --steel: #2f7a4f;            /* labels/tags: pine green instead of steel blue */
+  --snow: rgba(120, 142, 170, 0.55);
+  --bulb-r: #e23b3b; --bulb-g: #2e9e5b; --bulb-y: #ffc23c; --bulb-b: #4a8fe7;
+  --wire: #3b3a36;
+}
+@media (prefers-color-scheme: dark) {
+  html:root[data-season='christmas'] { --steel: #6fcf97; --snow: rgba(255, 255, 255, 0.75); --wire: #6b675f; }
+}
+
+/* --- String of lights under the header: each bulb hangs at the low point of its own sag. --- */
+:root[data-season='christmas'] .xmas-lights {
+  display: flex; position: absolute; top: 54px; left: 0; right: 0; height: 34px;
+  overflow: hidden; pointer-events: none; z-index: 5;
+}
+:root[data-season='christmas'] .xmas-lights span {
+  position: relative; flex: 0 0 46px; height: 100%;
+}
+/* The wire: a shallow U per bulb, so the row reads as one sagging string. */
+:root[data-season='christmas'] .xmas-lights span::before {
+  content: ''; position: absolute; inset: 0 0 auto; height: 10px;
+  border-bottom: 2px solid var(--wire); border-radius: 0 0 50% 50% / 0 0 100% 100%;
+}
+/* The bulb: socket on top (box-shadow trick), glowing glass below. Colour cycles r/g/y/b. */
+:root[data-season='christmas'] .xmas-lights span::after {
+  --c: var(--bulb-r);
+  content: ''; position: absolute; top: 13px; left: 50%; translate: -50% 0;
+  width: 9px; height: 14px; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+  background: var(--c); border-top: 3px solid var(--wire);
+  box-shadow: 0 2px 10px 1px var(--c);
+  animation: xmas-twinkle 2.4s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -0.37s);   /* desynced, so the string shimmers */
+}
+:root[data-season='christmas'] .xmas-lights span:nth-child(4n + 2)::after { --c: var(--bulb-g); }
+:root[data-season='christmas'] .xmas-lights span:nth-child(4n + 3)::after { --c: var(--bulb-y); }
+:root[data-season='christmas'] .xmas-lights span:nth-child(4n + 4)::after { --c: var(--bulb-b); }
+@keyframes xmas-twinkle {
+  0%, 100% { opacity: 1; filter: none; }
+  50% { opacity: 0.55; filter: saturate(0.6); box-shadow: 0 2px 4px 0 var(--c); }
+}
+/* body is the containing block for the lights' absolute top. */
+:root[data-season='christmas'] body { position: relative; }
+
+/* --- Snow: full-viewport canvas over the page, never catches the pointer. --- */
+:root[data-season='christmas'] .xmas-snow {
+  display: block; position: fixed; inset: 0; width: 100vw; height: 100vh;
+  pointer-events: none; z-index: 4;
+}
+
+/* --- Pip in his Santa hat. Reuses his own accessory art; yields to any other accessory or
+   the dance costume, so skits and the wardrobe still win. --- */
+:root[data-season='christmas'] .mascot:not([class*='acc-']):not(.costume-on) .acc-santa-g { opacity: 1; }
+:root[data-season='christmas'] .mascot:not([class*='acc-']):not(.costume-on) .antenna { opacity: 0; }

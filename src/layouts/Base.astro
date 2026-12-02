@@ -5,6 +5,8 @@ import '../styles/directions/board.css';
 import { site, href } from '../config/site';
 import Pocket from '../components/Pocket.astro';
 import Intro from '../components/Intro.astro';
+// Optional seasonal layer (site.season); self-contained in src/seasons/.
+import Season from '../components/Season.astro';
 
 interface Props {
   title?: string;
@@ -54,6 +56,7 @@ const ogImage = new URL(href('/og.png'), Astro.site).href; // rendered from scri
       } catch {}</script>
   </head>
   <body>
+    <Season />
     <Intro />
     <header class="site-header">
       <nav class="container">

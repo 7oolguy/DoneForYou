@@ -10,6 +10,9 @@
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 export const href = (path: string) => base + path;
 
+/** Seasonal themes available under src/seasons/ (registered in components/Season.astro). */
+export type Season = { name: 'christmas'; from: string; until: string };
+
 export const site = {
   name: 'DoneForYou',
   tagline: 'Spare your tokens.',
@@ -23,6 +26,13 @@ export const site = {
   },
   /** The robot mascot. */
   mascot: { name: 'Pip' },
+  /**
+   * Seasonal theme: a removable layer on top of the board style (src/seasons/<name>/).
+   * Active only between `from` and `until` (MM-DD, may wrap the new year), checked in the
+   * visitor's browser, so it switches on and off without a rebuild. `null` turns it off.
+   * Preview any time with ?season=christmas, or ?season=off to hide it (kept for the tab session).
+   */
+  season: { name: 'christmas', from: '12-01', until: '01-06' } as Season | null,
   /** The person behind the site, shown on /about. TODO: full name, photo, links. */
   author: {
     name: 'Yan',
