@@ -33,7 +33,7 @@
 - [ ] Install `@astrojs/check` and add `astro check` to the build.
 
 ## Requests flow
-- [ ] Create `.github/ISSUE_TEMPLATE/tool-request.yml` (problem, current workaround, who else needs it).
+- [x] Create `.github/ISSUE_TEMPLATE/tool-request.yml` (problem, current workaround, who else needs it).
 - [ ] Decide how requests are triaged and shown (e.g. a public "requested / in progress / shipped" list).
 
 ## Paid priority requests

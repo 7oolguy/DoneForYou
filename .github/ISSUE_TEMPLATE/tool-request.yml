@@ -1,0 +1,79 @@
+# Issue form for new tool requests. Mirrors the fields of the site's /request page,
+# so that page can later just link here (links.request in src/config/site.ts).
+name: Tool request
+description: Ask for a small tool that should exist. The most-wanted ones get built and published free.
+title: "[Request] "
+labels: ["tool request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the chore, not the solution. If it's tool-sized and useful to more people, it gets built and published here, free and open source.
+        **Vote with a 👍 on existing requests** instead of opening duplicates: the most-wanted get built first.
+
+  - type: input
+    id: tool
+    attributes:
+      label: What's the tool?
+      description: One line.
+      placeholder: e.g. Rename screenshots by the text in them
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does it solve?
+      description: What do you do today, by hand or with an AI, that this would replace?
+    validations:
+      required: true
+
+  - type: textarea
+    id: workaround
+    attributes:
+      label: Current workaround
+      description: How you handle it now, and what's annoying about it.
+    validations:
+      required: false
+
+  - type: input
+    id: related
+    attributes:
+      label: Related tool
+      description: If this is a change to an existing DoneForYou tool, which one? Leave empty for something new.
+      placeholder: e.g. WallUp
+    validations:
+      required: false
+
+  - type: input
+    id: audience
+    attributes:
+      label: Who else would use it?
+      placeholder: e.g. anyone who takes lots of screenshots
+    validations:
+      required: false
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Where should it run?
+      multiple: true
+      options:
+        - macOS
+        - Windows
+        - Linux
+        - Browser (extension or web app)
+        - Command line
+        - Doesn't matter
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Scope
+      options:
+        - label: It's tool-sized and generic (no full apps, nothing tied to private data or one company's systems).
+          required: true
+        - label: I searched the open requests and this isn't a duplicate.
+          required: true
