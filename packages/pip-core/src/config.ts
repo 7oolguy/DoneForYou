@@ -1,0 +1,31 @@
+// What Pip needs to know about the page he lives on. The DoneForYou site passes its own
+// selectors; the browser extension will pass generic ones for arbitrary pages.
+// Read lazily (at decision time), so configure() only has to run before he starts roaming.
+export type PipConfig = {
+  /** Bordered boxes: an edge you can see is an edge he can stand on, ride or hang from. */
+  cards: string;
+  /** Extra edges he may sit on (headings), on top of the cards. */
+  perches: string;
+  /** Main reading column: he hovers in the empty margins beside it. */
+  content: string;
+  /** Section headings: he waves at them as they scroll past. */
+  headings: string;
+  /** Landing spots he races to when the page scrolls fast (headings, footer). */
+  landmarks: string;
+  /** Page footer: at the bottom of the page he stands on it and points back up. */
+  footer: string;
+  /** Elements his "is this spot clear?" probe ignores (himself, host UI over the page). */
+  ignore: string;
+};
+
+export const config: PipConfig = {
+  cards: 'article, aside, [class*="card"]',
+  perches: 'h1, h2',
+  content: 'main',
+  headings: 'h2',
+  landmarks: 'h2, footer',
+  footer: 'footer',
+  ignore: 'svg.mascot',
+};
+
+export function configure(c: Partial<PipConfig>) { Object.assign(config, c); }

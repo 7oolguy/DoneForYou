@@ -4,9 +4,10 @@
 //  2. Building a tool live: assembles parts on a card, first test fails, second works.
 // 15. Throwing him: grab, drag (he dangles and swings), let go: physics, bounces, dizzy, laughs.
 // 21. Hide and seek: hides behind a card with his antenna poking out; find him.
-import { bots, reduced, MAX_PUPIL, comeHome, robotOff, type Bot } from './mascot';
-import { pilot, flyTo, haltFlight, toOffset, setPose, goToSpot, origin } from './mascot-pilot';
-import { isClear, twinkle, remember, CARDS, brainBusy } from './mascot-brain';
+import { bots, reduced, MAX_PUPIL, comeHome, robotOff, type Bot } from '@dfy/pip-core/mascot';
+import { pilot, flyTo, haltFlight, toOffset, setPose, goToSpot, origin } from '@dfy/pip-core/pilot';
+import { isClear, twinkle, remember, brainBusy } from '@dfy/pip-core/brain';
+import { CARDS } from './pip-site';
 import { add as addTokens, reset as resetTokens, type TokenEvent } from './tokens';
 import {
   skits, run, step, Aborted, currentToken, onCleanup, overlay, sparks, dust, lookAt,

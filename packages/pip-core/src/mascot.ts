@@ -1,4 +1,4 @@
-// Core mascot behavior (moved out of Mascot.astro so skits can reuse it).
+// Core mascot behavior, shared by the DoneForYou site and the browser extension.
 // One loop drives every mascot on the page. Eyes and lean use plain SVG
 // transform attributes so they never fight the CSS animations on parent groups.
 export const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -17,6 +17,8 @@ export const undockGuards: (() => boolean)[] = [];
 let wantHome: (() => void) | null = null;
 /** He's free now: if the visitor is at the top, fly home. */
 export function comeHome() { wantHome?.(); }
+/** The host's "fly home if you can" handler (the site's hero dock); comeHome() calls it. */
+export function setHomeCall(fn: () => void) { wantHome = fn; }
 /** Called right after the docked state changes (before the flight is measured). */
 export const onDock: ((svg: SVGSVGElement, docked: boolean, animated: boolean) => void)[] = [];
 
@@ -37,28 +39,43 @@ export type Bot = {
   visible: boolean;
 };
 
-export const bots: Bot[] = [...document.querySelectorAll<SVGSVGElement>('svg.mascot')].map((svg) => ({
-  svg,
-  tilt: svg.querySelector<SVGGElement>('.tilt')!,
-  antenna: svg.querySelector<SVGGElement>('.antenna')!,
-  ant: { a: 0, v: 0 },
-  sway: { y: 0, v: 0 },
-  flightLook: null,
-  eyes: [...svg.querySelectorAll<SVGGElement>('.eye')].map((eye) => ({
-    el: eye.querySelector<SVGGElement>('.pupil')!,
-    cx: Number(eye.dataset.cx), cy: Number(eye.dataset.cy), x: 0, y: 0,
-  })),
-  lean: 0,
-  wander: { x: 0, y: 0, until: 0 },
-  visible: true,
-}));
+export const bots: Bot[] = [];
 
 // Skip work for mascots that are scrolled out of view.
 const io = new IntersectionObserver((entries) => entries.forEach((e) => {
   const bot = bots.find((b) => b.svg === e.target);
   if (bot) bot.visible = e.isIntersecting;
 }));
-bots.forEach((b) => io.observe(b.svg));
+
+/**
+ * Bring a Pip drawing (svg.mascot with the markup from ./body) to life: eyes, lean,
+ * antenna, blinking, click hop. Mascots already in the page at load are added
+ * automatically; hosts that mount him later (the extension) call this themselves.
+ */
+export function addBot(svg: SVGSVGElement): Bot {
+  const found = bots.find((b) => b.svg === svg);
+  if (found) return found;
+  const bot: Bot = {
+    svg,
+    tilt: svg.querySelector<SVGGElement>('.tilt')!,
+    antenna: svg.querySelector<SVGGElement>('.antenna')!,
+    ant: { a: 0, v: 0 },
+    sway: { y: 0, v: 0 },
+    flightLook: null,
+    eyes: [...svg.querySelectorAll<SVGGElement>('.eye')].map((eye) => ({
+      el: eye.querySelector<SVGGElement>('.pupil')!,
+      cx: Number(eye.dataset.cx), cy: Number(eye.dataset.cy), x: 0, y: 0,
+    })),
+    lean: 0,
+    wander: { x: 0, y: 0, until: 0 },
+    visible: true,
+  };
+  bots.push(bot);
+  io.observe(svg);
+  if (!reduced) animateBot(bot);
+  if (bots.length === 1) requestAnimationFrame(frame);
+  return bot;
+}
 
 /** viewBox point -> screen pixels, so the pointer and the eye share one space. */
 function toScreen(svg: SVGSVGElement, x: number, y: number) {
@@ -137,15 +154,15 @@ function frame(now: number) {
   }
   requestAnimationFrame(frame);
 }
-if (bots.length) requestAnimationFrame(frame);
 
-if (!reduced) {
+/** Blinking and the click hop (skipped under reduced motion). */
+function animateBot(bot: Bot) {
   // Natural blinking: random gaps, occasional double blink.
   const blink = (bot: Bot) => {
     bot.svg.classList.add('blink');
     setTimeout(() => bot.svg.classList.remove('blink'), 130);
   };
-  bots.forEach((bot) => {
+  {
     const loop = () => {
       blink(bot);
       if (Math.random() < 0.25) setTimeout(() => blink(bot), 260);
@@ -162,10 +179,10 @@ if (!reduced) {
       bot.ant.v += 6; // jump flings the antenna; the spring settles it
       setTimeout(() => bot.svg.classList.remove('happy'), 900);
     });
-  });
+  }
 }
 
-// ---- Dock: fly to the corner when the hero scrolls away, fly back on return ----
+// ---- Flight: dock/undock and skit trips share one curve ----
 // FLIP: measure where he is, switch to the new spot, then animate from the old spot
 // to the new one. The flight is sampled into keyframes so it can follow a curve:
 //   crouch (thrusters ignite) -> lift off -> swoop along a cubic Bezier -> squash landing.
@@ -179,7 +196,8 @@ export const bezier = (p0: number, p1: number, p2: number, p3: number, u: number
   return v * v * v * p0 + 3 * v * v * u * p1 + 3 * v * u * u * p2 + u * u * u * p3;
 };
 
-function fly(svg: SVGSVGElement, dock: boolean, animate: boolean) {
+/** Switch between his page spot and the docked corner (FLIP flight unless animate is false). */
+export function fly(svg: SVGSVGElement, dock: boolean, animate: boolean) {
   // Measure first: while roaming he may be anywhere on screen (pilot transform), and the
   // flight back to the hero must start from there, before the hooks clear that transform.
   const first = svg.getBoundingClientRect();
@@ -296,42 +314,5 @@ export function trail(svg: SVGSVGElement, startMs: number, endMs: number) {
   return id;
 }
 
-document.querySelectorAll<SVGSVGElement>('svg.mascot[data-dock]').forEach((svg) => {
-  const slot = svg.parentElement!;
-  let first = true;
-  // Dock once less than 40% of the hero slot is visible and it left through the top.
-  let heroInView = false;
-  new IntersectionObserver(([e]) => {
-    const dock = e.intersectionRatio < 0.4 && e.boundingClientRect.top < 0;
-    heroInView = !dock;
-    if (dock) slot.classList.remove('away');
-    if (dock !== svg.classList.contains('docked')) {
-      // Back at the top but he's busy out there: leave the sign up, he'll come back.
-      if (!dock && undockGuards.some((g) => !g())) { slot.classList.add('away'); first = false; return; }
-      fly(svg, dock, !first); // no flight on initial load
-    }
-    first = false;
-  }, { threshold: [0, 0.4, 1] }).observe(slot);
-  wantHome = () => {
-    if (!heroInView || !svg.classList.contains('docked') || undockGuards.some((g) => !g())) return;
-    slot.classList.remove('away');
-    fly(svg, false, true);
-  };
-
-  const toTop = () => scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
-  // Single click = back to top; rapid clicks = tickling (mascot-more.ts listens to the
-  // count), so wait a beat before deciding it was just one click.
-  let clicks = 0, clickTimer = 0;
-  svg.addEventListener('click', () => {
-    clicks++;
-    document.dispatchEvent(new CustomEvent('dfy:pip-click', { detail: { count: clicks } }));
-    clearTimeout(clickTimer);
-    clickTimer = window.setTimeout(() => {
-      if (clicks === 1 && svg.classList.contains('docked')) toTop();
-      clicks = 0;
-    }, 320);
-  });
-  svg.addEventListener('keydown', (e) => {
-    if (svg.classList.contains('docked') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toTop(); }
-  });
-});
+// Mascots rendered into the page by the host (the site's Mascot.astro) come alive at load.
+document.querySelectorAll<SVGSVGElement>('svg.mascot').forEach(addBot);

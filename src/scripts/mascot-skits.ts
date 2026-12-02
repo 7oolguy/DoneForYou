@@ -5,9 +5,9 @@
 // Movement goes through the shared pilot (mascot-pilot.ts); when a skit ends he flies to
 // a fresh spot picked by the brain (mascot-brain.ts). Only dock/undock and hiding the tab
 // abort a skit; scrolling is part of the physics.
-import { bots, beforeFly, reduced, MAX_PUPIL, undockGuards, comeHome, robotOff, isMobile, type Bot } from './mascot';
-import { pilot, flyTo, toOffset, goToSpot } from './mascot-pilot';
-import { goTo, remember, brainBusy } from './mascot-brain';
+import { bots, beforeFly, reduced, MAX_PUPIL, undockGuards, comeHome, robotOff, isMobile, type Bot } from '@dfy/pip-core/mascot';
+import { pilot, flyTo, toOffset, goToSpot } from '@dfy/pip-core/pilot';
+import { goTo, remember, brainBusy } from '@dfy/pip-core/brain';
 
 const FIRST_DELAY = [10_000, 16_000];   // ms after load before the first skit check
 const EVERY = [28_000, 50_000];         // ms between big skits / jobs (leave room to just react)

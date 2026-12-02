@@ -5,9 +5,10 @@
 // Visitor: chase the cursor, react to hovers, highlight selected text, nap when you're
 // idle, thumbs-up when you copy, welcome back when you return to the tab.
 // Every prop comes from behind his back (fromBack) and goes back there (toBack).
-import { bots, reduced, pointer, MAX_PUPIL, type Bot } from './mascot';
-import { pilot, flyTo, toOffset, setPose, goToSpot, origin } from './mascot-pilot';
-import { isClear, twinkle, remember, CARDS, brainBusy } from './mascot-brain';
+import { bots, reduced, pointer, MAX_PUPIL, type Bot } from '@dfy/pip-core/mascot';
+import { pilot, flyTo, toOffset, setPose, goToSpot, origin } from '@dfy/pip-core/pilot';
+import { isClear, twinkle, remember, brainBusy } from '@dfy/pip-core/brain';
+import { CARDS } from './pip-site';
 import {
   skits, run, step, Aborted, currentToken, onCleanup, overlay, sparks, dust, lookAt,
   setMood, fromBack, toBack, armTo, setArm, onCard, aimTip, MOODS, forcePlay, devButton, pt,

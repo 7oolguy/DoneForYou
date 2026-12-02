@@ -1,8 +1,8 @@
 // One interaction per page, on top of everything Pip does anywhere:
 //   /about       - writes in his diary; slams it shut when your cursor comes close
 //   /tools/<x>   - demos the tool when you arrive; cheers when your download finishes
-import { bots, reduced, pointer, MAX_PUPIL, type Bot } from './mascot';
-import { twinkle } from './mascot-brain';
+import { bots, reduced, pointer, MAX_PUPIL, type Bot } from '@dfy/pip-core/mascot';
+import { twinkle } from '@dfy/pip-core/brain';
 import {
   skits, run, step, Aborted, currentToken, overlay, lookAt, setMood, fromBack, toBack,
   armTo, setArm, forcePlay, devButton,

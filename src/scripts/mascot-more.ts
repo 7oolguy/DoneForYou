@@ -12,9 +12,10 @@
 //   linkSign   - hover an external link: he holds up a sign with where it goes
 //   loading    - juggles while a download runs
 //   donate     - click a support button ([data-thanks]): happy jig + a smoke heart
-import { bots, reduced, pointer, MAX_PUPIL, isMobile, robotOff, type Bot } from './mascot';
-import { pilot, flyTo, toOffset, goToSpot, origin, setPose } from './mascot-pilot';
-import { isClear, twinkle, CARDS } from './mascot-brain';
+import { bots, reduced, pointer, MAX_PUPIL, isMobile, robotOff, type Bot } from '@dfy/pip-core/mascot';
+import { pilot, flyTo, toOffset, goToSpot, origin, setPose } from '@dfy/pip-core/pilot';
+import { isClear, twinkle } from '@dfy/pip-core/brain';
+import { CARDS } from './pip-site';
 import {
   skits, run, step, Aborted, currentToken, onCleanup, overlay, sparks, dust, lookAt,
   setMood, fromBack, toBack, armTo, MOODS, forcePlay, devButton, pt, onCard,

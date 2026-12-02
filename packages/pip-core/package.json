@@ -1,0 +1,11 @@
+{
+  "name": "@dfy/pip-core",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "description": "Pip, the DoneForYou mascot: drawing, styles, physics, flight and roaming brain. Shared by the site and the browser extension.",
+  "exports": {
+    "./pip.css": "./src/pip.css",
+    "./*": "./src/*.ts"
+  }
+}
