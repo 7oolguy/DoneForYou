@@ -28,4 +28,5 @@ The site is served under `/DoneForYou/`, so internal links must go through `href
 
 ## Tools
 
+- [Copy Full Path](https://github.com/7oolguy/CopyFullPath): Copy Full Path in Finder's main right-click menu.
 - [WallUp](https://github.com/7oolguy/WallUp): AI upscaling and framing for sharp desktop wallpapers.
