@@ -4,10 +4,12 @@
  * - visual 'upscale' (WallUp): before/after of one evening scene. The "before" is the same SVG
  *   rasterised onto a tiny canvas and blown up with pixelated rendering, so it is a real
  *   low-res version, not a fake blur. Hover or drag moves the split.
- * - no visual: the tool's icon, large, on the page background.
+ * - screenshot (no visual): the real screenshot, whole, centred on the page background.
+ * - neither: the tool's icon, large, on the page background.
  */
 import type { Tool } from '../data/tools';
 import ToolIcon from './ToolIcon.astro';
+import { href } from '../config/site';
 
 interface Props { tool: Tool; size?: 'md' | 'lg' }
 const { tool, size = 'md' } = Astro.props;
@@ -41,6 +43,10 @@ const id = `v${Math.random().toString(36).slice(2, 8)}`;
     <span class="split" aria-hidden="true"><span class="knob"></span></span>
     <span class="tag before">Before · 736 px</span>
     <span class="tag after">After · 4K</span>
+  </div>
+) : tool.screenshot ? (
+  <div class:list={['viz', 'shot', size]}>
+    <img src={href(tool.screenshot.src)} alt={tool.screenshot.alt} loading="lazy" decoding="async" />
   </div>
 ) : (
   <div class:list={['viz', 'plain', size]} aria-hidden="true">
@@ -90,4 +96,8 @@ const id = `v${Math.random().toString(36).slice(2, 8)}`;
   .tag.after { right: 10px; }
 
   .plain { display: grid; place-items: center; color: var(--accent); background: var(--bg); }
+  /* contain, not cover: a menu screenshot is useless cropped. Padding keeps it off the frame's edge. */
+  /* Absolute + contain: the frame's height comes from aspect-ratio, which a %-max-height can't resolve against. */
+  .shot { background: var(--bg); }
+  .shot img { position: absolute; inset: 16px; width: calc(100% - 32px); height: calc(100% - 32px); object-fit: contain; }
 </style>

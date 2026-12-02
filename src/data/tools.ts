@@ -29,6 +29,7 @@ export interface Tool {
   repo?: string;
   highlights?: string[];      // 2–4 short selling points, shown as chips on the spotlight and tool page
   visual?: 'upscale';         // custom showcase in ToolVisual.astro; omitted = the icon, large
+  screenshot?: { src: string; alt: string };  // real screenshot (path under public/), shown when there is no `visual`
   example?: boolean;  // demo entry: shown with an "Example" badge, downloads are mocked
 }
 
@@ -67,6 +68,7 @@ export const tools: Tool[] = [
     ],
     repo: 'https://github.com/7oolguy/CopyFullPath',
     highlights: ['Top-level menu item', 'Files or current folder', 'Apple Silicon + Intel', '41 KB'],
+    screenshot: { src: '/screenshots/copy-full-path-menu.png', alt: 'Finder’s right-click menu with Copy Full Path at the top level, right below Quick Actions.' },
   },
   {
     slug: 'wallup',
