@@ -504,7 +504,13 @@ if (!reduced) {
     if (!bot || !svg.hasAttribute('data-dock')) return;
     clearInterval(loop);
     current = docked ? corner() : null; // lands in the corner first
-    if (!docked) { stopPilot(); return; }
+    if (!docked) {
+      // Flying home mid-gust: the loop stops here, so end the wind now or he keeps bracing.
+      windy = false;
+      svg.classList.remove('brace', 'flail', 'scared');
+      stopPilot();
+      return;
+    }
     startPilot(bot);
     // Let the dock flight land before wandering off.
     since = performance.now() - (animated ? DWELL[0] - 2500 : DWELL[0] - 4000);
