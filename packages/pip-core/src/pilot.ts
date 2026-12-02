@@ -3,7 +3,7 @@
 // laid-out corner spot, applied as an inline transform every frame. Flights are steered
 // live (the destination can move, e.g. a card scrolling), then he "follows" the target
 // so he stays attached to whatever he's standing on, hanging from or peeking out of.
-import { bots, trail, bezier, easeInOut, CROUCH, LAND, MAX_PUPIL, type Bot } from './mascot';
+import { bots, frameHooks, trail, bezier, easeInOut, CROUCH, LAND, MAX_PUPIL, type Bot } from './mascot';
 
 export type Point = { x: number; y: number };
 export type Target = () => Point; // offset (px) from his laid-out corner spot
@@ -24,7 +24,7 @@ export const pilot = {
   t0: 0, ms: 1100, lift: 40, approach: 50,
   done: null as (() => void) | null,
   modifier: null as Modifier | null,
-  raf: 0, smoke: 0,
+  smoke: 0,
   busy: false,                            // a skit is running (brain keeps its hands off)
   interrupt: null as (() => void) | null, // set by skits: abort the running skit (strong wind)
 };
@@ -84,20 +84,19 @@ function tick(now: number) {
     const m = pilot.modifier?.(now) ?? {};
     render(svg, nx + (m.dx ?? 0), ny + (m.dy ?? 0), m.rot ?? 0, 1, 1, m.pivotY ?? 0.6);
   }
-  pilot.raf = requestAnimationFrame(tick);
 }
+// Driven by the main mascot frame (between its reads and writes), not a rAF of its own.
+frameHooks.push((now) => { if (pilot.bot) tick(now); });
 
 /** Take control of a docked mascot (keeps his current offset, 0 = corner). */
 export function startPilot(bot: Bot) {
   if (pilot.bot === bot) return;
   stopPilot();
   Object.assign(pilot, { bot, pos: { x: 0, y: 0 }, mode: 'follow', target: () => ({ x: 0, y: 0 }), modifier: null });
-  pilot.raf = requestAnimationFrame(tick);
 }
 
 /** Hand him back to the normal layout (undocking). Clears the inline transform. */
 export function stopPilot() {
-  cancelAnimationFrame(pilot.raf);
   clearInterval(pilot.smoke);
   const done = pilot.done; pilot.done = null; done?.();
   if (pilot.bot) {

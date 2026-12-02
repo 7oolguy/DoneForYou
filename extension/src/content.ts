@@ -5,6 +5,7 @@ import { configure } from '@dfy/pip-core/config';
 import { addBot, fly, reduced } from '@dfy/pip-core/mascot';
 import { pilot, flyTo } from '@dfy/pip-core/pilot';
 import '@dfy/pip-core/brain'; // registers the roaming brain (starts when he docks)
+import { enableThrowing } from '@dfy/pip-core/throw';
 import { PIP_SVG, PIP_VIEWBOX } from '@dfy/pip-core/body';
 import css from '@dfy/pip-core/pip.css';
 import { load, DEFAULTS, type Msg, type Where } from './settings';
@@ -39,6 +40,9 @@ configure({
 });
 
 const bot = addBot(svg);
+
+// Grab and throw him (motion-sensitive users get a still Pip: no physics).
+if (!reduced) enableThrowing(bot);
 
 // Click: hop and wave (the site uses a docked click for "back to top"; here he just says hi).
 svg.addEventListener('click', () => {

@@ -39,6 +39,7 @@ export type Bot = {
   flightLook: { x: number; y: number } | null; // pupil target override (flights, skits)
   wander: { x: number; y: number; until: number };
   visible: boolean;
+  ctm: DOMMatrix | null; // cached screen matrix (see frame())
 };
 
 export const bots: Bot[] = [];
@@ -71,6 +72,7 @@ export function addBot(svg: SVGSVGElement): Bot {
     lean: 0,
     wander: { x: 0, y: 0, until: 0 },
     visible: true,
+    ctm: null,
   };
   bots.push(bot);
   io.observe(svg);
@@ -80,13 +82,25 @@ export function addBot(svg: SVGSVGElement): Bot {
 }
 
 /** viewBox point -> screen pixels, so the pointer and the eye share one space. */
-function toScreen(svg: SVGSVGElement, x: number, y: number) {
-  const m = svg.getScreenCTM();
+function toScreen(m: DOMMatrix | null, x: number, y: number) {
   return m ? new DOMPoint(x, y).matrixTransform(m) : new DOMPoint(x, y);
 }
 
+/**
+ * Per-frame work that reads layout and writes position (the pilot). Runs inside the main
+ * frame, after its layout reads and before its attribute writes: a layout read right
+ * after a write forces a full style/layout pass (1+ ms each on big pages).
+ */
+export const frameHooks: ((now: number) => void)[] = [];
+const CTM_MS = 100;
+let ctmAt = -Infinity;
+
 // Scroll velocity (px/s, smoothed) so the mascot reacts physically to the page moving.
-let lastFrame = performance.now(), lastScrollY = scrollY;
+// scrollY is cached from scroll events: reading it inside the frame, after his CSS
+// animations dirtied style, forces a full page layout (1+ ms per frame on big pages).
+let pageY = scrollY;
+addEventListener('scroll', () => { pageY = scrollY; }, { passive: true });
+let lastFrame = performance.now(), lastScrollY = pageY;
 export const scroll = { v: 0 };
 
 /** The robot is switched off (site footer, extension pause): everything pauses. */
@@ -99,13 +113,25 @@ function frame(now: number) {
   const idle = now - pointer.last > IDLE_MS;
   const dt = Math.max(1, now - lastFrame) / 1000;
   lastFrame = now;
-  const sv = (scrollY - lastScrollY) / dt;
-  lastScrollY = scrollY;
+  const sv = (pageY - lastScrollY) / dt;
+  lastScrollY = pageY;
   scroll.v += (sv - scroll.v) * 0.25;
   if (Math.abs(scroll.v) < 1) scroll.v = 0;
 
-  for (const bot of bots) {
-    if (!bot.visible) continue;
+  // Read phase: one screen matrix per bot, before anything is written this frame, and only
+  // every CTM_MS: his CSS animations dirty style every frame, so even one read forces a
+  // style pass. Pupils ease toward their target, so a slightly stale matrix doesn't show.
+  if (!idle && now - ctmAt > CTM_MS) {
+    ctmAt = now;
+    for (const b of bots) b.ctm = b.visible ? b.svg.getScreenCTM() : null;
+  }
+  const ctms = bots.map((b) => (idle ? null : b.ctm));
+  for (const hook of frameHooks) hook(now);
+
+  // Write phase.
+  bots.forEach((bot, i) => {
+    if (!bot.visible) return;
+    const ctm = ctms[i];
 
     // Idle: pick a new spot to look at every 1.2-3s (sometimes straight ahead).
     if (idle && now > bot.wander.until) {
@@ -117,7 +143,7 @@ function frame(now: number) {
       let tx = bot.wander.x, ty = bot.wander.y;
       if (bot.flightLook) { tx = bot.flightLook.x; ty = bot.flightLook.y; }
       else if (!idle) {
-        const c = toScreen(bot.svg, eye.cx, eye.cy);
+        const c = toScreen(ctm, eye.cx, eye.cy);
         const dx = pointer.x - c.x, dy = pointer.y - c.y, d = Math.hypot(dx, dy) || 1;
         // Near the face the pupils move less, so he doesn't go cross-eyed at the cursor.
         const r = Math.min(MAX_PUPIL, d * 0.06);
@@ -129,7 +155,7 @@ function frame(now: number) {
     }
 
     if (!reduced) {
-      const c = toScreen(bot.svg, 230, 200);
+      const c = toScreen(ctm, 230, 200);
       const target = idle ? 0 : Math.max(-MAX_TILT, Math.min(MAX_TILT, (pointer.x - c.x) / 80));
       const prev = bot.lean;
       bot.lean += (target - bot.lean) * 0.08;
@@ -153,7 +179,7 @@ function frame(now: number) {
       ant.a += ant.v;
       bot.antenna.setAttribute('transform', `rotate(${ant.a.toFixed(2)} 230 112)`);
     }
-  }
+  });
   requestAnimationFrame(frame);
 }
 
