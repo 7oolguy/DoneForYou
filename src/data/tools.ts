@@ -113,7 +113,7 @@ export const tools: Tool[] = [
     summary: 'Pip, this site’s robot, keeps you company on every page you visit.',
     description: 'A browser extension that lets Pip leave this site and live in your browser. He flies into whichever tab you’re on, perches on headings, rides images as you scroll, plays the same skits as here, and now and then plays a harmless trick on the page that’s always undone. He watches videos with you (popcorn optional), collects coins for his wardrobe, and can be swapped for another character, even one you design with an AI chat. Ask Pip, in a side panel, reads the page, finds things (in a police cap, with a flashlight) and clicks or types for you, always asking first. Page tools save the article as Markdown, a PDF, a full-page screenshot or the video file. It’s a work in progress: no store release yet, you build it from source and load it unpacked.',
     kind: 'Browser extension', icon: 'tabs', appIcon: '/favicon.svg', tags: ['chrome', 'mascot', 'agent', 'typescript', 'work in progress'],
-    version: '0.1.0', license: 'Not chosen yet', updated: '2026-12-02',
+    version: '0.1.0', license: 'MIT', updated: '2026-12-02',
     touches: [
       'Every http(s) page: Pip lives in a closed shadow root at the end of the page. He looks at where things are (to perch and play), not at what they say.',
       'Page text: only when you use a page tool (Markdown) or Ask Pip read/find, locally, on your click.',

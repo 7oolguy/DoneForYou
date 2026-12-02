@@ -2,6 +2,7 @@
   "name": "@dfy/pip-extension",
   "private": true,
   "version": "0.1.0",
+  "license": "MIT",
   "type": "module",
   "description": "Pip, the DoneForYou robot, as a Chrome extension: he lives on any page, in whichever tab you're on.",
   "scripts": {
