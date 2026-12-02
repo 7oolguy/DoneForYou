@@ -4,7 +4,21 @@ Pip, the DoneForYou robot, on every page. He lives in the tab you're looking at:
 
 ## Tricks
 
-Now and then, while you're reading, he plays with the page: **nudges** a card (it springs back), **polishes** an image, or takes a **bite** out of one (it grows back). Rules (`packages/pip-core/src/hands.ts`, `tricks.ts`):
+Now and then, while you're reading, he plays with the page:
+
+| Trick | What happens |
+| --- | --- |
+| `nudge` | Leans on a card and pushes it ~40 px; it springs back and bumps him. |
+| `polish` | Rubs an image with his cloth; a shine sweeps across it. |
+| `bite` | Bites a scalloped chunk out of an image's corner; it grows back ~5 s later. |
+| `tilt` | Hangs off the end of a heading; it tips under his weight and swings back level when he lets go. |
+| `knock` | Knocks on a card with his wrench (it shakes on each hit). Nobody answers. |
+| `hide` | Hides behind an image's edge and peeks out; bring your cursor close to find him. |
+| `read` | Reads a paragraph with his book; a highlighter (in his layer) follows the lines. |
+
+**How often** adapts to you: rare when he's just arrived on a page (~1 per 4 min), more often the longer you stay (~1 per minute after 3 min), never two within 30 s. Every trick you cancel halves the chance for the next 30 minutes.
+
+Rules (`packages/pip-core/src/hands.ts`, `tricks.ts`):
 
 - Only Web Animations on the element plus overlays in his own shadow root. The page's DOM, attributes and inline styles never change; ending or cancelling a trick puts everything back.
 - Any scroll, click, wheel or key press cancels the trick and reverts the page immediately.

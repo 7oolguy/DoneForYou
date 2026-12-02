@@ -31,6 +31,7 @@ const svg = root.querySelector<SVGSVGElement>('svg.mascot')!;
 const fx = root.querySelector<HTMLElement>('.fx')!;
 
 let active = false;
+let arrivedAt = 0; // when he last arrived in this tab (trick cadence grows with your stay)
 let retired = false;
 let settings = DEFAULTS;
 
@@ -71,6 +72,7 @@ const allowedHere = () => !settings.paused && !settings.hidden.includes(location
 function arrive() {
   if (active || retired || !allowedHere()) return;
   active = true;
+  arrivedAt = performance.now();
   if (!host.isConnected) document.documentElement.append(host);
   host.style.display = 'block';
   fly(svg, true, false); // docked: the brain takes over, corner spot first
@@ -123,11 +125,27 @@ chrome.runtime.onMessage.addListener((msg: Msg, _sender, reply) => {
 });
 
 // ---- Tricks -------------------------------------------------------------------------
-// Now and then, while you're reading (no input for a while, page still), he plays one.
-// Roughly one every minute or so; never on login/payment pages (see hands.ts).
-setInterval(() => {
-  if (active && settings.tricks && Math.random() < 0.25 && mayPlay()) void runTrick();
-}, 12_000);
+// Adaptive cadence. Rare when he's just arrived on a page, more often the longer you
+// stay with him there; every trick you cancelled (scroll/click/key mid-trick) in the
+// last 30 minutes halves the chance. Never while you're active (mayPlay: 8 s of quiet),
+// at least 30 s between tricks, never on login/payment pages (hands.ts).
+// Expected: ~1 per 4 min at first, ~1 per 2 min after a minute, ~1 per minute after 3.
+const CANCEL_WINDOW = 30 * 60_000;
+let lastTrick = -Infinity;
+const recentCancels = async () => ((await chrome.storage.local.get({ trickCancels: [] })).trickCancels as number[])
+  .filter((at) => Date.now() - at < CANCEL_WINDOW);
+
+setInterval(async () => {
+  if (!active || !settings.tricks || !mayPlay()) return;
+  const now = performance.now();
+  if (now - lastTrick < 30_000) return;
+  const stay = (now - arrivedAt) / 1000;
+  const base = stay < 60 ? 0.04 : stay < 180 ? 0.12 : 0.25;  // per 10 s check
+  const cancels = await recentCancels();
+  if (Math.random() >= base * 0.5 ** cancels.length) return;
+  lastTrick = now;
+  if ((await runTrick()) === 'cancelled') void chrome.storage.local.set({ trickCancels: [...cancels, Date.now()].slice(-10) });
+}, 10_000);
 
 // Dev builds only (`npm run build -w extension -- --dev`): trigger a trick from the page,
 // e.g. document.dispatchEvent(new CustomEvent('pip:dev-trick', { detail: 'bite' })).
@@ -135,13 +153,15 @@ if (__PIP_DEV__) {
   document.addEventListener('pip:dev-trick', (e) => {
     const name = (e as CustomEvent<string>).detail;
     void runTrick(name in TRICKS ? (name as TrickName) : undefined, true)
-      .then((ok) => document.dispatchEvent(new CustomEvent('pip:dev-trick-done', { detail: ok })));
+      .then((result) => document.dispatchEvent(new CustomEvent('pip:dev-trick-done', { detail: result })));
   });
 }
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local') return;
-  for (const [k, { newValue }] of Object.entries(changes)) (settings as Record<string, unknown>)[k] = newValue ?? DEFAULTS[k as keyof typeof DEFAULTS];
+  const keys = Object.keys(changes).filter((k) => k in DEFAULTS); // not trickCancels etc.
+  if (!keys.length) return;
+  for (const k of keys) (settings as Record<string, unknown>)[k] = changes[k].newValue ?? DEFAULTS[k as keyof typeof DEFAULTS];
   if (!settings.tricks) abortTrick();
   if (!allowedHere()) leave();
   else void hello();
