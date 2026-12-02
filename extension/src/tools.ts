@@ -9,7 +9,7 @@ import { gfm } from 'turndown-plugin-gfm';
 export type PipTools = typeof tools;
 
 /** Safe file name from a page title. */
-export const fileName = (title: string, ext: string) =>
+const fileName = (title: string, ext: string) =>
   `${(title || location.hostname).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) || 'page'}.${ext}`;
 
 const tools = {
