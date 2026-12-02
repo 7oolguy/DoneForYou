@@ -15,7 +15,7 @@ export interface Tool {
   summary: string;    // one line: what it saves you from doing
   description: string;
   kind: 'Web app' | 'Desktop app' | 'CLI' | 'Browser extension' | 'Script' | 'Library';
-  icon: 'tabs' | 'table' | 'palette' | 'file' | 'image';
+  icon: 'tabs' | 'table' | 'palette' | 'file' | 'image' | 'path';
   appIcon?: string;   // the tool's real app icon (path under public/, without the base), shown instead of `icon`
   tags: string[];
   version: string;
@@ -43,7 +43,7 @@ export const tools: Tool[] = [
     name: 'Copy Full Path',
     summary: 'Puts “Copy Full Path” right in Finder’s right-click menu.',
     description: 'Getting a file’s path on a Mac means remembering ⌥⌘C, or holding Option at the right moment, or digging through Quick Actions. Copy Full Path adds one plain item to the top level of Finder’s right-click menu. Right-click files or folders and their full paths go to the clipboard, one per line. Right-click empty space in a window and you get that folder’s path. It works on every disk, external drives and network shares included. It’s a tiny Finder Sync extension (about 25 KB) that only wakes up when Finder builds the menu.',
-    kind: 'Desktop app', icon: 'file', tags: ['finder', 'clipboard', 'macos', 'swift'],
+    kind: 'Desktop app', icon: 'path', tags: ['finder', 'clipboard', 'macos', 'swift'],
     version: '1.0.0', license: 'MIT', updated: '2026-12-02',
     touches: [
       'The paths of the items you right-click, only when you choose Copy Full Path (read).',
