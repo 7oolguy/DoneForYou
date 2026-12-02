@@ -21,6 +21,13 @@ export type PipConfig = {
   ignore: string;
   /** Where fx (exhaust puffs, sparkles) go. The extension keeps them inside its shadow root. */
   fxLayer: () => ParentNode;
+  /**
+   * Where page-anchored things go (a hammock under a card, marks on your selection, coins):
+   * children are position:absolute in page coordinates, so they scroll with the content.
+   * `z` = stacking level against Pip (z-index 50). The site: the page body. The extension:
+   * layers in its shadow root that follow the scroll.
+   */
+  pageLayer: (z: number) => ParentNode;
   /** True while the robot is switched off (site footer toggle, extension pause). */
   off: () => boolean;
 };
@@ -35,6 +42,7 @@ export const config: PipConfig = {
   buttons: 'button, [role="button"]',
   ignore: 'svg.mascot',
   fxLayer: () => document.body,
+  pageLayer: () => document.body,
   off: () => document.documentElement.classList.contains('no-robot'),
 };
 

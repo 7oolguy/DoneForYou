@@ -22,6 +22,7 @@ export type Msg =
   | { type: 'pip:arrive' }  // worker -> content: fly in
   | { type: 'pip:leave' }   // worker -> content: you're not the current tab any more
   | { type: 'pip:where' }   // popup -> content: which site is this, is Pip here?
-  | { type: 'pip:call'; tabId?: number }; // popup -> worker (with tabId) -> content: come here now
+  | { type: 'pip:call'; tabId?: number } // popup -> worker (with tabId) -> content: come here now
+  | { type: 'pip:play'; skit: string };   // popup -> content: play this (a paid trick)
 
 export type Where = { host: string; active: boolean };

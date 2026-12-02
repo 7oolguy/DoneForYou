@@ -14,6 +14,10 @@ import { startFunTriggers } from '@dfy/pip-core/skits-fun';
 import { PIP_SVG, PIP_VIEWBOX } from '@dfy/pip-core/body';
 import css from '@dfy/pip-core/pip.css';
 import { load, DEFAULTS, type Msg, type Where } from './settings';
+import { startCoins, spawnCoin } from '@dfy/pip-core/coins';
+import { onWallet, dress, wearing } from '@dfy/pip-core/wallet';
+import { setWornCheck } from '@dfy/pip-core/skits-fun';
+import { connectWallet } from './wallet-store';
 
 // ---- Mount ----------------------------------------------------------------------
 // An older copy of this script may still run here (the extension was reloaded, or the
@@ -33,6 +37,24 @@ svg.mascot { pointer-events: auto; }
 const svg = root.querySelector<SVGSVGElement>('svg.mascot')!;
 const fx = root.querySelector<HTMLElement>('.fx')!;
 
+// Page layers: things anchored to the page (a hammock under a card, marks on your
+// selection, coins) live in his shadow root too, in layers shifted by the scroll offset
+// so they move with the content. One layer per stacking level (Pip himself is at 50).
+const pageLayers = new Map<number, HTMLElement>();
+const follow = (l: HTMLElement) => { l.style.transform = `translate(${-scrollX}px, ${-scrollY}px)`; };
+function pageLayer(z: number) {
+  let l = pageLayers.get(z);
+  if (!l) {
+    l = document.createElement('div');
+    l.style.cssText = `position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: ${z}; pointer-events: none;`;
+    root.append(l);
+    pageLayers.set(z, l);
+    follow(l);
+  }
+  return l;
+}
+addEventListener('scroll', () => pageLayers.forEach(follow), { passive: true });
+
 let active = false;
 let arrivedAt = 0; // when he last arrived in this tab (trick cadence grows with your stay)
 let retired = false;
@@ -49,6 +71,7 @@ configure({
   footer: 'footer, [role="contentinfo"]',
   ignore: 'pip-host',
   fxLayer: () => fx,
+  pageLayer,
   off: () => !active,
 });
 
@@ -77,6 +100,17 @@ const play = (name: string) => forcePlay(name);
 startSkits();
 startMoreTriggers(play);
 startFunTriggers();
+
+// ---- Wallet: coins, wardrobe, paid tricks (separate from the site's tokens) -------------
+// Coins land on cards now and then; he collects them (or you click them first). What you
+// bought in the popup is what he wears, in every tab.
+startCoins();
+setWornCheck(wearing);
+onWallet((e) => {
+  dress(svg);
+  if (e.unlocked.length && active) say(svg, e.unlocked.length > 1 ? 'Milestones!' : 'Milestone!', 1800);
+});
+void connectWallet().then(() => dress(svg));
 // Rapid clicks: 4 = giggles, 9 = grumpy.
 let clicks = 0, clickTimer = 0;
 svg.addEventListener('click', () => {
@@ -141,6 +175,7 @@ chrome.runtime.onMessage.addListener((msg: Msg, _sender, reply) => {
   if (msg.type === 'pip:arrive') arrive();
   else if (msg.type === 'pip:leave') leave();
   else if (msg.type === 'pip:call') { summon(); reply(true); }
+  else if (msg.type === 'pip:play') { void play(msg.skit).then(reply); return true; } // a trick paid in the popup
   else if (msg.type === 'pip:where') reply({ host: location.hostname, active } satisfies Where);
 });
 
@@ -170,6 +205,7 @@ setInterval(async () => {
 // Dev builds only (`npm run build -w extension -- --dev`): trigger a trick from the page,
 // e.g. document.dispatchEvent(new CustomEvent('pip:dev-trick', { detail: 'bite' })).
 if (__PIP_DEV__) {
+  document.addEventListener('pip:dev-coin', () => document.dispatchEvent(new CustomEvent('pip:dev-coin-done', { detail: spawnCoin() })));
   // e.g. document.dispatchEvent(new CustomEvent('pip:dev-skit', { detail: 'sneeze' }))
   document.addEventListener('pip:dev-skit', (e) => {
     const name = (e as CustomEvent<string>).detail;

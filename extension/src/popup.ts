@@ -2,6 +2,8 @@
 // The site's hostname comes from the page's own content script, so the extension needs
 // no "tabs" permission to read URLs.
 import { load, save, type Msg, type Where } from './settings';
+import { ITEMS, TRICKS, MILESTONES, balance, earned, owns, wearing, isUnlocked, buy, toggleWear, payTrick, onWallet, TRICK_PRICE } from '@dfy/pip-core/wallet';
+import { connectWallet } from './wallet-store';
 
 const $ = <T extends Element>(sel: string) => document.querySelector<T>(sel)!;
 const paused = $<HTMLInputElement>('[data-paused]');
@@ -11,6 +13,7 @@ const status = $('[data-status]');
 const hostEl = $('[data-host]');
 const siteRow = $('[data-site-row]');
 const callBtn = $<HTMLButtonElement>('[data-call]');
+const note = $('[data-note]');
 
 // Async main: the bundle is a classic script (IIFE), so no top-level await.
 void (async () => {
@@ -66,5 +69,45 @@ void (async () => {
     if (ok) setTimeout(() => window.close(), 700); // get out of the way so you can see him land
   });
 
+  // ---- Pocket: tokens he collected, the wardrobe, paid tricks ---------------------------
+  const btn = (label: string, act: string, id: string, disabled = false, on = false) =>
+    `<button type="button" class="pk${on ? ' on' : ''}" data-act="${act}" data-id="${id}"${disabled ? ' disabled' : ''}>${label}</button>`;
+  function renderWallet() {
+    const bal = balance(), w = wearing();
+    $('[data-balance]').textContent = String(bal);
+    const next = MILESTONES.find((m) => earned() < m.at);
+    $('[data-next]').textContent = next ? `${earned()}/${next.at}: ${next.reward}` : 'All unlocked';
+    $('[data-wardrobe]').innerHTML = ITEMS.map((it) => {
+      const worn = w[it.slot] === it.id;
+      const action = owns(it.id) ? btn(worn ? 'Take off' : 'Wear', 'wear', it.id, false, worn)
+        : !isUnlocked(it) ? btn(`At ${it.unlock} earned`, 'buy', it.id, true)
+        : btn(it.price ? `${it.price}` : 'Free', 'buy', it.id, bal < it.price);
+      return `<div class="row"><span>${it.name}</span>${action}</div>`;
+    }).join('');
+    $('[data-tricklist]').innerHTML = TRICKS.map((tr) => {
+      const locked = !isUnlocked(tr);
+      return `<div class="row"><span>${tr.name}</span>${btn(locked ? `At ${tr.unlock} earned` : 'Play', 'trick', tr.id, locked || !where?.active || bal < TRICK_PRICE)}</div>`;
+    }).join('');
+  }
+  $('.wallet').addEventListener('click', async (e) => {
+    const b = (e.target as Element).closest<HTMLButtonElement>('button[data-act]');
+    if (!b || b.disabled) return;
+    const id = b.dataset.id!;
+    if (b.dataset.act === 'buy') { if (buy(id)) note.textContent = 'He put it on.'; }
+    else if (b.dataset.act === 'wear') toggleWear(id);
+    else if (b.dataset.act === 'trick' && tab?.id !== undefined) {
+      const tr = TRICKS.find((x) => x.id === id)!;
+      b.disabled = true;
+      // Charged only once he actually starts it (busy, hidden, or no Pip here: free).
+      const ok = await chrome.tabs.sendMessage<Msg, boolean>(tab.id, { type: 'pip:play', skit: tr.skit }).catch(() => false);
+      if (ok) { payTrick(id); note.textContent = `${tr.name}!`; setTimeout(() => window.close(), 600); }
+      else note.textContent = "He's busy right now. Try again in a moment.";
+    }
+    renderWallet();
+  });
+  onWallet(renderWallet);
+  await connectWallet();
+
   render();
+  renderWallet();
 })();

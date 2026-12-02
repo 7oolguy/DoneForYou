@@ -6,7 +6,11 @@ Pip, the DoneForYou robot, on every page. He lives in the tab you're looking at:
 
 The same skits as on the DoneForYou site, from `@dfy/pip-core` (`skits.ts`, `skits-more.ts`, `skits-fun.ts`): small ambient moments (stretch, yawn, sneeze, drink, antenna check, chest tap, self-fix, dress-up) and bigger ones while he roams (drop the wrench, dance, pet spark, battery, rocket), plus reactions: hover a link (startle / sign with its domain), park the cursor near him (tag), copy text (thumbs-up), come back to the tab (welcome), Konami code or type "pip" (secret), OS theme switch, scroll past the bottom (bumper), click him fast (giggles, then grumpy). Their effects draw in his shadow root, never in the page; the one page touch is the bumper, a short animation that pushes the page back up.
 
-Not yet here: nap (builds a hammock under a card) and highlight (marks your selection), which still draw into the page; and the site-only ones (fix/trip/construction on its cards, tool deliveries, coins).
+Also: **nap** (idle a while: he builds a hammock under a card, or dozes off; any input wakes him) and **highlight** (select some text: he marks it with his pen). Things anchored to the page (hammock, marks, coins) live in layers inside his shadow root that follow the scroll, so the page itself is never touched. Site-only, not here: fix/trip/construction on the site's cards, tool deliveries.
+
+## Coins and wardrobe
+
+Now and then a coin lands on a card; he flies over and drops it in his piggy bank (or click it first). Tokens are spent in the popup: wardrobe items (he wears them in every tab) and tricks on demand, charged only once he actually starts one. Milestones (5 / 15 / 30 / 50 earned) unlock the rocket, the backflip, the crown and a gold finish. Same rules as the site's pocket, separate balance, kept in `chrome.storage.local`.
 
 ## Tricks
 
@@ -50,7 +54,7 @@ Open `chrome://extensions`, enable Developer mode, click **Load unpacked** and p
 
 - **Content script on http/https pages**: mounts Pip in a closed shadow root at the end of `<html>`. Looks at element positions (where to perch, what to play with), never at page text or form values. Never changes the page: tricks are temporary animations (see Tricks). Not injected into `chrome://` pages, the Web Store or iframes.
 - **`activeTab` + `scripting`**: only when you click **Call Pip** on a tab that doesn't have him yet (opened before install), to inject him there. No access to any tab you didn't click on.
-- **`storage` permission**: three settings in `chrome.storage.local` (paused, tricks on/off, sites he stays off) plus which tab he's in (`chrome.storage.session`).
+- **`storage` permission**: three settings in `chrome.storage.local` (paused, tricks on/off, sites he stays off), the wallet (tokens, wardrobe), recent trick cancels, plus which tab he's in (`chrome.storage.session`).
 - **No network requests, no analytics, no accounts.** Nothing leaves your browser.
 
 ## Layout
@@ -59,6 +63,7 @@ Open `chrome://extensions`, enable Developer mode, click **Load unpacked** and p
 | --- | --- |
 | `src/content.ts` | Shadow-DOM host, generic page map for the brain, arrive/leave |
 | `src/background.ts` | One Pip per browser: tracks the active tab, hands him over on tab/window switch |
-| `src/popup.ts`, `static/popup.html` | Call Pip, pause everywhere, tricks on/off, hide on this site |
+| `src/popup.ts`, `static/popup.html` | Call Pip, pause everywhere, tricks on/off, hide on this site, pocket (balance, wardrobe, tricks) |
+| `src/wallet-store.ts` | Wallet in `chrome.storage.local`, synced across tabs and the popup |
 | `src/settings.ts` | Settings storage and message types |
 | `build.mjs` | Rolldown: one IIFE per entry, `pip.css` inlined as text, static files copied |
