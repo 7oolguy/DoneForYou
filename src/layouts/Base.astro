@@ -52,9 +52,13 @@ const ogImage = new URL(href('/og.png'), Astro.site).href; // rendered from scri
       // coming back home from another page of the site (logo, back button) skips it, a reload replays it.
       try {
         const nav = performance.getEntriesByType('navigation')[0];
+        // Pages share one origin with the user's other repos, so the referrer path must be inside this site too.
+        // A bare "/base" (no trailing slash, e.g. local preview) still counts as inside/home.
+        const slash = (p) => p.endsWith('/') ? p : p + '/';
+        const ref = document.referrer && new URL(document.referrer);
         const fromSite = nav?.type !== 'reload' && (nav?.type === 'back_forward' ||
-          (document.referrer && new URL(document.referrer).origin === location.origin));
-        if (location.pathname === home && !fromSite && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          (ref && ref.origin === location.origin && slash(ref.pathname).startsWith(slash(home))));
+        if (slash(location.pathname) === slash(home) && !fromSite && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
           document.documentElement.classList.add('dfy-intro-on');
         }
       } catch {}</script>
