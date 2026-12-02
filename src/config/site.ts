@@ -1,6 +1,6 @@
 /**
  * Site-wide settings. Every external link lives here so pages never hardcode URLs.
- * TODO: fill the donation link and swap the request demo for a real channel once decided. Empty strings hide the matching buttons.
+ * TODO: fill the donation link once decided. Empty strings hide the matching buttons.
  * Paid priority requests were removed until there is a payment flow (see TODO.md).
  */
 /**
@@ -18,7 +18,8 @@ export const site = {
   links: {
     github: 'https://github.com/7oolguy/DoneForYou',
     donate: '', // e.g. GitHub Sponsors / Ko-fi / Buy Me a Coffee
-    request: href('/request'), // demo form; later e.g. a GitHub issue template
+    // GitHub issue form (.github/ISSUE_TEMPLATE/tool-request.yml). Fields can be pre-filled by id, e.g. &related=WallUp.
+    request: 'https://github.com/7oolguy/DoneForYou/issues/new?template=tool-request.yml',
   },
   /** The robot mascot. */
   mascot: { name: 'Pip' },

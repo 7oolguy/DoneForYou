@@ -85,7 +85,7 @@ const scope = {
       <h2>Need a tool that doesn’t exist yet?</h2>
       <p>Open a request. The most-wanted ones get built when there’s time, and published here free and open source, credited to you if you want.</p>
       {site.links.request
-        ? <a class="btn btn-primary" href={site.links.request}>Send a request</a>
+        ? <a class="btn btn-primary" href={site.links.request} target="_blank" rel="noopener">Send a request ↗</a>
         : <span class="soon">Coming soon</span>}
       <p class="fine">Requests have to be tool-sized and generic: no full apps, nothing tied to private data.</p>
     </div>

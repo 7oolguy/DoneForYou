@@ -36,7 +36,7 @@ const fmt = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en', { 
         {main ? `Download for ${main.label.split(' ')[0]}` : `Get ${tool.name}`}
       </button>
       {tool.repo && <a class="btn btn-ghost" href={tool.repo}>View source</a>}
-      <a class="btn btn-ghost" href={href(`/request?tool=${tool.slug}`)}>Request a change</a>
+      <a class="btn btn-ghost" href={`${site.links.request}&related=${encodeURIComponent(tool.name)}`} target="_blank" rel="noopener">Request a change ↗</a>
     </div>
     <div class="stage"><ToolVisual tool={tool} size="lg" /></div>
   </section>
