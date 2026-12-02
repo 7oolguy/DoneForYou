@@ -16,6 +16,11 @@
   --steel: #3d5a80;
   --hole: rgba(28, 27, 25, 0.16);
   --board: color-mix(in oklab, var(--bg) 90%, var(--text));
+  /* The pegboard surface and the hang tab (slot + metal peg), reused wherever something hangs. */
+  --pegboard: radial-gradient(circle, var(--hole) 2.6px, transparent 3.2px) 0 0 / 28px 28px, var(--board);
+  --peg: radial-gradient(circle at 46% 13px, #f4f6f9 0 1.5px, transparent 2px),
+         radial-gradient(circle at 50% 15px, #c3c9d2 0 3.5px, #6f7782 4.5px 5.5px, transparent 6px),
+         radial-gradient(ellipse 9px 5px at 50% 19px, rgba(0, 0, 0, 0.35), transparent 100%);
   --font: 'Archivo', ui-sans-serif, system-ui, sans-serif;
   --radius: 12px;
   --lift: cubic-bezier(0.22, 1, 0.36, 1);
@@ -73,7 +78,7 @@
      store: a tab on top with a slot, a metal peg through it. --- */
   & .tools .grid {
     padding: 72px 36px 44px; margin-inline: -36px; border-radius: 18px; gap: 72px 36px;
-    background: radial-gradient(circle, var(--hole) 2.6px, transparent 3.2px) 0 0 / 28px 28px, var(--board);
+    background: var(--pegboard);
   }
   @media (max-width: 760px) { & .tools .grid { padding: 60px 16px 28px; margin-inline: -16px; border-radius: 0; gap: 64px; } }
 
@@ -87,10 +92,7 @@
   & .card::before, & .spotlight::before, & .spotlight::after {
     content: ''; position: absolute; bottom: calc(100% - 1px); left: 50%; translate: -50% 0;
     width: 76px; height: 34px; pointer-events: none; border-radius: 16px 16px 0 0;
-    background:
-      radial-gradient(circle at 46% 13px, #f4f6f9 0 1.5px, transparent 2px),                       /* glint */
-      radial-gradient(circle at 50% 15px, #c3c9d2 0 3.5px, #6f7782 4.5px 5.5px, transparent 6px),   /* peg tip */
-      radial-gradient(ellipse 9px 5px at 50% 19px, rgba(0, 0, 0, 0.35), transparent 100%),          /* peg shadow */
+    background: var(--peg),                                                                         /* peg: glint, tip, shadow */
       radial-gradient(ellipse 18px 6.5px at 50% 15px, var(--board) 94%, transparent 100%),          /* slot */
       var(--surface);
   }
@@ -163,10 +165,6 @@
   & .chips li { font-family: var(--font); border-radius: 4px; }
   & .chips li:hover { border-color: var(--border); color: inherit; }
   & .note { font-size: 17px; }
-  /* Shipped: a list separated by hairlines. */
-  & .shipped { border: 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); border-radius: 0; background: none; }
-  & .shipped li + li { border-top: 1px solid var(--border); }
-  & .shipped a { padding-inline: 0; }
   & .shipped a:hover { background: none; }
   & .shipped .tool-icon { border: 0; background: none; }
   /* Principles and the contribution steps: no cards, just a hairline above each. */
@@ -183,6 +181,60 @@
   /* "Why free?": a closing statement on the page, not another panel. */
   & .why { padding: 0; border: 0; background: none; border-radius: 0; }
   & .why .quote { font-weight: 800; font-stretch: 112%; letter-spacing: -0.02em; max-width: 34ch; }
+
+  /* --- More pegboard, where things actually hang --- */
+  & .step-icon { color: var(--steel); }
+
+  /* Empty peg at the end of the shelf: a bare peg and the dashed outline of where a card would go. */
+  & .peg-empty {
+    position: relative; border-color: color-mix(in oklab, var(--text) 25%, transparent); border-radius: var(--radius);
+    color: var(--muted); background: color-mix(in oklab, var(--bg) 40%, transparent);
+  }
+  & .peg-empty::before {
+    content: ''; position: absolute; bottom: calc(100% + 2px); left: 50%; translate: -50% 0;
+    width: 40px; height: 30px; background: var(--peg); pointer-events: none;
+  }
+  & .peg-empty:hover { border-color: var(--accent); color: var(--accent); background: var(--surface); }
+  & .peg-empty svg { color: var(--steel); }
+
+  /* Tool page: the demo hangs on a pegboard band, framed like a hang card. */
+  & .top .stage {
+    position: relative; margin: 26px -36px 0; padding: 64px 36px 40px; border-radius: 18px; background: var(--pegboard);
+  }
+  & .top .stage::before {
+    content: ''; position: absolute; top: 31px; left: 50%; translate: -50% 0; width: 76px; height: 34px; border-radius: 16px 16px 0 0;
+    background: var(--peg), radial-gradient(ellipse 18px 6.5px at 50% 15px, var(--board) 94%, transparent 100%), var(--surface);
+  }
+  & .top .stage .viz {
+    border: 10px solid var(--surface); border-radius: var(--radius);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1), 0 16px 28px -14px rgba(0, 0, 0, 0.4);
+  }
+  @media (max-width: 760px) {
+    & .top .stage { margin-inline: -16px; padding: 56px 16px 28px; border-radius: 0; }
+    & .top .stage::before { top: 23px; }
+    & .top .stage .viz { border-width: 6px; }
+  }
+
+  /* About: shipped tools hang on a small board, one tag each. */
+  & .shipped {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 56px 28px;
+    padding: 60px 28px 32px; border: 0; border-radius: 18px; background: var(--pegboard);
+  }
+  & .shipped li + li { border-top: 0; }
+  & .shipped li {
+    position: relative; background: var(--surface); border-radius: var(--radius);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1), 0 12px 22px -12px rgba(0, 0, 0, 0.35); transform-origin: 50% -19px;
+  }
+  & .shipped li::before {
+    content: ''; position: absolute; bottom: calc(100% - 1px); left: 50%; translate: -50% 0; width: 76px; height: 34px;
+    border-radius: 16px 16px 0 0; pointer-events: none;
+    background: var(--peg), radial-gradient(ellipse 18px 6.5px at 50% 15px, var(--board) 94%, transparent 100%), var(--surface);
+  }
+  & .shipped li:hover { animation: dfy-sway 1.1s cubic-bezier(0.25, 1, 0.5, 1); }
+  & .shipped a { grid-template-columns: 44px minmax(0, 1fr); padding: 18px; }
+  & .shipped .when { grid-column: 2; white-space: normal; }
+  & .shipped .tool-icon { width: 44px; height: 44px; }
+  @media (max-width: 760px) { & .shipped { margin-inline: -16px; padding: 56px 16px 24px; border-radius: 0; } }
 }
 
 /* A damped swing: each pass smaller, ending at rest. Small peak (1.2deg ~ 10px at the buttons)
@@ -196,5 +248,5 @@
   100% { rotate: 0deg; }
 }
 @media (prefers-reduced-motion: reduce) {
-  :root[data-style='board'] .card:hover, :root[data-style='board'] .card:focus-within { animation: none; }
+  :root[data-style='board'] .card:hover, :root[data-style='board'] .card:focus-within, :root[data-style='board'] .shipped li:hover { animation: none; }
 }
