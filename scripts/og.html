@@ -1,0 +1,38 @@
+<!doctype html>
+<!--
+  Source of public/og.png (1200×630 Open Graph / social preview image).
+  Regenerate after editing (from the repo root):
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars \
+      --force-device-scale-factor=1 --window-size=1200,630 --screenshot=public/og.png "file://$PWD/scripts/og.html"
+  Colours are the site's dark-theme tokens (src/styles/global.css); Pip is public/mascot.svg.
+-->
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    display: flex; align-items: center; justify-content: space-between; gap: 40px;
+    box-sizing: border-box; padding: 72px 88px;
+    background: #121211; color: #efede8;
+    font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  }
+  .text { display: flex; flex-direction: column; gap: 22px; }
+  .eyebrow { font: 600 22px/1 ui-monospace, 'SF Mono', Menlo, monospace; color: #ff7148; letter-spacing: 0.06em; text-transform: uppercase; }
+  h1 { margin: 0; font-size: 96px; line-height: 1; font-weight: 800; letter-spacing: -0.03em; }
+  h1 em { font-style: normal; color: #ff7148; }
+  p { margin: 0; font-size: 32px; line-height: 1.35; color: #a19d94; max-width: 22ch; }
+  .url { margin-top: 14px; font: 24px/1 ui-monospace, 'SF Mono', Menlo, monospace; color: #a19d94; }
+  img { width: 300px; flex: none; }
+</style>
+</head>
+<body>
+  <div class="text">
+    <span class="eyebrow">Spare your tokens.</span>
+    <h1>Done<em>ForYou</em></h1>
+    <p>Small, free, open-source tools that each do one job well.</p>
+    <span class="url">7oolguy.github.io/DoneForYou</span>
+  </div>
+  <img src="../public/mascot.svg" alt="" />
+</body>
+</html>

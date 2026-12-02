@@ -28,7 +28,7 @@
 ## Site
 - [ ] Tool filtering/search by kind and tag (once there are enough tools).
 - [x] Favicon/logo (Pip, `public/favicon.svg`).
-- [ ] SEO: Open Graph image, sitemap (`@astrojs/sitemap`). (`site` URL in `astro.config.mjs` done.)
+- [x] SEO: Open Graph image (`public/og.png`, source `scripts/og.html`), sitemap (`@astrojs/sitemap`), canonical URLs.
 - [ ] Check light mode and mobile layout.
 - [ ] Install `@astrojs/check` and add `astro check` to the build.
 
