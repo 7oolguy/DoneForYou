@@ -3,7 +3,7 @@
  * Load intro: Pip's icon powers on, wakes, hops into the DoneForYou lock-up while the name types out.
  * Port of the Motion film "DoneForYou Intro", tightened to ~5 s for a page load.
  *
- * Shown once per browser session. Skipped for prefers-reduced-motion. Any click, tap or key skips it.
+ * Shown on every homepage load (not when arriving from another page of the site). Skipped for prefers-reduced-motion. Any click, tap or key skips it.
  * Visibility is decided before paint by the inline script in Base.astro (adds html.dfy-intro-on),
  * so the page never flashes underneath.
  */

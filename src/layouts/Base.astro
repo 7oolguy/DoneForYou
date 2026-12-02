@@ -42,15 +42,19 @@ const ogImage = new URL(href('/og.png'), Astro.site).href; // rendered from scri
     <meta name="generator" content={Astro.generator} />
     <title>{fullTitle}</title>
     <!-- Mark JS as available before paint so [data-reveal] hides only when it can be revealed. -->
-    <script is:inline>document.documentElement.classList.add('js');
+    <script is:inline define:vars={{ home: href('/') }}>document.documentElement.classList.add('js');
       // Visitors can hide the robot; remembered per browser. Applied before paint (no flash).
       try { if (localStorage.getItem('dfy-no-robot') === '1') document.documentElement.classList.add('no-robot'); } catch {}
       // The style switcher is gone; drop the leftover pick so it doesn't linger in storage.
       try { localStorage.removeItem('dfy-style'); } catch {}
-      // Load intro (components/Intro.astro): once per session, never for reduced motion.
+      // Load intro (components/Intro.astro): on every homepage load, never for reduced motion.
+      // Navigations are full page loads (cross-document view transitions), so this runs each time;
+      // coming back home from another page of the site (logo, back button) skips it, a reload replays it.
       try {
-        if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !sessionStorage.getItem('dfy-intro-seen')) {
-          sessionStorage.setItem('dfy-intro-seen', '1');
+        const nav = performance.getEntriesByType('navigation')[0];
+        const fromSite = nav?.type !== 'reload' && (nav?.type === 'back_forward' ||
+          (document.referrer && new URL(document.referrer).origin === location.origin));
+        if (location.pathname === home && !fromSite && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
           document.documentElement.classList.add('dfy-intro-on');
         }
       } catch {}</script>
