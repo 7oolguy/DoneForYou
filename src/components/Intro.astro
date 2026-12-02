@@ -1,0 +1,201 @@
+---
+/**
+ * Load intro: Pip's icon powers on, wakes, hops into the DoneForYou lock-up while the name types out.
+ * Port of the Motion film "DoneForYou Intro", tightened to ~5 s for a page load.
+ *
+ * Shown once per browser session. Skipped for prefers-reduced-motion. Any click, tap or key skips it.
+ * Visibility is decided before paint by the inline script in Base.astro (adds html.dfy-intro-on),
+ * so the page never flashes underneath.
+ */
+---
+
+<div class="dfy-intro" aria-hidden="true">
+  <div class="dfy-intro-lockup">
+    <div class="dfy-intro-icon">
+      <div class="dfy-intro-glow"></div>
+      <svg viewBox="442 112 156 156">
+        <defs>
+          <clipPath id="dfy-intro-c"><circle cx="520" cy="190" r="78" /></clipPath>
+          <clipPath id="dfy-intro-e0"><circle cx="496" cy="200" r="17" /></clipPath>
+          <clipPath id="dfy-intro-e1"><circle cx="544" cy="200" r="17" /></clipPath>
+        </defs>
+        <circle cx="520" cy="190" r="78" fill="#e2572b" />
+        <g clip-path="url(#dfy-intro-c)">
+          <line x1="520" y1="150" x2="520" y2="128" stroke="#f1ebe2" stroke-width="8" stroke-linecap="round" />
+          <circle cx="520" cy="122" r="10" fill="#f1ebe2" />
+          <circle class="dfy-intro-bulb" cx="520" cy="122" r="10" fill="#ffb547" />
+          <rect x="462" y="148" width="116" height="140" rx="50" fill="#f1ebe2" />
+          {[496, 544].map((x, i) => (
+            <>
+              <circle cx={x} cy="200" r="21" fill="#fff" stroke="#e2572b" stroke-width="8" />
+              <g clip-path={`url(#dfy-intro-e${i})`}>
+                <g class="dfy-intro-pupil"><circle cx={x} cy="200" r="9" fill="#e2572b" /></g>
+                <g class="dfy-intro-lid"><rect x={x - 18} y="181" width="36" height="40" fill="#f1ebe2" /></g>
+              </g>
+              <path class="dfy-intro-lash" d={`M${x - 13} 202 Q${x} 210 ${x + 13} 202`} fill="none" stroke="#e2572b" stroke-width="5" stroke-linecap="round" />
+            </>
+          ))}
+          <circle class="dfy-intro-dim" cx="520" cy="190" r="78" fill="#141414" />
+        </g>
+        <circle class="dfy-intro-ring" cx="520" cy="190" r="90" pathLength="1" transform="rotate(-90 520 190)"
+          fill="none" stroke="#ffb547" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 1" />
+      </svg>
+    </div>
+    <div class="dfy-intro-word">
+      <span class="dfy-intro-text"><span>Done</span><em>ForYou</em></span>
+      <i class="dfy-intro-caret"></i>
+      <!-- Path is set in px by measure(); a scaled viewBox would break the pathLength dash draw-on. -->
+      <svg class="dfy-intro-swoosh">
+        <path pathLength="1" fill="none" stroke="#ffb547" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 1" stroke-dashoffset="1" />
+      </svg>
+    </div>
+  </div>
+  <button class="dfy-intro-skip" type="button" tabindex="-1">Skip</button>
+</div>
+
+<style>
+  .dfy-intro { display: none; }
+  :global(html.dfy-intro-on) .dfy-intro {
+    position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; cursor: pointer;
+    background: radial-gradient(80% 75% at 50% 50%, transparent 50%, rgba(0, 0, 0, .55)),
+      radial-gradient(circle, #232220 2.2px, transparent 2.6px) 0 0 / 48px 48px, #141414;
+    /* Safety net: if the script never runs, get out of the way anyway. */
+    animation: dfy-intro-bail 0.4s 7s forwards;
+  }
+  :global(html.dfy-intro-play) { overflow: hidden; }
+  @keyframes dfy-intro-bail { to { opacity: 0; visibility: hidden; } }
+  .dfy-intro-lockup { display: flex; align-items: center; gap: 0.24em; font-size: clamp(44px, 9vw, 128px); }
+  .dfy-intro-icon { position: relative; width: 0.9em; height: 0.9em; flex: none; }
+  .dfy-intro-icon svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .dfy-intro-glow { position: absolute; inset: -160%; border-radius: 50%; background: radial-gradient(closest-side, rgba(226, 87, 43, .4), transparent); opacity: 0; }
+  .dfy-intro-word { position: relative; }
+  .dfy-intro-text {
+    display: block; white-space: pre; line-height: 1; color: #f1ebe2;
+    font: 800 1em/1 var(--font, system-ui, sans-serif); letter-spacing: -0.02em; clip-path: inset(0 100% 0 0);
+  }
+  .dfy-intro-text em { font-style: normal; color: #e2572b; }
+  .dfy-intro-caret { position: absolute; left: 0; top: 0.1em; width: 0.07em; height: 0.8em; border-radius: 1em; background: #e2572b; opacity: 0; }
+  .dfy-intro-swoosh { position: absolute; top: 0.98em; height: 0.18em; overflow: visible; }
+  .dfy-intro-skip {
+    position: absolute; right: 20px; bottom: 20px; padding: 8px 14px; border-radius: 999px; cursor: pointer;
+    font: 600 13px/1 var(--mono, ui-monospace, monospace); color: #a8a49b; background: transparent; border: 1px solid #2f2d2a;
+  }
+  .dfy-intro-skip:hover { color: #f1ebe2; border-color: #e2572b; }
+</style>
+
+<script>
+  // The film's render(t) ported to rAF: every property is a pure function of t, so skipping or a
+  // slow frame never desyncs anything. Times are the film's beats, compressed to ~5 s.
+  const root = document.querySelector<HTMLElement>('.dfy-intro');
+  const html = document.documentElement;
+
+  if (root && html.classList.contains('dfy-intro-on')) {
+    const q = <T extends Element = HTMLElement>(s: string) => root.querySelector(s) as T;
+    const qa = (s: string) => [...root.querySelectorAll<SVGElement>(s)];
+    const icon = q('.dfy-intro-icon'), glow = q('.dfy-intro-glow'), lockup = q('.dfy-intro-lockup');
+    const text = q('.dfy-intro-text'), caret = q('.dfy-intro-caret'), swoosh = q<SVGSVGElement>('.dfy-intro-swoosh');
+    const bulb = q<SVGElement>('.dfy-intro-bulb'), dim = q<SVGElement>('.dfy-intro-dim'), ring = q<SVGElement>('.dfy-intro-ring');
+    const lids = qa('.dfy-intro-lid'), lashes = qa('.dfy-intro-lash'), pupils = qa('.dfy-intro-pupil');
+
+    const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+    const seg = (t: number, a: number, b: number) => clamp01((t - a) / (b - a));
+    const lerp = (a: number, b: number, p: number) => a + (b - a) * p;
+    const eo = (x: number) => 1 - (1 - x) ** 3;
+    const eio = (x: number) => (x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2);
+    const eob = (x: number, k = 1.4) => 1 + (k + 1) * (x - 1) ** 3 + k * (x - 1) ** 2;
+
+    const END = 5.3;
+    let edges: number[] = [], dx0 = 0, size = 100, start = 0, done = false;
+
+    // Layout is measured once (after the face loads): char edges for the caret, and how far the
+    // icon sits from screen centre, so it can start there and hop into the lock-up.
+    const measure = () => {
+      const box = text.getBoundingClientRect(), r = document.createRange();
+      edges = [0];
+      text.querySelectorAll('span, em').forEach((el) => {
+        const node = el.firstChild as Text;
+        for (let i = 0; i < node.length; i++) { r.setStart(node, i); r.setEnd(node, i + 1); edges.push(r.getBoundingClientRect().right - box.left); }
+      });
+      icon.style.transform = ''; // rect must be the resting lock-up slot, not the current animated pose
+      const ib = icon.getBoundingClientRect();
+      dx0 = innerWidth / 2 - (ib.left + ib.width / 2);
+      size = ib.width;
+      const x1 = edges[4] + 4, w = edges[10] - edges[4] - 6, h = swoosh.getBoundingClientRect().height || 20;
+      swoosh.style.left = x1 + 'px';
+      swoosh.style.width = w + 'px';
+      swoosh.setAttribute('viewBox', `0 0 ${w} ${h}`);
+      swoosh.firstElementChild!.setAttribute('d', `M4 ${h * 0.3} Q${w / 2} ${h * 1.1} ${w - 4} ${h * 0.1}`);
+    };
+
+    const render = (t: number) => {
+      // Power on: ring traces round, face brightens, antenna lights.
+      const p = eio(seg(t, 0.1, 0.8));
+      ring.style.strokeDashoffset = String(1 - eo(seg(t, 0, 0.75)));
+      ring.style.opacity = String(1 - seg(t, 0.75, 1.1));
+      dim.style.opacity = String(lerp(0.55, 0, p));
+      bulb.style.opacity = String(seg(t, 0.65, 0.8) * (0.7 + 0.3 * Math.sin(t * 2.2)));
+
+      // Eyes open with overshoot; one blink while glancing about.
+      const blink = (a: number) => seg(t, a, a + 0.08) - seg(t, a + 0.09, a + 0.2);
+      const open = clamp01(eob(seg(t, 0.85, 1.2), 1.6)) * (1 - blink(1.95));
+      lids.forEach((l) => l.setAttribute('transform', `translate(0 ${-42 * open})`));
+      lashes.forEach((l) => (l.style.opacity = String(clamp01(1 - open * 3))));
+      let dx = lerp(0, -7, eio(seg(t, 1.25, 1.45)));
+      dx = lerp(dx, 7, eio(seg(t, 1.55, 1.75)));
+      dx = lerp(dx, 6, eio(seg(t, 2.2, 2.45)));
+      const dy = lerp(lerp(0, -2, eio(seg(t, 1.25, 1.45))), 3, eio(seg(t, 1.55, 2.45)));
+      pupils.forEach((g) => g.setAttribute('transform', `translate(${dx} ${dy})`));
+
+      // The hop: wind-up, arc from screen centre into the lock-up, land with overshoot.
+      const m = seg(t, 2.2, 3.0), mm = eio(m);
+      // Scale shares the slide's curve (so it shrinks *while* travelling), plus wind-up and landing bumps.
+      const s = lerp(2.4, 1, mm) + 0.1 * Math.sin(Math.PI * seg(t, 2.05, 2.35)) * (1 - m) - 0.08 * Math.sin(Math.PI * seg(t, 2.95, 3.25));
+      const y = -0.35 * size * Math.sin(Math.PI * mm);
+      icon.style.transform = `translate(${lerp(dx0, 0, mm)}px, ${y}px) rotate(${-12 * Math.sin(Math.PI * m)}deg) scale(${s})`;
+      glow.style.opacity = String(p * (0.85 + 0.15 * Math.sin(t * 2.1)));
+
+      // Typing: a letter every 90 ms; caret rides the edge, blinks, leaves. Then the underline.
+      const n = t < 3 ? 0 : Math.min(10, Math.floor((t - 3) / 0.09) + 1), e = edges[n] ?? 0;
+      text.style.clipPath = `inset(-0.3em calc(100% - ${e}px) -0.3em -0.3em)`;
+      const on = t < 3.9 || Math.floor((t - 3.9) / 0.5) % 2 === 0;
+      caret.style.opacity = String(seg(t, 2.85, 3) * (1 - seg(t, 4.5, 4.7)) * (on ? 1 : 0));
+      caret.style.transform = `translateX(${e + 6}px)`;
+      const sw = seg(t, 4.0, 4.35);
+      (swoosh.firstElementChild as SVGElement).style.strokeDashoffset = String(1 - eo(sw));
+      swoosh.style.opacity = sw > 0 ? '1' : '0'; // a round cap still paints a dot at offset 1
+
+      // Out: overlay fades while the lock-up eases toward the viewer.
+      const out = eio(seg(t, 4.8, END));
+      root.style.opacity = String(1 - out);
+      lockup.style.transform = `scale(${1 + 0.04 * out})`;
+    };
+
+    const finish = () => {
+      if (done) return;
+      done = true;
+      root.remove();
+      html.classList.remove('dfy-intro-on', 'dfy-intro-play');
+    };
+    // Skip: jump to the fade-out instead of cutting, so it never snaps.
+    const skip = () => { if (!done) start = Math.min(start, performance.now() - 4800); };
+    root.addEventListener('click', skip);
+    addEventListener('keydown', skip, { once: true });
+
+    const frame = (now: number) => {
+      const t = (now - start) / 1000;
+      render(t);
+      if (t >= END) finish(); else requestAnimationFrame(frame);
+    };
+
+    root.style.animation = 'none'; // script is alive: cancel the CSS safety net
+    html.classList.add('dfy-intro-play');
+    measure(); // provisional (fallback face) so the poster frame already sits at screen centre
+    render(0); // poster frame: dim icon, eyes shut, before fonts settle
+    // Wait for the wordmark's face (capped) so char edges are measured on the real glyphs.
+    Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 800))]).then(() => {
+      measure();
+      start = performance.now();
+      requestAnimationFrame(frame);
+    });
+  }
+</script>

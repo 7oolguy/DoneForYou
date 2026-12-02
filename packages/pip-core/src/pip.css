@@ -1,0 +1,348 @@
+/*
+ * Pip's styles: poses, moods, props, flight, skits. Shared by the site and the extension.
+ * Everything sits in @scope (svg.mascot): rules only reach his own parts, so short class
+ * names (.arm, .leg, .float, .it) can't leak into the host page. Inside @scope a plain
+ * selector only matches *descendants* of the root, so rules about the svg itself or its
+ * state classes (.docked, .flying, .perch, .happy...) must start with :scope.
+ * Keyframes can't live inside @scope, so they're global, below.
+ */
+@scope (svg.mascot) {
+  :scope{ display: block; width: 100%; height: auto; overflow: visible; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; outline: none; }
+  /* No blue focus ring on mouse/touch; keyboard users still get a clear outline. */
+  :scope:focus-visible{ outline: 2px dashed var(--accent, #e2572b); outline-offset: 6px; border-radius: 16px; }
+
+  /* Docked: hovering in the corner. transform-origin 0 0 makes the FLIP flight math simple. */
+  :scope.docked{ position: fixed; right: 20px; bottom: 18px; width: 92px; z-index: 50; }
+  :scope.docked, :scope.flying{ transform-origin: 0 0; }
+  /* Phones: smaller, and docked top-right, out of the thumb zone. */
+  @media (max-width: 640px) { :scope.docked{ width: 64px; right: 10px; bottom: auto; top: 64px; } }
+  :scope.docked .shadow, :scope.flying .shadow{ visibility: hidden; }
+  .thrusters{ opacity: 0; transition: opacity 0.2s; }
+  :scope.docked .thrusters, :scope.flying .thrusters{ opacity: 1; }
+  .thrusters path{ transform-box: fill-box; transform-origin: 50% 0; animation: flicker 0.18s ease-in-out infinite alternate; }
+
+  /* In flight: full-power flames, arms thrown up superhero-style. */
+  :scope.flying .thrusters path, :scope.boost .thrusters path{ animation: boost 0.09s ease-in-out infinite alternate; }
+  .arm{ transition: transform 0.3s cubic-bezier(0.3, 1.5, 0.5, 1); }
+  :scope.flying .arm-l{ animation: none; transform: rotate(125deg); }
+  :scope.flying .arm-r{ animation: none; transform: rotate(-125deg); }
+  /* Pivots use each part's own box (fill-box), not the viewBox origin: with a
+     non-zero viewBox, px origins land in the wrong place and parts drift. */
+  .shadow, .hop, .eye{ transform-box: fill-box; }
+  /* Arms pivot on the exact shoulder point in drawing coordinates (view-box). Not
+     fill-box: the right arm also holds hidden props, which would skew its box and
+     swing the arm around the wrong point. */
+  .arm{ transform-box: view-box; }
+  .shadow{ transform-origin: center; animation: shadow 4s ease-in-out infinite; }
+  .hop{ transform-origin: 50% 100%; }
+  .eye{ transform-origin: center; transition: transform 0.08s ease-in; }
+  :scope.blink .eye{ transform: scaleY(0.08); }
+
+  /* One 4s breath drives everything: body rises, shadow tightens, arms open slightly.
+     The antenna has no loop of its own; JS springs it in reaction to movement. */
+  .float{ animation: float 4s ease-in-out infinite; }
+  .arm-l{ transform-origin: 157px 200px; animation: breathe-l 4s ease-in-out infinite; }
+  .arm-r{ transform-origin: 303px 200px; animation: breathe-r 4s ease-in-out infinite; }
+  /* No CSS transform-origin on .antenna: it would also shift the JS-set
+     rotate(a 230 112) attribute and detach the antenna from the head. */
+
+  /* Click/tap: squash, jump, land; right arm waves; shadow shrinks while airborne. */
+  :scope.happy .hop{ animation: hop 0.7s cubic-bezier(0.3, 0.7, 0.3, 1); }
+  :scope.happy .shadow{ animation: shadow-hop 0.7s cubic-bezier(0.3, 0.7, 0.3, 1); }
+  :scope.happy .arm-r{ animation: wave 0.9s ease-in-out; }
+
+
+  /* ---- Skits (src/scripts/mascot-skits.ts) ---- */
+  .held-tool, .tool, .alert-mark, .sweat{ transform-box: fill-box; }
+  /* Items appear/disappear instantly: they're always swapped while his hand is hidden
+     behind his back (see .reach-back), so there's nothing to animate. */
+  .held-tool, .mug-r{ opacity: 0; }
+  :scope.holding .held-tool, :scope.has-mug .mug-r{ opacity: 1; }
+  /* Reach behind his back: the real right arm is drawn behind the body, so swinging it
+     inward hides the hand; a small rummaging wiggle sells it. */
+  :scope.reach-back .arm-r{ animation: none; transform: rotate(82deg); transition: transform 0.35s cubic-bezier(0.5, 0, 0.3, 1); }
+  :scope.reach-back .float{ animation: rummage 0.18s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 100%; }
+  /* Wrench is airborne (page-level copy flying): hide it but keep its geometry, so
+     the script can still read where the hand is and catch it there. */
+  :scope.tool-out .held-tool{ opacity: 0 !important; transition: none; }
+  :scope.reach .arm-r{ animation: none; transform: rotate(-22deg); transition: transform 0.18s ease-out; }
+  .tool{ transform-origin: center; }
+  /* Toss: dip (wind-up) then flick up. Arm transition is fast + springy for snap. */
+  :scope.windup .arm-r, :scope.tossing .arm-r{ animation: none; transition: transform 0.14s cubic-bezier(0.3, 1.6, 0.5, 1); }
+  :scope.windup .arm-r{ transform: rotate(12deg); }
+  :scope.tossing .arm-r{ transform: rotate(-55deg); }
+  /* Hammer: slow raise (ease-out), fast strike (ease-in) landing at 72% of the cycle,
+     small recoil. Cycle length must match HAMMER_MS / HAMMER_HIT in mascot-skits.ts. */
+  :scope.fixing .arm-r{ animation: hammer 0.34s infinite; }
+  :scope.fixing .float{ animation: recoil 0.34s infinite; }
+  /* Startle: quick jump of surprise on the double-take. */
+  :scope.startle .hop{ animation: startle 0.42s cubic-bezier(0.2, 0.9, 0.3, 1); }
+  /* Scared: eyes go wide, sweat drips, body trembles. Embarrassed: blush, sink a little. */
+  .blush, .sweat, .alert-mark{ opacity: 0; transition: opacity 0.25s; }
+  :scope.scared .eye{ transform: scale(1.2); }
+  :scope.scared .sweat{ opacity: 1; animation: drip 0.9s ease-in infinite; }
+  :scope.scared .float{ animation: shake 0.1s linear infinite; }
+  :scope.embarrassed .blush{ opacity: 0.9; }
+  :scope.embarrassed .float{ animation: sink 1s ease-out forwards; }
+  /* Alert: "!" pops above his head. */
+  .alert-mark{ transform: scale(0); transform-origin: 50% 100%; transition: opacity 0.2s, transform 0.35s cubic-bezier(0.3, 1.8, 0.5, 1); }
+  :scope.alert .alert-mark{ opacity: 1; transform: none; }
+
+  /* ---- Ambient moments (src/scripts/mascot-skits.ts) ---- */
+  .mouth{ transform-box: fill-box; }
+  .mouth{ opacity: 0; transform: scale(0.2); transform-origin: center; transition: opacity 0.15s, transform 0.25s ease-out; }
+  .mug{ opacity: 0; }
+
+  /* Stretch: both arms reach up, body lengthens on tiptoe. */
+  :scope.stretch .arm-l, :scope.stretch .arm-r{ animation: none; transition: transform 0.6s cubic-bezier(0.3, 1.2, 0.5, 1); }
+  :scope.stretch .arm-l{ transform: rotate(150deg); }
+  :scope.stretch .arm-r{ transform: rotate(-150deg); }
+  :scope.stretch .float{ animation: none; transform: translateY(-8px) scale(0.96, 1.06); transform-box: fill-box; transform-origin: 50% 100%; transition: transform 0.6s cubic-bezier(0.3, 1.2, 0.5, 1); }
+
+  /* Yawn: mouth opens wide and slow, eyes squeeze. */
+  :scope.yawn .mouth{ opacity: 1; transform: scale(1.1, 1.35); transition: opacity 0.2s, transform 0.9s ease-in-out; }
+  :scope.yawn .eye, :scope.drinking .eye{ transform: scaleY(0.35); transition: transform 0.25s; }
+
+  /* Antenna check: reaches up over his shoulder. */
+  :scope.antenna-check .arm-r{ animation: none; transform: rotate(-150deg); transition: transform 0.4s cubic-bezier(0.3, 1.4, 0.5, 1); }
+
+  /* Front arm swap (sip, chest tap): hide the real right arm, show the in-front copy. */
+  .front-arm{ opacity: 0; }
+  :scope.front .front-arm{ opacity: 1; }
+  :scope.front .arm-r{ opacity: 0; }
+
+  /* Sneeze: three growing "ah"s (mouth opens, eyes squint, head tips back), then
+     "CHOO": snaps forward toward the viewer with a squash, eyes shut, mouth wide. */
+  :scope.ah1 .float, :scope.ah2 .float, :scope.ah3 .float, :scope.achoo .float{ animation: none; transform-box: fill-box; transform-origin: 50% 100%; }
+  :scope.ah1 .float, :scope.ah2 .float, :scope.ah3 .float{ transition: transform 0.45s cubic-bezier(0.3, 0.6, 0.4, 1); }
+  :scope.ah1 .float{ transform: rotate(-3deg) translateY(-2px); }
+  :scope.ah2 .float{ transform: rotate(-5deg) translateY(-3px); }
+  :scope.ah3 .float{ transform: rotate(-8deg) translateY(-6px) scale(0.99, 1.03); }
+  :scope.ah1 .mouth, :scope.ah2 .mouth, :scope.ah3 .mouth{ opacity: 1; transition: opacity 0.15s, transform 0.4s ease-out; }
+  :scope.ah1 .mouth{ transform: scale(0.45); }
+  :scope.ah2 .mouth{ transform: scale(0.65, 0.75); }
+  :scope.ah3 .mouth{ transform: scale(0.85, 1.05); }
+  :scope.ah1 .eye, :scope.ah2 .eye, :scope.ah3 .eye{ transition: transform 0.35s ease-out; }
+  :scope.ah1 .eye{ transform: scaleY(0.62); }
+  :scope.ah2 .eye{ transform: scaleY(0.42); }
+  :scope.ah3 .eye{ transform: scaleY(0.25); }
+  :scope.achoo .float{ animation: achoo 0.7s cubic-bezier(0.2, 0.9, 0.3, 1); }
+  :scope.achoo .eye{ transform: scaleY(0.06); transition: transform 0.04s; }
+  :scope.achoo .mouth{ opacity: 1; transform: scale(1.2, 0.75); transition: transform 0.04s; }
+  /* Sniff: two little upward squashes after the sneeze. */
+  :scope.sniff .float{ animation: sniff 0.24s ease-in-out 2; transform-box: fill-box; transform-origin: 50% 100%; }
+
+  /* Drink: mug comes up to belly height, straw appears, oil runs up the straw on each sip. */
+  :scope.drinking .mug{ opacity: 1; }
+  :scope.drinking .mouth{ opacity: 1; transform: scale(0.32); }
+  .straw-oil{ transition: stroke-dashoffset 0.35s ease-out; }
+  :scope.sipping .straw-oil{ stroke-dashoffset: 0; transition: stroke-dashoffset 0.5s ease-in; }
+  :scope.sipping .blush{ opacity: 0.45; }
+  :scope.sipping .float{ animation: none; transform: scale(1.015, 0.985); transform-box: fill-box; transform-origin: 50% 100%; transition: transform 0.4s; }
+
+  /* Stumble: foot catches on landing, pitches forward, catches himself, settles. */
+  :scope.stumble .hop{ animation: stumble 0.8s cubic-bezier(0.3, 0.8, 0.4, 1); }
+
+  /* ---- Props (src/scripts/mascot-jobs.ts) ---- */
+  /* Each prop exists on the real arm and on the front arm; only the visible arm's copy shows. */
+  .it{ opacity: 0; }
+  :scope.hold-book .it-book, :scope.hold-cloth .it-cloth, :scope.hold-can .it-can, :scope.hold-pen .it-pen, :scope.hold-box .it-box,
+  :scope.hold-driver .it-driver, :scope.hold-brush .it-brush, :scope.hold-thumb .it-thumb, :scope.hold-pig .it-pig, :scope.hold-longbrush .it-longbrush,
+  :scope.hold-flashlight .it-flashlight, :scope.hold-remote .it-remote, :scope.hold-magnifier .it-magnifier, :scope.hold-popcorn .it-popcorn{ opacity: 1; }
+  :scope.reading .page-lines{ animation: read 1.2s steps(2) infinite; }
+  /* Arm poses for jobs. */
+  :scope.point-r .arm-r{ animation: none; transform: rotate(-95deg); transition: transform 0.35s cubic-bezier(0.3, 1.5, 0.5, 1); }
+  :scope.point-l .arm-l{ animation: none; transform: rotate(95deg); transition: transform 0.35s cubic-bezier(0.3, 1.5, 0.5, 1); }
+  :scope.screwing .arm-r{ animation: screw 0.22s ease-in-out infinite alternate; }
+  :scope.painting .arm-r{ animation: none; transform: rotate(-152deg); transition: transform 0.3s ease-out; } /* long brush raised up-right, over his head */
+  /* Push: leans into the card on his left (.pushing) or right (.pushing-r), arm out. */
+  :scope.pushing .float, :scope.pushing-r .float{ animation: none; transform-box: fill-box; transform-origin: 50% 100%; transition: transform 0.2s; }
+  :scope.pushing .float{ transform: rotate(-9deg) scale(1.03, 0.96); }
+  :scope.pushing-r .float{ transform: rotate(9deg) scale(1.03, 0.96); }
+  :scope.pushing .arm-l{ animation: none; transform: rotate(70deg); }
+  :scope.pushing-r .arm-r{ animation: none; transform: rotate(-70deg); }
+  :scope.grunt .float{ transform-box: fill-box; transform-origin: 50% 100%; }
+  :scope.pushing.grunt .float{ animation: grunt-l 0.3s ease-out; }
+  :scope.pushing-r.grunt .float{ animation: grunt-r 0.3s ease-out; }
+  :scope.grunt:not(.pushing):not(.pushing-r) .float{ animation: nod 0.3s ease-out; }
+
+  /* Nap: eyes shut, slumped, slow breathing. */
+  :scope.nap .eye{ transform: scaleY(0.06); transition: transform 0.6s; }
+  :scope.nap .float{ animation: snore 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+  :scope.nap .antenna{ opacity: 0.85; }
+  /* Dozing on his feet: head droops forward, slow heavy breaths. */
+  :scope.doze .float{ animation: doze 3.4s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+  :scope.interested .eye{ transform: scale(1.12); transition: transform 0.2s; }
+
+  /* ---- Extras (mascot-extras.ts) ---- */
+  /* Accessories: one at a time; hats that cover the antenna hide it. */
+  .acc{ opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; }
+  :scope.acc-glasses .acc-glasses-g, :scope.acc-shades .acc-shades-g, :scope.acc-cap .acc-cap-g, :scope.acc-beanie .acc-beanie-g,
+  :scope.acc-party .acc-party-g, :scope.acc-santa .acc-santa-g, :scope.acc-nightcap .acc-nightcap-g, :scope.acc-hardhat .acc-hardhat-g,
+  :scope.acc-headphones .acc-headphones-g, :scope.acc-crown .acc-crown-g, :scope.acc-bowtie .acc-bowtie-g,
+  :scope.acc-police .acc-police-g, :scope.acc-3d .acc-3d-g{ opacity: 1; animation: acc-pop 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
+  :scope.acc-beanie .antenna, :scope.acc-party .antenna, :scope.acc-santa .antenna, :scope.acc-nightcap .antenna, :scope.acc-hardhat .antenna, :scope.acc-crown .antenna, :scope.acc-police .antenna{ opacity: 0; }
+  /* Munching (popcorn at the movies): mouth opens and closes. */
+  :scope.munch .mouth{ opacity: 1; animation: munch 0.26s ease-in-out infinite alternate; }
+  /* Covering his eyes (scary scene): both front arms up over the face. */
+  :scope.cover .front-arm, :scope.cover .front-arm-l{ opacity: 1; transform-box: view-box; transition: transform 0.25s ease-out; }
+  :scope.cover .arm-l, :scope.cover .arm-r{ opacity: 0; }
+  :scope.cover .front-arm{ transform: rotate(-128deg); transform-origin: 308px 205px; }
+  :scope.cover .front-arm-l{ transform: rotate(128deg); transform-origin: 152px 205px; }
+  :scope.cover .front-arm .it, :scope.cover .front-arm .mug{ opacity: 0 !important; }
+  /* Gold finish (wardrobe, 50-token milestone): warms the whole body toward gold. */
+  :scope.acc-gold .tilt{ filter: sepia(0.7) saturate(2.4) hue-rotate(-8deg) brightness(1.04); }
+  /* Battery low: dim and slow. */
+  :scope.low-battery .tilt{ filter: saturate(0.35) brightness(0.8); transition: filter 0.6s; }
+  :scope.low-battery .float{ animation-duration: 8s; }
+  :scope.low-battery .eye{ transform: scaleY(0.55); transition: transform 0.6s; }
+  /* Giggle (tickle) and grumpy. */
+  :scope.giggle .float{ animation: giggle 0.12s linear infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+  :scope.giggle .eye{ transform: scaleY(0.3); }
+  /* Backflip (secret trick). */
+  :scope.backflip .hop{ animation: backflip 0.9s cubic-bezier(0.3, 0.7, 0.3, 1); transform-origin: 50% 55%; }
+  :scope.costume-on .acc{ opacity: 0; }
+  /* Front left arm: hidden unless a pose needs it. */
+  .front-arm-l{ opacity: 0; }
+  :scope.front-l .front-arm-l{ opacity: 1; }
+  :scope.front-l .arm-l{ opacity: 0; }
+  /* Grab and throw him while he's roaming. */
+  :scope.docked{ cursor: grab; touch-action: none; }
+  :scope.dragging{ cursor: grabbing; }
+  :scope.dragging .arm-l{ animation: flail-l 0.3s ease-in-out infinite alternate; }
+  :scope.dragging .arm-r{ animation: flail-r 0.3s ease-in-out -0.15s infinite alternate; }
+  :scope.dragging .leg{ animation: dangle 0.35s ease-in-out infinite alternate; }
+
+  /* Angry (someone broke his card): brows down, eyes narrow, fist shaking. */
+  .brows{ opacity: 0; transition: opacity 0.15s; }
+  :scope.angry .brows{ opacity: 1; }
+  :scope.angry .eye{ transform: scaleY(0.75); transition: transform 0.15s; }
+  :scope.fist .arm-r{ animation: fist 0.16s ease-in-out infinite alternate; }
+  :scope.carry .arm-l, :scope.carry .arm-r{ animation: none; transition: transform 0.25s; }
+  :scope.carry .arm-l{ transform: rotate(40deg); }
+  :scope.carry .arm-r{ transform: rotate(-40deg); }
+
+  /* ---- Dance (mascot-jobs.ts) ---- */
+  .costume{ opacity: 0; }
+  :scope.costume-on .costume{ opacity: 1; }
+  :scope.costume-on .antenna{ opacity: 0; } /* under the top hat */
+  :scope.dancing .float{ animation: none; }
+  :scope.dancing .thrusters{ opacity: 0; }
+  :scope.dancing .eye{ transform: scaleY(0.45); transition: transform 0.2s; }
+  :scope.dancing .arm-l{ animation: dance-arm-l 0.5s ease-in-out infinite alternate; }
+  :scope.dancing .arm-r{ animation: dance-arm-r 0.5s ease-in-out -0.25s infinite alternate; }
+  :scope.dancing .leg-l{ animation: kick 0.5s ease-in-out infinite alternate; }
+  :scope.dancing .leg-r{ animation: kick 0.5s ease-in-out -0.25s infinite alternate; }
+
+  /* ---- Roaming poses (src/scripts/mascot-brain.ts) ---- */
+  /* Resting on something: no hover bob, thrusters off. */
+  :scope.perch .float, :scope.ride .float, :scope.hang .float{ animation: none; }
+  :scope.perch .thrusters, :scope.ride .thrusters, :scope.hang .thrusters, :scope.peek .thrusters{ opacity: 0; }
+  .leg{ transform-box: fill-box; transform-origin: 50% 10%; }
+  /* Perch: sitting on an edge, legs swinging out of sync. */
+  :scope.perch .leg{ animation: dangle 1.7s ease-in-out infinite alternate; }
+  :scope.perch .leg-r{ animation-delay: -0.85s; }
+  /* Ride: knees slightly bent, weight on the feet. */
+  :scope.ride .leg{ transform: scaleY(0.9); }
+  /* Hang: grips the edge with BOTH arms stretched up over his head (drawn in front of
+     the body, rubber-hose stretch), legs dangling and kicking a little. */
+  :scope.hang .arm-l, :scope.hang .arm-r{ opacity: 0; }
+  :scope.hang .front-arm, :scope.hang .front-arm-l{ opacity: 1; transform-box: view-box; }
+  :scope.hang .front-arm{ transform: rotate(-163deg) scaleY(2.05); transform-origin: 308px 205px; }
+  :scope.hang .front-arm-l{ transform: rotate(163deg) scaleY(2.05); transform-origin: 152px 205px; }
+  :scope.hang .front-arm .it, :scope.hang .front-arm .mug{ opacity: 0 !important; }
+  :scope.hang .antenna{ transform: rotate(16deg); transform-box: view-box; transform-origin: 230px 112px; }
+  :scope.hang .leg{ animation: dangle 2.4s ease-in-out infinite alternate; }
+  :scope.hang .leg-r{ animation-delay: -1.2s; }
+
+
+  /* ---- Scroll reactions (mascot-brain.ts) ---- */
+  /* Brace: hunkers down and squints against the wind, holding on to his perch. */
+  :scope.brace .float{ animation: none; transform: scale(1.06, 0.92); transform-box: fill-box; transform-origin: 50% 100%; transition: transform 0.2s; }
+  :scope.brace .eye{ transform: scaleY(0.45); }
+  :scope.brace .arm-l{ animation: none; transform: rotate(-25deg); }
+  :scope.brace .arm-r{ animation: none; transform: rotate(25deg); }
+  /* Flail: blown free, arms and legs windmilling. */
+  :scope.flail .arm-l{ animation: flail-l 0.16s ease-in-out infinite alternate; }
+  :scope.flail .arm-r{ animation: flail-r 0.16s ease-in-out -0.08s infinite alternate; }
+  :scope.flail .leg{ animation: dangle 0.22s ease-in-out infinite alternate; }
+  /* End of page: leans back on one foot, then points up ("back to the top"). */
+  :scope.lean .float{ animation: none; transform: rotate(-7deg); transform-box: fill-box; transform-origin: 50% 100%; transition: transform 0.4s ease-out; }
+  :scope.point-up .arm-r{ animation: none; transform: rotate(-168deg); transition: transform 0.4s cubic-bezier(0.3, 1.5, 0.5, 1); }
+  /* Elevator: a friendly wave as a section passes. */
+  :scope.waving .arm-r{ animation: wave 0.9s ease-in-out; }
+  /* Present: "ta-da!", both arms out toward what he made. */
+  :scope.present .arm-l{ animation: none; transform: rotate(70deg); transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
+  :scope.present .arm-r{ animation: none; transform: rotate(-70deg); transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
+
+  /* On dark backgrounds a black shadow vanishes; deepen it a bit. */
+  @media (prefers-color-scheme: dark) { .shadow{ fill-opacity: 0.45; } }
+}
+
+/* ---- Keyframes ---- */
+@keyframes flicker { to { transform: scaleY(0.7); } }
+@keyframes boost { from { transform: scaleY(1.5); } to { transform: scaleY(2.1); } }
+@keyframes float { 50% { transform: translateY(-5px); } }
+@keyframes shadow { 50% { transform: scale(0.92); opacity: 0.75; } }
+@keyframes shadow-hop { 45% { transform: scale(0.65); opacity: 0.4; } }
+@keyframes breathe-l { 50% { transform: rotate(5deg); } }
+@keyframes breathe-r { 50% { transform: rotate(-5deg); } }
+@keyframes hop {
+  0% { transform: none; }
+  18% { transform: scale(1.08, 0.9); }
+  45% { transform: translateY(-34px) scale(0.95, 1.06); }
+  75% { transform: scale(1.06, 0.94); }
+  100% { transform: none; }
+}
+@keyframes wave {
+  0%, 100% { transform: rotate(0); }
+  25%, 75% { transform: rotate(-125deg); }
+  50% { transform: rotate(-150deg); }
+}
+@keyframes rummage { from { transform: rotate(1.5deg); } to { transform: rotate(-1deg) translateY(1px); } }
+@keyframes hammer {
+  0% { transform: rotate(-30deg); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  55% { transform: rotate(-105deg); animation-timing-function: cubic-bezier(0.7, 0, 1, 0.6); }
+  72% { transform: rotate(-18deg); animation-timing-function: ease-out; }
+  85% { transform: rotate(-26deg); }
+  100% { transform: rotate(-30deg); }
+}
+@keyframes recoil { 72% { transform: translate(-1px, 1px); } 80% { transform: none; } }
+@keyframes startle { 30% { transform: translateY(-16px) scale(0.96, 1.05); } 65% { transform: scale(1.05, 0.95); } }
+@keyframes drip { from { transform: translateY(-4px); } to { transform: translateY(12px); opacity: 0.2; } }
+@keyframes shake { 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
+@keyframes sink { to { transform: translateY(6px) scale(0.97); } }
+@keyframes achoo {
+  0% { transform: rotate(-8deg) translateY(-6px); }
+  12% { transform: rotate(5deg) translateY(7px) scale(1.09, 0.88); }
+  35% { transform: rotate(-3deg) translateY(-2px) scale(0.97, 1.03); }
+  60% { transform: rotate(1deg); }
+  100% { transform: none; }
+}
+@keyframes sniff { 50% { transform: translateY(-2px) scale(0.98, 1.02); } }
+@keyframes stumble {
+  15% { transform: rotate(22deg) translateY(2px); }
+  35% { transform: rotate(28deg) translate(6px, 6px) scale(1.04, 0.94); }
+  60% { transform: rotate(-9deg); }
+  80% { transform: rotate(3deg); }
+}
+@keyframes read { 50% { opacity: 0.4; } }
+@keyframes screw { from { transform: rotate(-58deg); } to { transform: rotate(-72deg); } }
+@keyframes grunt-l { 40% { transform: rotate(-13deg) scale(1.07, 0.9); } }
+@keyframes grunt-r { 40% { transform: rotate(13deg) scale(1.07, 0.9); } }
+@keyframes nod { 45% { transform: rotate(4deg) translateY(2px); } }
+@keyframes snore { 50% { transform: scale(1.03, 0.97) translateY(2px); } }
+@keyframes doze { 0%, 100% { transform: rotate(5deg) translateY(3px) scale(1.02, 0.96); } 50% { transform: rotate(8deg) translateY(5px) scale(1.03, 0.94); } }
+@keyframes acc-pop { from { transform: translateY(-14px) scale(0.7); opacity: 0; } }
+@keyframes munch { from { transform: scale(0.25); } to { transform: scale(0.55, 0.4); } }
+@keyframes giggle { 25% { transform: rotate(-5deg); } 75% { transform: rotate(5deg); } }
+@keyframes backflip { 15% { transform: scale(1.08, 0.88); } 50% { transform: translateY(-70px) rotate(-180deg); } 85% { transform: rotate(-360deg) scale(1.06, 0.92); } 100% { transform: rotate(-360deg); } }
+@keyframes fist { from { transform: rotate(-150deg); } to { transform: rotate(-118deg); } }
+@keyframes dance-arm-l { from { transform: rotate(25deg); } to { transform: rotate(150deg); } }
+@keyframes dance-arm-r { from { transform: rotate(-150deg); } to { transform: rotate(-25deg); } }
+@keyframes kick { from { transform: rotate(-28deg); } to { transform: rotate(16deg); } }
+@keyframes dangle { from { transform: rotate(-16deg); } to { transform: rotate(12deg); } }
+@keyframes limp-l { from { transform: rotate(-8deg); } to { transform: rotate(10deg); } }
+@keyframes limp-r { from { transform: rotate(8deg); } to { transform: rotate(-10deg); } }
+@keyframes flail-l { from { transform: rotate(50deg); } to { transform: rotate(140deg); } }
+@keyframes flail-r { from { transform: rotate(-50deg); } to { transform: rotate(-140deg); } }

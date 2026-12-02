@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pip · Characters</title>
+<style>
+  :root { --bg: #fbf8f3; --text: #1c1b19; --muted: #6b6860; --border: #e6e0d6; --surface: #fff; --accent: #e2572b; color-scheme: light dark; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #161513; --text: #f1ebe2; --muted: #9a958c; --border: #2e2c28; --surface: #1e1d1b; --accent: #ff7148; } }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 32px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p { color: var(--muted); margin: 0 0 16px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin: 20px 0; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: grid; gap: 8px; justify-items: center; }
+  .card.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .card svg { width: 90px; height: 113px; overflow: visible; }
+  .card b { font-size: 14px; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  button { font: 600 13px/1 system-ui, sans-serif; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text); cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .note { min-height: 1.5em; margin-top: 12px; }
+  .note.err { color: #d6453a; }
+  .ai, .paste { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+  .ai ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+  .paste { display: grid; gap: 10px; }
+  .paste[hidden], .ai[hidden] { display: none; }
+  textarea { width: 100%; box-sizing: border-box; font: 12px/1.4 ui-monospace, Menlo, monospace; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); resize: vertical; }
+  textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  details { margin-top: 28px; color: var(--muted); }
+  details summary { cursor: pointer; color: var(--text); }
+  code { font: 13px ui-monospace, Menlo, monospace; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Characters</h1>
+  <p>Pick who keeps you company, or import your own drawing.</p>
+  <div class="actions">
+    <button type="button" class="primary" data-ai>Make one with AI</button>
+    <button type="button" data-paste-open>Paste SVG</button>
+    <button type="button" data-import>Import .svg…</button>
+    <button type="button" data-template>Download template</button>
+    <input type="file" accept=".svg,image/svg+xml" data-file hidden>
+  </div>
+  <div class="ai" data-ai-steps hidden>
+    <ol>
+      <li>The prompt is copied. Paste it into any AI chat (ChatGPT, Claude, Gemini…).</li>
+      <li>Answer its questions: what your character is, its vibe, colors, features.</li>
+      <li>Copy the SVG it gives you and come back here: <b>Paste SVG</b>.</li>
+    </ol>
+  </div>
+  <div class="paste" data-paste hidden>
+    <textarea data-paste-text rows="6" placeholder="Paste the &lt;svg …&gt; here" aria-label="SVG code"></textarea>
+    <div class="actions"><button type="button" class="primary" data-paste-go>Use this character</button><button type="button" data-paste-cancel>Cancel</button></div>
+  </div>
+  <p class="note" data-note aria-live="polite"></p>
+  <div class="grid" data-grid></div>
+  <details>
+    <summary>How to make a character</summary>
+    <p>Start from the template (it's Pip). Redraw the shapes in any vector editor, but keep the <code>viewBox</code> and the class names: animations pivot on Pip's coordinates and move parts by class. Required: <code>.hop</code>, <code>.float</code>, <code>.tilt</code>, <code>.antenna</code>, <code>.arm-l</code>, <code>.arm-r</code> and at least one <code>.eye</code> with a <code>.pupil</code>. Anything you delete (props, hats, mouth, legs, thrusters) is borrowed from Pip. Plain drawing only: scripts, links, images and CSS <code>url()</code>s are removed. Max 200 KB.</p>
+  </details>
+</main>
+<script src="characters.js"></script>
+</body>
+</html>

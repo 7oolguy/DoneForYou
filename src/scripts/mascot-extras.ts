@@ -4,10 +4,13 @@
 //  2. Building a tool live: assembles parts on a card, first test fails, second works.
 // 15. Throwing him: grab, drag (he dangles and swings), let go: physics, bounces, dizzy, laughs.
 // 21. Hide and seek: hides behind a card with his antenna poking out; find him.
-import { bots, reduced, MAX_PUPIL, comeHome, robotOff, type Bot } from './mascot';
-import { pilot, flyTo, haltFlight, toOffset, setPose, goToSpot, origin } from './mascot-pilot';
-import { isClear, twinkle, remember, CARDS, brainBusy } from './mascot-brain';
+import { bots, reduced, MAX_PUPIL, comeHome, robotOff, type Bot } from '@dfy/pip-core/mascot';
+import { pilot, flyTo, haltFlight, toOffset, setPose, goToSpot, origin } from '@dfy/pip-core/pilot';
+import { isClear, twinkle, remember, brainBusy } from '@dfy/pip-core/brain';
+import { enableThrowing } from '@dfy/pip-core/throw';
+import { CARDS } from './pip-site';
 import { add as addTokens, reset as resetTokens, type TokenEvent } from './tokens';
+import { spawnCoin, hasCoin, startCoins } from '@dfy/pip-core/coins';
 import {
   skits, run, step, Aborted, currentToken, onCleanup, overlay, sparks, dust, lookAt,
   setMood, fromBack, toBack, armTo, MOODS, pt, isRunning, forcePlay, devButton, onCard,
@@ -43,122 +46,9 @@ function say(anchor: Element, text: string, ms = 1600) {
 }
 
 // =====================================================================================
-// 1. Token coins
+// 1. Token coins: live in @dfy/pip-core/coins (shared with the extension).
 // =====================================================================================
-// The count itself lives in tokens.ts (shared with the pocket UI and downloads).
 const addToken = () => addTokens(1);
-
-const COIN_SVG = `<svg viewBox="0 0 40 40" width="100%" height="100%"><circle cx="20" cy="20" r="17" fill="#ffcf5c" stroke="#c98a12" stroke-width="3"/>
-  <circle cx="20" cy="20" r="11" fill="none" stroke="#c98a12" stroke-width="2" stroke-dasharray="3 3"/>
-  <text x="20" y="26" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-weight="800" font-size="16" fill="#c98a12">T</text>
-  <path d="M10 13 Q14 8 19 8" stroke="#fffaf2" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>`;
-
-let coin: HTMLElement | null = null;
-let coinPos = { x: 0, y: 0 }; // page coordinates of the coin centre
-
-/** Drop a shiny coin on a clear spot of the page (sitting on a card's top edge). */
-function spawnCoin() {
-  if (coin) return;
-  const cards = [...document.querySelectorAll<HTMLElement>(CARDS)].filter((c) => onView(c, 120));
-  if (!cards.length) return;
-  const c = pickOne(cards).getBoundingClientRect();
-  const x = c.left + c.width * (0.2 + Math.random() * 0.6), y = c.top - 16;
-  coinPos = { x: x + scrollX, y: y + scrollY };
-  const el = document.createElement('div');
-  Object.assign(el.style, { position: 'absolute', left: `${coinPos.x - 14}px`, top: `${coinPos.y - 14}px`, width: '28px', height: '28px', zIndex: '3', cursor: 'pointer' });
-  el.innerHTML = COIN_SVG;
-  el.setAttribute('aria-label', 'A spare token');
-  el.setAttribute('role', 'button');
-  document.body.appendChild(el);
-  // Drops in with a bounce, then idles: slow spin (scaleX) + bob.
-  el.animate([{ transform: 'translateY(-40px) scale(0.4)', opacity: 0 }, { transform: 'translateY(4px) scale(1.1)', opacity: 1, offset: 0.6 }, { transform: 'none', opacity: 1 }], { duration: 500, easing: 'cubic-bezier(0.3, 1.4, 0.5, 1)' });
-  const svg = el.firstElementChild as SVGSVGElement;
-  svg.animate([{ transform: 'scaleX(1) translateY(0)' }, { transform: 'scaleX(0.15) translateY(-3px)' }, { transform: 'scaleX(1) translateY(0)' }], { duration: 1600, iterations: Infinity, easing: 'ease-in-out' });
-  coin = el;
-  // You can grab it first: it still goes to him, and he's delighted.
-  el.addEventListener('click', () => { void collectCoin(true); }, { once: true });
-  // He notices it after a moment, and keeps trying until he's free to go get it.
-  const tryCollect = () => {
-    if (coin !== el) return;
-    void run('collect');
-    setTimeout(tryCollect, 1500);
-  };
-  setTimeout(tryCollect, 1800 + Math.random() * 1500);
-}
-
-/**
- * Pockets the coin into his piggy bank: pulls the pig from behind his back, holds it out,
- * the coin arcs from where it was into the slot (clink!), the pig jiggles, "+1 · N saved",
- * pig goes back behind his back. `from` = where the coin is now (screen rect).
- */
-async function stashCoin(bot: Bot, t: number, from: DOMRect) {
-  await fromBack(bot, t, 'hold-pig');
-  setMood(bot, 'front', 'hold-pig');
-  await armTo(bot, t, 38, 420, 1.1);
-  const pig = bot.svg.querySelector('.front-arm .it-pig')!.getBoundingClientRect();
-  bot.flightLook = { x: MAX_PUPIL * 0.5, y: MAX_PUPIL * 0.8 };
-  const slot = { x: pig.left + pig.width * 0.45, y: pig.top + pig.height * 0.12 };
-  const fly = overlay(from.left, from.top, from.width, from.height, COIN_SVG);
-  await fly.animate([
-    { transform: 'translate(0,0) scale(1)', easing: 'cubic-bezier(0.2, 0.6, 0.4, 1)' },
-    { transform: `translate(${(slot.x - from.left - from.width / 2) * 0.5}px, ${Math.min(slot.y, from.top) - from.top - 70}px) scale(0.9) rotate(180deg)`, offset: 0.5, easing: 'cubic-bezier(0.5, 0, 1, 0.6)' },
-    { transform: `translate(${slot.x - from.left - from.width / 2}px, ${slot.y - from.top - from.height / 2}px) scale(0.35, 0.12) rotate(360deg)` },
-  ], { duration: 700, fill: 'forwards' }).finished.catch(() => {});
-  fly.remove();
-  live(t);
-  const n = addToken();
-  sparks(slot.x, slot.y, -Math.PI / 2);           // clink
-  for (const a of [30, 46, 32, 40]) await armTo(bot, t, a, 70, 0); // jiggle the pig
-  setMood(bot, 'front', 'hold-pig', 'happy');
-  say(bot.svg, `+1 \u00b7 ${n} token${n === 1 ? '' : 's'} saved`, 1600);
-  await step(t, 1100);
-  await armTo(bot, t, 0, 380, 0.8);
-  setMood(bot, 'hold-pig');
-  await toBack(bot, t, 'hold-pig');
-}
-
-/** You clicked the coin before he got there: it hops to him and he stashes it. */
-let clickedCoin: DOMRect | null = null;
-async function collectCoin(byYou = false) {
-  const el = coin;
-  if (!el) return;
-  coin = null;
-  const r = el.getBoundingClientRect();
-  el.remove();
-  if (byYou) { clickedCoin = r; void forcePlay('stash'); }
-}
-
-async function stash(bot: Bot, t: number) {
-  const r = clickedCoin;
-  clickedCoin = null;
-  if (!r) return;
-  setMood(bot, 'startle', 'happy');
-  say(bot.svg, 'Ooh, thanks!', 1100);
-  await step(t, 700);
-  setMood(bot);
-  await stashCoin(bot, t, r);
-  await goToSpot(); live(t);
-}
-
-async function collect(bot: Bot, t: number) {
-  if (!coin) return;
-  const { w, h } = size();
-  setMood(bot, 'alert'); bot.ant.v += 8;
-  const target = () => ({ x: coinPos.x - scrollX, y: coinPos.y - scrollY });
-  const c0 = target();
-  lookAt(bot, c0.x, c0.y);
-  await step(t, 800);
-  setMood(bot);
-  // Lands next to the coin, looking at it.
-  await flyTo(() => { const c = target(); return toOffset(c.x - w * 1.05, c.y - h * 0.75); }, 900); live(t);
-  if (!coin) { setMood(bot); await goToSpot(); live(t); return; }
-  const el = coin;
-  coin = null;
-  const r = el.getBoundingClientRect();
-  el.remove();
-  await stashCoin(bot, t, r);
-  await goToSpot(); live(t);
-}
 
 // =====================================================================================
 // 5. Beating the AI
@@ -557,147 +447,13 @@ function setupPhone() {
 }
 
 // =====================================================================================
-// 15. Grab and throw him
+// 15. Grab and throw him: lives in @dfy/pip-core/throw (shared with the extension).
 // =====================================================================================
-let justDragged = false;
-
-function enableThrowing(bot: Bot) {
-  const svg = bot.svg;
-  const GRAVITY = 2400;
-
-  svg.addEventListener('pointerdown', (down) => {
-    if (!pilot.bot || hiding || down.button !== 0) return;
-    down.preventDefault(); // no focus ring, no text selection starting under the pointer
-    const start = { x: down.clientX, y: down.clientY };
-    let dragging = false;
-    let grab = { x: 0, y: 0 };
-    const samples: { x: number; y: number; t: number }[] = [];
-    let swing = 0, swingV = 0, lastX = start.x;
-
-    const move = (e: PointerEvent) => {
-      if (!dragging) {
-        if (Math.hypot(e.clientX - start.x, e.clientY - start.y) < 6) return; // still a click
-        dragging = true;
-        pilot.interrupt?.();               // drop whatever he was doing
-        haltFlight();
-        pilot.busy = true;
-        try { svg.setPointerCapture(down.pointerId); } catch { /* pointer already gone */ }
-        const r = svg.getBoundingClientRect();
-        grab = { x: start.x - r.left, y: start.y - r.top };
-        svg.classList.add('dragging', 'scared');
-        document.documentElement.classList.add('no-select');
-        setPose('');
-        bot.ant.v += 8;
-        // Dangles from where you grabbed him; swings with your hand movement.
-        pilot.modifier = () => ({ rot: swing, pivotY: Math.min(0.9, Math.max(0.05, grab.y / r.height)) });
-      }
-      const now = performance.now();
-      samples.push({ x: e.clientX, y: e.clientY, t: now });
-      while (samples.length > 1 && now - samples[0].t > 120) samples.shift();
-      swingV += -(e.clientX - lastX) * 0.6;
-      lastX = e.clientX;
-      pilot.target = () => toOffset(e.clientX - grab.x, e.clientY - grab.y);
-      bot.flightLook = { x: 0, y: MAX_PUPIL };
-    };
-
-    // Pendulum for the dangle while dragging.
-    let raf = 0;
-    const swingLoop = () => {
-      swingV += -swing * 0.12; swingV *= 0.86; swing += swingV;
-      swing = Math.max(-50, Math.min(50, swing));
-      raf = requestAnimationFrame(swingLoop);
-    };
-    raf = requestAnimationFrame(swingLoop);
-
-    const up = () => {
-      removeEventListener('pointermove', move);
-      removeEventListener('pointerup', up);
-      removeEventListener('pointercancel', up);
-      cancelAnimationFrame(raf);
-      document.documentElement.classList.remove('no-select');
-      if (!dragging) return;              // plain click: let the normal click handler run
-      justDragged = true;
-      setTimeout(() => { justDragged = false; }, 0);
-      svg.classList.remove('dragging');
-      svg.classList.add('flail');
-      const a = samples[0], b = samples[samples.length - 1];
-      const dt = Math.max(16, (b?.t ?? 0) - (a?.t ?? 0)) / 1000;
-      throwHim(bot, b ? (b.x - a.x) / dt : 0, b ? (b.y - a.y) / dt : 0, GRAVITY);
-    };
-    addEventListener('pointermove', move);
-    addEventListener('pointerup', up);
-    addEventListener('pointercancel', up);
-  });
-
-  // A drag must not count as a click ("back to top"). Capture runs before other listeners.
-  svg.addEventListener('click', (e) => { if (justDragged) { e.stopImmediatePropagation(); e.preventDefault(); } }, { capture: true });
-}
-
-/** Free flight after a throw: gravity, bounces off the screen edges, spin, then dizzy + laugh. */
-function throwHim(bot: Bot, vx0: number, vy0: number, g: number) {
-  const { w, h } = size();
-  const r = bot.svg.getBoundingClientRect();
-  let x = r.left, y = r.top, vx = Math.max(-2600, Math.min(2600, vx0)), vy = Math.max(-2600, Math.min(2600, vy0));
-  let spin = 0, last = performance.now(), restT = 0;
-  pilot.modifier = () => ({ rot: spin, pivotY: 0.55 });
-  pilot.target = () => toOffset(x, y);
-  pilot.pos = toOffset(x, y);              // no easing lag: physics owns the position
-
-  const bounce = (px: number, py: number) => { dust(px, py); bot.ant.v += 6; };
-  const tick = (now: number) => {
-    const dt = Math.min(0.033, (now - last) / 1000); last = now;
-    vy += g * dt;
-    x += vx * dt; y += vy * dt;
-    spin += vx * dt * 0.35;
-    if (x < 0) { x = 0; vx = -vx * 0.6; bounce(x, y + h / 2); }
-    if (x > vw() - w) { x = vw() - w; vx = -vx * 0.6; bounce(x + w, y + h / 2); }
-    if (y < 0) { y = 0; vy = -vy * 0.5; bounce(x + w / 2, y); }
-    if (y > vh() - h) {
-      y = vh() - h;
-      if (Math.abs(vy) > 160) bounce(x + w / 2, y + h);
-      vy = -vy * 0.5; vx *= 0.82;
-    }
-    pilot.pos = toOffset(x, y);
-    const resting = y >= vh() - h - 1 && Math.abs(vy) < 160 && Math.abs(vx) < 60;
-    restT = resting ? restT + dt : 0;
-    if (restT > 0.15) { void recover(bot, spin); return; }
-    requestAnimationFrame(tick);
-  };
-  requestAnimationFrame(tick);
-}
-
-async function recover(bot: Bot, spin: number) {
-  // Settles upright...
-  const t0 = performance.now(), from = spin % 360, to = Math.abs(from) > 180 ? Math.sign(from) * 360 : 0;
-  pilot.modifier = (now) => {
-    const k = Math.min(1, (now - t0) / 400);
-    return { rot: from + (to - from) * (1 - Math.pow(1 - k, 3)) + Math.sin((now - t0) / 90) * 6 * Math.max(0, 1 - (now - t0) / 1500), pivotY: 0.9 };
-  };
-  bot.svg.classList.remove('flail', 'scared');
-  // ...dizzy, eyes rolling...
-  const eyes = setInterval(() => { const a = (performance.now() - t0) / 110; bot.flightLook = { x: Math.cos(a) * MAX_PUPIL, y: Math.sin(a) * MAX_PUPIL }; }, 30);
-  await sleep(1400);
-  clearInterval(eyes);
-  // ...then laughs it off.
-  bot.flightLook = { x: 0, y: 0 };
-  bot.svg.classList.add('happy');
-  say(bot.svg, 'Again!', 1100);
-  bot.ant.v += 8;
-  await sleep(900);
-  bot.svg.classList.remove('happy');
-  bot.flightLook = null;
-  pilot.modifier = null;
-  pilot.busy = false;
-  await goToSpot();
-  comeHome(); // if you went to the top while he was flying around
-}
 
 // =====================================================================================
 // wiring
 // =====================================================================================
 Object.assign(skits, {
-  collect: { fn: collect, dock: true, big: false, auto: false, anyPose: true },
-  stash: { fn: stash, dock: false, big: false, auto: false, anyPose: true },
   beatAI: { fn: beatAI, dock: true, big: true },
   buildTool: { fn: buildTool, dock: true, big: true },
   hide: { fn: hide, dock: true, big: true },
@@ -705,11 +461,9 @@ Object.assign(skits, {
 
 const bot0 = mascot();
 if (!reduced && bot0) {
-  enableThrowing(bot0);
+  enableThrowing(bot0, () => !hiding); // not while he's hiding (that's a game of find-him)
   // Coins turn up now and then while he's roaming.
-  setInterval(() => {
-    if (pilot.bot && !pilot.busy && !brainBusy() && !coin && document.visibilityState === 'visible' && Math.random() < 0.25) spawnCoin();
-  }, 20_000);
+  startCoins();
   // Found him: a click on him while he's hiding.
   bot0.svg.addEventListener('click', (e) => {
     if (!hiding) return;
@@ -730,13 +484,12 @@ if (!reduced && bot0) {
   if (import.meta.env.DEV) {
     setTimeout(() => {
       devButton('coin', async () => {
-        if (coin) return true;
+        if (hasCoin()) return true;
         if (!pilot.bot) {                     // coins only appear while he's roaming
           scrollTo({ top: bot0.svg.parentElement!.getBoundingClientRect().bottom + scrollY + 40, behavior: 'instant' });
           for (let i = 0; i < 30 && !pilot.bot; i++) await sleep(100);
         }
-        spawnCoin();
-        return !!coin;                        // false = no card on screen to put it on
+        return spawnCoin();                   // false = no card on screen to put it on
       }, 'extra');
       devButton('beat AI', () => forcePlay('beatAI'), 'extra');
       devButton('build tool', () => forcePlay('buildTool'), 'extra');

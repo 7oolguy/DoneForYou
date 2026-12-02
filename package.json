@@ -2,9 +2,14 @@
   "name": "doneforyou",
   "type": "module",
   "version": "0.0.1",
+  "license": "MIT",
   "engines": {
     "node": ">=22.23.4"
   },
+  "workspaces": [
+    "packages/*",
+    "extension"
+  ],
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
@@ -13,6 +18,7 @@
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.7",
-    "astro": "^7.4.13"
+    "astro": "^7.4.13",
+    "@dfy/pip-core": "*"
   }
 }

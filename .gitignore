@@ -28,3 +28,6 @@ pnpm-debug.log*
 # Worker secrets for local dev, and wrangler state
 worker/.dev.vars
 worker/.wrangler/
+
+# Pip extension dev builds
+extension/dev-token.txt

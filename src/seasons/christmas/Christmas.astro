@@ -1,0 +1,75 @@
+---
+/**
+ * Christmas season (see components/Season.astro). Everything here is inert unless
+ * html[data-season="christmas"] is set, so the markup can ship year-round safely.
+ * - A string of lights hanging under the header.
+ * - Light snowfall on a canvas behind nothing (pointer-events off), paused in hidden tabs.
+ * - Pip wears his Santa hat (existing accessory art, shown by CSS only).
+ * - Pip may build a snowman on a card (snowman.ts, a mascot job loaded only in season).
+ * - Steel blue, the board's label colour, turns pine green. Orange stays the action colour.
+ */
+import './christmas.css';
+
+const BULBS = 48; // enough for wide screens; the row clips at the viewport edge
+---
+
+<div class="xmas-lights" aria-hidden="true">
+  {Array.from({ length: BULBS }, (_, i) => <span style={`--i:${i}`}></span>)}
+</div>
+<canvas class="xmas-snow" aria-hidden="true"></canvas>
+
+<script>
+  // Pip's snowman job: loaded lazily, only in season and only on pages where Pip roams.
+  if (document.documentElement.dataset.season === 'christmas' && document.querySelector('svg.mascot[data-dock]')) import('./snowman');
+
+  // Snowfall. Skipped for reduced motion or when the season isn't active.
+  const root = document.documentElement;
+  const canvas = document.querySelector<HTMLCanvasElement>('.xmas-snow');
+  const ctx = canvas?.getContext('2d');
+  if (canvas && ctx && root.dataset.season === 'christmas' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    type Flake = { x: number; y: number; r: number; vy: number; drift: number; phase: number };
+    let w = 0, h = 0, flakes: Flake[] = [];
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    const spawn = (y = Math.random() * h): Flake => ({
+      x: Math.random() * w, y, r: 1 + Math.random() * 2.2,
+      vy: 0.25 + Math.random() * 0.6, drift: 0.3 + Math.random() * 0.6, phase: Math.random() * Math.PI * 2,
+    });
+    const resize = () => {
+      w = innerWidth; h = innerHeight;
+      canvas.width = w * dpr; canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // Density scales with area; capped so phones and 4K stay light.
+      flakes = Array.from({ length: Math.min(90, Math.round((w * h) / 16000)) }, () => spawn());
+    };
+    resize();
+    addEventListener('resize', resize);
+
+    // Colour from CSS so light/dark mode each get a visible flake; re-read only on scheme change.
+    let color = '';
+    const readColor = () => { color = getComputedStyle(root).getPropertyValue('--snow').trim() || '#fff'; };
+    readColor();
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readColor);
+
+    let raf = 0, t = 0;
+    const tick = () => {
+      t += 0.01;
+      ctx.fillStyle = color;
+      ctx.clearRect(0, 0, w, h);
+      for (const f of flakes) {
+        f.y += f.vy;
+        f.x += Math.sin(t + f.phase) * f.drift * 0.4;
+        if (f.y > h + 4) Object.assign(f, spawn(-4));
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    // No work while the tab is in the background.
+    document.addEventListener('visibilitychange', () => {
+      cancelAnimationFrame(raf);
+      if (!document.hidden) raf = requestAnimationFrame(tick);
+    });
+  }
+</script>

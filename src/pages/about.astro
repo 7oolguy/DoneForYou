@@ -11,48 +11,48 @@ const { author, links } = site;
 const stack = ['Python', 'Swift', 'Astro', 'Chrome Extensions (MV3)'];
 
 // "Shipped so far": every published tool, newest update first. Grows by itself with src/data/tools.ts.
-const shipped = tools.filter((t) => !t.example).sort((a, b) => b.updated.localeCompare(a.updated));
+const shipped = tools.filter((t) => !t.example && !t.wip).sort((a, b) => b.updated.localeCompare(a.updated));
 const fmt = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en', { year: 'numeric', month: 'short', day: 'numeric' });
 
 // Privacy facts, kept literal: if the site starts storing or sending anything new, this list must change.
 const privacy = [
-  'No cookies, analytics, ads or accounts. The only outside service is on the request form: Cloudflare Turnstile (a privacy-friendly “I’m human” check) and the small relay that posts your request to GitHub.',
+  'No cookies, analytics, ads or accounts. The only outside service is on the request form: Cloudflare Turnstile (an “I’m human” check) and the small relay that posts your request to GitHub.',
   'If you leave an email with a request, it’s stored privately (never in the public request), used once to tell you the tool is ready, then deleted.',
-  'Your browser keeps two small things for Pip, and they never leave it: whether he’s hidden, and your token coins with what you bought for him.',
-  'The site is hosted on GitHub Pages, which keeps standard server logs (including IP addresses) under GitHub’s privacy statement.',
-  'Each tool says what it reads, writes and collects on its own page, under “Before you run it”.',
+  'Your browser keeps Pip’s on/off switch, your token coins and what you bought him. None of it leaves.',
+  'GitHub Pages hosts the site and keeps standard server logs, IPs included.',
+  'Each tool page lists what that tool reads, writes and collects.',
 ];
 
 // The trust promises. Each one maps to a TODO item that makes it verifiable per tool.
 const principles = [
   {
     title: 'Open source, always',
-    text: 'Every tool links to its source. Read it, build it yourself, or just check what it does before you run it.',
+    text: 'Read the code before you run it.',
     icon: 'M8 6 2 12l6 6M16 6l6 6-6 6',
   },
   {
     title: 'No accounts, no tracking',
-    text: 'No sign-up, no ads, no telemetry. If a tool ever needs to send data somewhere, its page says so up front.',
+    text: 'No sign-up, ads or telemetry.',
     icon: 'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z',
   },
   {
     title: 'Official channels only',
-    text: 'Downloads come from GitHub Releases or official stores, never loose files. Binaries ship with checksums.',
+    text: 'GitHub Releases or official stores, with checksums.',
     icon: 'M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3',
   },
   {
     title: 'Built with AI, checked by a human',
-    text: 'I use AI to build faster. Every release is still reviewed, tested and used by me before it lands here.',
+    text: 'I review, test and use every release first.',
     icon: 'M9 12l2 2 4-4M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z',
   },
 ];
 
 // How outside help reaches a project. Same flow in every repo (see each CONTRIBUTING.md).
 const contribute = [
-  { step: 'Open an issue', text: 'Bugs, ideas, test reports. Anyone can open one, and it’s the best way to help.' },
-  { step: 'Propose a change', text: 'Fork the repo, branch from develop and open a pull request against develop. It’s a proposal, not a merge.' },
-  { step: 'I review it', text: 'I merge it, adjust it, or close it with a reason. Only I push to develop, so the tools stay small and consistent.' },
-  { step: 'Release', text: 'main only takes a PR from develop with a new version. Merging it makes GitHub build the app and publish a release with checksums.' },
+  { step: 'Open an issue', text: 'Bugs, ideas, test reports.' },
+  { step: 'Propose a change', text: 'A pull request against develop.' },
+  { step: 'I review it', text: 'Merged, adjusted or closed with a reason.' },
+  { step: 'Release', text: 'GitHub builds it and publishes checksums.' },
 ];
 
 const contact = [
@@ -79,9 +79,7 @@ const security = `${links.github}/security/advisories/new`;
         {author.role}{author.location && ` · ${author.location}`}
       </p>
       <p class="lead rise" style="--d:260ms">
-        Most of my day is building solutions, automations and tools. A lot of them solve problems other
-        people have too, so instead of everyone asking their AI to rebuild the same thing, I publish them
-        here, ready to use and free.
+        I build tools all day. The ones other people need too end up here, free.
       </p>
       <ul class="chips rise" style="--d:300ms" aria-label="Built with">
         {stack.map((s) => <li>{s}</li>)}
@@ -142,8 +140,7 @@ const security = `${links.github}/security/advisories/new`;
         <p class="eyebrow" data-reveal>Security</p>
         <h2 data-reveal style="--d:60ms">Found a vulnerability?</h2>
         <p class="note" data-reveal style="--d:100ms">
-          Please report it privately, not in a public issue. Use GitHub’s private report form for this site or for
-          any tool listed here; I’ll answer there and credit you once it’s fixed, if you want.
+          Report it privately on GitHub, not in a public issue. Credit is yours if you want it.
         </p>
         <a class="btn btn-ghost" data-reveal style="--d:140ms" href={security} target="_blank" rel="noopener">Report privately ↗</a>
       </div>
@@ -154,8 +151,7 @@ const security = `${links.github}/security/advisories/new`;
     <p class="eyebrow" data-reveal>Contributing</p>
     <h2 data-reveal style="--d:60ms">How changes get in</h2>
     <p class="note" data-reveal style="--d:80ms">
-      The code is open to read, fork and build. Changing the official version goes through me: one maintainer
-      keeps every tool focused, and nothing lands that I haven’t reviewed and tested.
+      Anyone can fork. The official version goes through me.
     </p>
     <ol class="steps">
       {contribute.map((c, i) => (
@@ -172,8 +168,7 @@ const security = `${links.github}/security/advisories/new`;
     <div class="why" data-reveal>
       <p class="eyebrow">Why free?</p>
       <p class="quote">
-        Because the work is already done. Charging for it wouldn’t make it more useful, just harder to reach.
-        If something saves you time, star it, report what breaks, or pass it on.
+        The work is already done. Charging wouldn’t make it more useful.
       </p>
       <div class="links">
         <a class="btn btn-primary" href={href('/#tools')}>Browse tools</a>

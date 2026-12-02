@@ -1,7 +1,12 @@
 ---
 import '../styles/global.css';
+// Board direction: scoped under html[data-style="board"], which is set statically below.
+import '../styles/directions/board.css';
 import { site, href } from '../config/site';
 import Pocket from '../components/Pocket.astro';
+import Intro from '../components/Intro.astro';
+// Optional seasonal layer (site.season); self-contained in src/seasons/.
+import Season from '../components/Season.astro';
 
 interface Props {
   title?: string;
@@ -15,7 +20,7 @@ const pageUrl = new URL(Astro.url.pathname, Astro.site).href;
 const ogImage = new URL(href('/og.png'), Astro.site).href; // rendered from scripts/og.html
 ---
 
-<html lang="en">
+<html lang="en" data-style="board">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -39,9 +44,20 @@ const ogImage = new URL(href('/og.png'), Astro.site).href; // rendered from scri
     <!-- Mark JS as available before paint so [data-reveal] hides only when it can be revealed. -->
     <script is:inline>document.documentElement.classList.add('js');
       // Visitors can hide the robot; remembered per browser. Applied before paint (no flash).
-      try { if (localStorage.getItem('dfy-no-robot') === '1') document.documentElement.classList.add('no-robot'); } catch {}</script>
+      try { if (localStorage.getItem('dfy-no-robot') === '1') document.documentElement.classList.add('no-robot'); } catch {}
+      // The style switcher is gone; drop the leftover pick so it doesn't linger in storage.
+      try { localStorage.removeItem('dfy-style'); } catch {}
+      // Load intro (components/Intro.astro): once per session, never for reduced motion.
+      try {
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !sessionStorage.getItem('dfy-intro-seen')) {
+          sessionStorage.setItem('dfy-intro-seen', '1');
+          document.documentElement.classList.add('dfy-intro-on');
+        }
+      } catch {}</script>
   </head>
   <body>
+    <Season />
+    <Intro />
     <header class="site-header">
       <nav class="container">
         <a href={href('/')} class="logo" aria-label={`${site.name} home`}><img src={href('/favicon.svg')} alt="" width="30" height="30" /><span>Done<em>ForYou</em></span></a>

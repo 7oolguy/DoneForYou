@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pip</title>
+<style>
+  :root { --bg: #fbf8f3; --text: #1c1b19; --muted: #6b6860; --border: #e6e0d6; --accent: #e2572b; color-scheme: light dark; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #161513; --text: #f1ebe2; --muted: #9a958c; --border: #2e2c28; --accent: #ff7148; } }
+  body { margin: 0; width: 300px; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 10px; padding: 14px 16px 10px; }
+  header img { width: 32px; height: 32px; }
+  header b { font-size: 15px; }
+  header small { display: block; color: var(--muted); font-size: 12px; }
+  label { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-top: 1px solid var(--border); cursor: pointer; }
+  label[aria-disabled="true"] { opacity: 0.5; cursor: default; }
+  label span small { display: block; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+  input { accent-color: var(--accent); width: 16px; height: 16px; flex: none; }
+  .call { display: block; width: calc(100% - 32px); margin: 0 16px 12px; padding: 9px 12px; border: 0; border-radius: 999px; background: var(--accent); color: #fff; font: 600 14px/1 system-ui, sans-serif; cursor: pointer; }
+  .callrow { display: flex; gap: 8px; margin: 0 16px 12px; }
+  .callrow .call { margin: 0; width: auto; flex: 1; }
+  .call.ask { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  .call:hover { filter: brightness(1.08); }
+  .call:active { transform: translateY(1px); }
+  .call:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  select { font: 13px system-ui, sans-serif; padding: 4px 6px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); max-width: 120px; }
+  a { color: var(--accent); }
+  .tools { padding: 0 16px 12px; }
+  .tools h4 { margin: 0 0 6px; font: 600 11px/1 system-ui, sans-serif; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .toolgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .toolgrid .pk { padding: 8px 10px; }
+  .wallet { border-top: 1px solid var(--border); padding: 10px 16px 12px; }
+  .wallet-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .wallet-head b { font-size: 14px; }
+  .coin { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #ffcf5c; border: 2px solid #c98a12; vertical-align: -2px; margin-right: 4px; }
+  .next { color: var(--muted); font-size: 12px; }
+  .wallet h4 { margin: 12px 0 6px; font: 600 11px/1 system-ui, sans-serif; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .rows { display: grid; gap: 4px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+  .row small { color: var(--muted); }
+  .pk { font: 600 12px/1 system-ui, sans-serif; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text); cursor: pointer; white-space: nowrap; }
+  .pk:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .pk.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .pk:disabled { opacity: 0.45; cursor: default; }
+  .note { min-height: 1.2em; margin: 8px 0 0; color: var(--muted); font-size: 12px; }
+  footer { padding: 10px 16px 14px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+  <header>
+    <img src="icons/48.png" alt="">
+    <div><b>Pip</b><small data-status>…</small></div>
+  </header>
+  <div class="callrow"><button class="call" type="button" data-call>Call Pip</button><button class="call ask" type="button" data-ask>Ask Pip</button></div>
+  <section class="tools" aria-label="Page tools">
+    <h4>Page tools</h4>
+    <div class="toolgrid">
+      <button type="button" class="pk" data-tool="markdown">Markdown</button>
+      <button type="button" class="pk" data-tool="pdf">PDF</button>
+      <button type="button" class="pk" data-tool="screenshot">Screenshot</button>
+      <button type="button" class="pk" data-tool="video">Video</button>
+    </div>
+  </section>
+  <label class="charrow"><span>Character<small><a href="characters.html" target="_blank" data-manage>Import or make your own</a></small></span><select data-char aria-label="Character"></select></label>
+  <label><span>Pause Pip<small>Everywhere, until you switch him back on.</small></span><input type="checkbox" data-paused></label>
+  <label><span>Playful tricks<small>Harmless page mischief, always undone.</small></span><input type="checkbox" data-tricks></label>
+  <label data-site-row><span>Hide on this site<small data-host></small></span><input type="checkbox" data-hidden></label>
+  <section class="wallet" aria-label="Pip's pocket">
+    <div class="wallet-head"><b><span class="coin" aria-hidden="true"></span><span data-balance>0</span> tokens</b><span class="next" data-next></span></div>
+    <h4>Wardrobe</h4><div class="rows" data-wardrobe></div>
+    <h4>Tricks <small>(1 token)</small></h4><div class="rows" data-tricklist></div>
+    <p class="note" data-note aria-live="polite"></p>
+  </section>
+  <footer>No accounts, no tracking. Settings stay in this browser.</footer>
+  <script src="popup.js"></script>
+</body>
+</html>

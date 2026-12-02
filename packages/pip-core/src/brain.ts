@@ -9,16 +9,15 @@
 // Rules: never over text or controls, never the same kind of spot twice in a row,
 // stays a while (or until the spot scrolls away), then picks somewhere new.
 import { bots, reduced, scroll, pointer, onDock, MAX_PUPIL, robotOff, isMobile, type Bot } from './mascot';
-import { pilot, startPilot, stopPilot, flyTo, haltFlight, setPose, origin, toOffset, setSpotPicker, type Target, type Pose, type Modifier } from './mascot-pilot';
+import { config } from './config';
+import { pilot, startPilot, stopPilot, flyTo, haltFlight, setPose, origin, toOffset, setSpotPicker, type Target, type Pose, type Modifier } from './pilot';
 
 type Kind = 'perch' | 'ride' | 'hover' | 'peek' | 'hang' | 'elevator' | 'corner';
 type Spot = { kind: Kind; target: Target; pose: Pose; modifier?: Modifier; valid: () => boolean };
 
 const WEIGHTS: Record<Kind, number> = { perch: 3, ride: 2.2, hover: 2, peek: 2, hang: 1.4, elevator: 1.6, corner: 0.8 };
 const DWELL = [9_000, 18_000];          // ms he stays put before wandering
-// Bordered boxes only: an edge you can see is an edge you can stand on / hang from.
-export const CARDS = '.scope-col, .panel, .tier, .principle, .card, .empty, .why';
-const PERCHES = `${CARDS}, .section-head h2, .hero h1`;
+// Bordered boxes (config.cards) and headings (config.perches) are the edges he uses.
 
 // Mascot drawing geometry as fractions of his box (viewBox 110..350 x 40..342).
 const FEET = 0.95;     // bottom of feet
@@ -48,7 +47,7 @@ export function isClear(left: number, top: number, fys = [0.15, 0.4, 0.65, 0.88]
   for (const fx of [0.22, 0.5, 0.78]) {
     for (const fy of fys) {
       const x = left + w * fx, y = top + h * fy;
-      const hit = document.elementsFromPoint(x, y).find((e) => !e.closest('svg.mascot, [data-dev-panel]'));
+      const hit = document.elementsFromPoint(x, y).find((e) => !e.closest(config.ignore));
       if (!hit) continue;
       // Controls and media block by their whole box.
       if (hit.closest('a, button, input, textarea, select, label, img, code, pre, nav')) return false;
@@ -103,13 +102,13 @@ function onTop(kind: 'perch' | 'ride', els: HTMLElement[], frac: number, exclude
   return null;
 }
 
-function perch(): Spot | null { return onTop('perch', visibleEls(PERCHES), SEAT); }
-function ride(exclude?: Element): Spot | null { return onTop('ride', visibleEls(CARDS), FEET, exclude); }
+function perch(): Spot | null { return onTop('perch', visibleEls(`${config.cards}, ${config.perches}`), SEAT); }
+function ride(exclude?: Element): Spot | null { return onTop('ride', visibleEls(config.cards), FEET, exclude); }
 
 /** Float in an empty side margin, at reading height. Viewport-anchored (doesn't scroll). */
 function hover(): Spot | null {
   const { w, h } = size();
-  const box = document.querySelector('main .container')?.getBoundingClientRect();
+  const box = document.querySelector(config.content)?.getBoundingClientRect();
   if (!box) return null;
   const sides = [
     { room: box.left, x: (box.left - w) / 2 },
@@ -151,7 +150,7 @@ function peek(): Spot | null {
  */
 function hang(): Spot | null {
   const { w, h } = size();
-  for (const el of visibleEls(CARDS).sort(() => Math.random() - 0.5)) {
+  for (const el of visibleEls(config.cards).sort(() => Math.random() - 0.5)) {
     const r = el.getBoundingClientRect();
     const x = r.left + (r.width - w) * rand([0.2, 0.8]);
     const top = r.bottom - h * HOOK;
@@ -321,7 +320,7 @@ async function endWind() {
 
 /** Bottom of the page: stands on the footer, leans, yawns, points back up. */
 async function endOfPage() {
-  const footer = document.querySelector<HTMLElement>('.site-footer');
+  const footer = document.querySelector<HTMLElement>(config.footer);
   if (!footer || endBusy) return;
   endBusy = true;
   const { w, h } = size();
@@ -357,7 +356,7 @@ export function twinkle(el: Element) {
       width: `${size}px`, height: `${size}px`, pointerEvents: 'none', zIndex: '51',
       background: '#ffcf5c', clipPath: 'polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%)',
     });
-    document.body.appendChild(s);
+    config.fxLayer().appendChild(s);
     s.animate([{ transform: 'scale(0) rotate(0)', opacity: 1 }, { transform: 'scale(1.2) rotate(90deg)', opacity: 1, offset: 0.4 }, { transform: 'scale(0) rotate(180deg)', opacity: 0 }],
       { duration: 900, delay: i * 140, easing: 'ease-out' }).onfinish = () => s.remove();
   }
@@ -398,7 +397,7 @@ function reactions() {
   // Wind comes first: a hard scroll interrupts whatever he's doing (except hanging,
   // which has its own swing physics, and the dock flight itself).
   const dockFlight = bot.svg.classList.contains('flying') && pilot.mode !== 'flight';
-  if (!windy && Math.abs(v) > WIND_START && current?.kind !== 'hang' && !dockFlight && !endBusy) {
+  if (!windy && !pilot.steady && Math.abs(v) > WIND_START && current?.kind !== 'hang' && !dockFlight && !endBusy) {
     if (pilot.busy) pilot.interrupt?.();
     haltFlight();
     startWind();
@@ -418,7 +417,7 @@ function reactions() {
   // (Not from the elevator: riding the scroll in place is the whole point there.)
   if (free && sign && current?.kind !== 'elevator' && now - dirSince > RACE_HOLD && now - lastRace > RACE_COOLDOWN) {
     const band = sign > 0 ? [vh() * 0.55, vh() * 0.92] : [vh() * 0.12, vh() * 0.45];
-    const heads = [...document.querySelectorAll<HTMLElement>('.section-head h2, .site-footer')]
+    const heads = [...document.querySelectorAll<HTMLElement>(config.landmarks)]
       .filter((e) => { const t = e.getBoundingClientRect().top; return t > band[0] && t < band[1]; });
     const spot = heads.length ? onTop('perch', heads, SEAT) : null;
     if (spot) { lastRace = now; void moveTo(spot); return; }
@@ -427,7 +426,7 @@ function reactions() {
   // Floating still (elevator, hover, holding on mid-scroll): wave at headings as they pass.
   if ((current?.kind === 'elevator' || current?.kind === 'hover') && !moving) {
     const eyeY = bot.svg.getBoundingClientRect().top + size().h * 0.44;
-    for (const hd of document.querySelectorAll('.section-head h2')) {
+    for (const hd of document.querySelectorAll(config.headings)) {
       const y = hd.getBoundingClientRect().top;
       const prev = lastHeadingY.get(hd);
       lastHeadingY.set(hd, y);
@@ -505,7 +504,13 @@ if (!reduced) {
     if (!bot || !svg.hasAttribute('data-dock')) return;
     clearInterval(loop);
     current = docked ? corner() : null; // lands in the corner first
-    if (!docked) { stopPilot(); return; }
+    if (!docked) {
+      // Flying home mid-gust: the loop stops here, so end the wind now or he keeps bracing.
+      windy = false;
+      svg.classList.remove('brace', 'flail', 'scared');
+      stopPilot();
+      return;
+    }
     startPilot(bot);
     // Let the dock flight land before wandering off.
     since = performance.now() - (animated ? DWELL[0] - 2500 : DWELL[0] - 4000);
