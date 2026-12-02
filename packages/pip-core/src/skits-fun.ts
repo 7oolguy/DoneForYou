@@ -280,6 +280,7 @@ async function doze(bot: Bot, t: number, awake: () => boolean) {
   };
   let last = 0;
   const z = snooze(bot, t, awake);
+  z.catch(() => {});                   // aborted mid-doze: the loop below rethrows; this one stays quiet
   while (!awake()) { if (performance.now() - last > 3400) { last = performance.now(); bubble(); } await step(t, 200); }
   await z;
   // Startled awake: shakes it off.

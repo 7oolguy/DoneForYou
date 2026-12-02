@@ -37,6 +37,8 @@ async function call(tabId: number) {
 
 // A page (re)loaded: it's Pip's home if it's the tab you're looking at.
 chrome.runtime.onMessage.addListener((msg: Msg, sender, reply) => {
+  // Dev builds: the page bridge can reload the extension from disk (content.ts, token-gated).
+  if (__PIP_DEV__ && (msg as { type: string }).type === 'pip:dev-reload') { chrome.runtime.reload(); return; }
   // Page tools. Capture works through activeTab (you clicked the toolbar button on this tab).
   if (msg.type === 'pip:capture' && sender.tab) {
     void chrome.tabs.captureVisibleTab(sender.tab.windowId, { format: 'png' }).then(reply, () => reply(null));

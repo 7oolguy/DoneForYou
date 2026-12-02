@@ -2,7 +2,8 @@
 // scripts can't be ES modules), plus the static files (manifest, popup page, icons).
 // Usage: node build.mjs [--watch | --dev]
 import { build, watch } from 'rolldown';
-import { cp, readFile, rm } from 'node:fs/promises';
+import { cp, readFile, rm, writeFile } from 'node:fs/promises';
+import { randomBytes } from 'node:crypto';
 
 const dir = (p) => new URL(p, import.meta.url).pathname;
 const OUT = dir('./dist/');
@@ -18,12 +19,15 @@ const cssText = {
 
 // --dev (and --watch): dev-only hooks, e.g. triggering tricks from the page console.
 const dev = process.argv.includes('--dev') || process.argv.includes('--watch');
+// Dev hooks answer only events carrying this token (written to dev-token.txt, git-ignored).
+const token = dev ? randomBytes(16).toString('hex') : '';
+if (dev) await writeFile(dir('./dev-token.txt'), token);
 
 const configs = ['content', 'background', 'popup', 'tools', 'characters', 'agent-panel'].map((name) => ({
   input: dir(`./src/${name}.ts`),
   platform: 'browser',
   plugins: [cssText],
-  transform: { define: { __PIP_DEV__: JSON.stringify(dev) } },
+  transform: { define: { __PIP_DEV__: JSON.stringify(dev), __PIP_DEV_TOKEN__: JSON.stringify(token) } },
   output: { file: `${OUT}${name}.js`, format: 'iife' },
 }));
 

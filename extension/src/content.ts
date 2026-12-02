@@ -23,7 +23,9 @@ import { runTool } from './tool-moves';
 import * as agentPage from './agent/page';
 import { perform } from './agent/scenes';
 import { startWatching } from './watch';
-import type { AgentMsg } from './agent/protocol';
+import { startBehaviors } from './behaviors';
+import type { AgentMsg, Action } from './agent/protocol';
+import { skitState } from '@dfy/pip-core/skits';
 
 // ---- Mount ----------------------------------------------------------------------
 // An older copy of this script may still run here (the extension was reloaded, or the
@@ -107,6 +109,7 @@ startSkits();
 startMoreTriggers(play);
 startFunTriggers();
 startWatching(() => active); // movie night: he watches videos you play
+startBehaviors(() => active); // music, lost pages, forms you send, reading along
 
 // ---- Wallet: coins, wardrobe, paid tricks (separate from the site's tokens) -------------
 // Coins land on cards now and then; he collects them (or you click them first). What you
@@ -211,7 +214,7 @@ chrome.runtime.onMessage.addListener((msg: Msg | AgentMsg, _sender, reply) => {
   if (retired) return; // a newer copy answers for this tab
   // Agent mode (side panel): run an action, describe one for its confirm card, or settle.
   if (msg.type === 'pip:agent') {
-    if (msg.op === 'run') { void perform(msg.action, agentPage.run, agentPage.element, active).then(reply); return true; }
+    if (msg.op === 'run') { void perform(msg.action, agentPage.run, agentPage.element, active, agentPage.lastMatches).then(reply); return true; }
     if (msg.op === 'resolve') { reply(agentPage.lookup(msg.query)); return; }
     if (msg.op === 'describe') {
       const d = agentPage.describe(msg.action);
@@ -251,28 +254,33 @@ setInterval(async () => {
   if ((await runTrick()) === 'cancelled') void chrome.storage.local.set({ trickCancels: [...cancels, Date.now()].slice(-10) });
 }, 10_000);
 
-// Dev builds only (`npm run build -w extension -- --dev`): trigger a trick from the page,
-// e.g. document.dispatchEvent(new CustomEvent('pip:dev-trick', { detail: 'bite' })).
+// Dev builds only (`npm run build -w extension -- --dev`): a bridge for testing from the
+// page console. Every call carries the build's random token (extension/dev-token.txt), so
+// sites can't use it:
+//   document.dispatchEvent(new CustomEvent('pip:dev', { detail: { token, cmd: 'agent', arg: { name: 'find', query: 'Pricing' } } }))
+// The answer comes back as 'pip:dev-done' { cmd, result }.
 if (__PIP_DEV__) {
-  document.addEventListener('pip:dev-coin', () => document.dispatchEvent(new CustomEvent('pip:dev-coin-done', { detail: spawnCoin() })));
-  document.addEventListener('pip:dev-prompt', () => document.dispatchEvent(new CustomEvent('pip:dev-prompt-done', { detail: aiPrompt() })));
-  // Characters: check + draw an SVG like an import would; detail = { svg } or { id } (built-in).
-  document.addEventListener('pip:dev-character', (e) => {
-    const d = (e as CustomEvent<{ svg?: string; id?: string }>).detail;
-    const r = d.id ? { ok: true as const, character: BUILT_IN.find((c) => c.id === d.id)!, borrowed: [] } : checkCharacter(d.svg ?? '', 'Test');
-    if (r.ok) { drawn = ''; draw(r.character); }
-    document.dispatchEvent(new CustomEvent('pip:dev-character-done', { detail: r.ok ? { ok: true, borrowed: r.borrowed, svg: r.character.svg, drawn } : r }));
-  });
-  // e.g. document.dispatchEvent(new CustomEvent('pip:dev-skit', { detail: 'sneeze' }))
-  document.addEventListener('pip:dev-skit', (e) => {
-    const name = (e as CustomEvent<string>).detail;
-    void (name in skits ? play(name) : Promise.resolve(false))
-      .then((ok) => document.dispatchEvent(new CustomEvent('pip:dev-skit-done', { detail: ok })));
-  });
-  document.addEventListener('pip:dev-trick', (e) => {
-    const name = (e as CustomEvent<string>).detail;
-    void runTrick(name in TRICKS ? (name as TrickName) : undefined, true)
-      .then((result) => document.dispatchEvent(new CustomEvent('pip:dev-trick-done', { detail: result })));
+  const cmds: Record<string, (arg: any) => unknown> = {
+    state: () => ({ active, classes: svg.getAttribute('class'), fx: fx.childElementCount, layers: [...pageLayers.values()].map((l) => l.childElementCount), skit: skitState(), scrollY }),
+    agent: (a: Action) => perform(a, agentPage.run, agentPage.element, active, agentPage.lastMatches),
+    skit: (name: string) => (name in skits ? play(name) : false),
+    trick: (name: string) => runTrick(name in TRICKS ? (name as TrickName) : undefined, true),
+    coin: () => spawnCoin(),
+    prompt: () => aiPrompt(),
+    character: (d: { svg?: string; id?: string }) => {
+      const r = d.id ? { ok: true as const, character: BUILT_IN.find((c) => c.id === d.id)!, borrowed: [] } : checkCharacter(d.svg ?? '', 'Test');
+      if (r.ok) { drawn = ''; draw(r.character); }
+      return r.ok ? { ok: true, borrowed: r.borrowed, drawn } : r;
+    },
+    reload: () => chrome.runtime.sendMessage({ type: 'pip:dev-reload' }), // reloads the extension from disk
+    summon: () => { summon(); return true; },                              // like Call Pip, for this tab
+  };
+  document.addEventListener('pip:dev', async (e) => {
+    const d = (e as CustomEvent<{ token?: string; cmd?: string; arg?: unknown }>).detail;
+    if (!d || d.token !== __PIP_DEV_TOKEN__ || !d.cmd || !(d.cmd in cmds)) return;
+    let result: unknown;
+    try { result = await cmds[d.cmd](d.arg); } catch (err) { result = { error: String(err) }; }
+    document.dispatchEvent(new CustomEvent('pip:dev-done', { detail: JSON.parse(JSON.stringify({ cmd: d.cmd, result: result ?? null })) }));
   });
 }
 

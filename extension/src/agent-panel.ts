@@ -91,6 +91,18 @@ async function act(a: Action) {
   if (a.name === 'read_page') {
     const s = r.data as PageSnapshot;
     pip(`${s.title}\n${s.url}\n${s.headings.length ? `Sections: ${s.headings.slice(0, 8).join(' · ')}` : ''}`);
+    if (s.headings.length) {
+      const b = pip('Jump to a section:');
+      const row = document.createElement('div');
+      row.className = 'chips';
+      for (const h of s.headings.slice(0, 6)) {
+        const c = document.createElement('button');
+        c.type = 'button'; c.textContent = h.length > 28 ? `${h.slice(0, 26)}…` : h;
+        c.addEventListener('click', () => { you(`scroll to ${h}`); void handle({ do: 'scroll', to: h }); });
+        row.append(c);
+      }
+      b.append(row);
+    }
     list(`${s.elements.length} things to click or type in:`, s.elements.slice(0, 60));
   } else if (a.name === 'find') {
     const items = r.data as ElementRef[];
@@ -161,6 +173,7 @@ $('[data-form]').addEventListener('submit', async (e) => {
   const line = input.value.trim();
   if (!line || busy) return;
   input.value = '';
+  remember(line);
   you(line);
   const p = provider(), key = p ? await getKey(p.id) : '';
   if (p && key && 'error' in parse(line)) {             // not a command: the AI takes it
@@ -176,7 +189,30 @@ $('[data-form]').addEventListener('submit', async (e) => {
   else if ('error' in c) pip(c.error, true);
   else await handle(c);
 });
+// Command history: ↑ / ↓ walk through what you typed (this browser session).
+const HISTORY = 'pip-agent-history';
+const history: string[] = (() => { try { return JSON.parse(sessionStorage.getItem(HISTORY) ?? '[]'); } catch { return []; } })();
+let at = history.length;
+const remember = (line: string) => {
+  if (history[history.length - 1] !== line) history.push(line);
+  history.splice(0, Math.max(0, history.length - 50));
+  at = history.length;
+  try { sessionStorage.setItem(HISTORY, JSON.stringify(history)); } catch { /* fine without */ }
+};
 input.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $<HTMLFormElement>('[data-form]').requestSubmit(); }
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $<HTMLFormElement>('[data-form]').requestSubmit(); return; }
+  if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && !input.value.includes('\n')) {
+    if (e.key === 'ArrowUp' && at > 0) at--; else if (e.key === 'ArrowDown' && at < history.length) at++; else return;
+    e.preventDefault();
+    input.value = history[at] ?? '';
+  }
+});
+// Quick chips: run right away, or prefill (Find…) and wait for the rest.
+$('[data-chips]').addEventListener('click', (e) => {
+  const c = (e.target as Element).closest<HTMLButtonElement>('button[data-chip]');
+  if (!c) return;
+  input.value = c.dataset.chip!;
+  if (c.hasAttribute('data-fill')) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); return; }
+  $<HTMLFormElement>('[data-form]').requestSubmit();
 });
 pip(`Hi! Tell me what to do on this page. I'll always ask before clicking or typing.\n\n${HELP}`);

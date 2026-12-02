@@ -26,6 +26,7 @@ export const pilot = {
   modifier: null as Modifier | null,
   smoke: 0,
   busy: false,                            // a skit is running (brain keeps its hands off)
+  steady: false,                          // he's scrolling the page himself (agent scenes): no wind
   interrupt: null as (() => void) | null, // set by skits: abort the running skit (strong wind)
 };
 

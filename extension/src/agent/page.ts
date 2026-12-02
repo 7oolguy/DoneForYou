@@ -70,13 +70,57 @@ export function snapshot(): PageSnapshot {
   };
 }
 
+/** The page's main content (matches there come before menus, sidebars and footers). */
+const mainArea = () => document.querySelector('main, [role="main"], article, #content, #main') ?? document.body;
+const CHROME = 'nav, header, footer, aside, [role="navigation"], [role="banner"], [role="contentinfo"], [role="complementary"]';
+
+/**
+ * Rank matches the way a person scans: in the main content before navigation, exact name
+ * before partial, visible text before hidden labels (aria-label only), then page order.
+ */
+function score(el: Element, q: string) {
+  const name = label(el).toLowerCase(), text = clean((el as HTMLElement).innerText, 200).toLowerCase();
+  return (mainArea().contains(el) && !el.closest(CHROME) ? 0 : 4) + (name === q || text === q ? 0 : 2) + (text.includes(q) ? 0 : 1);
+}
+
 function find(query: string): ElementRef[] {
   refs = new Map(); next = 1;
   const q = query.toLowerCase().trim();
-  return [...document.querySelectorAll(`${INTERACTIVE}, h1, h2, h3`)].filter(visible)
-    .filter((el) => label(el).toLowerCase().includes(q) || (el.textContent ?? '').toLowerCase().includes(q))
-    .slice(0, 20).map(ref);
+  const hits = [...document.querySelectorAll(`${INTERACTIVE}, h1, h2, h3`)].filter(visible)
+    .filter((el) => label(el).toLowerCase().includes(q) || (el.textContent ?? '').toLowerCase().includes(q));
+  return hits.map((el, i) => ({ el, i, s: score(el, q) })).sort((a, b) => a.s - b.s || a.i - b.i).slice(0, 20).map((h) => ref(h.el));
 }
+
+/**
+ * The words themselves (like Ctrl+F): ranges over visible text matching the query, main
+ * content first, then page order. Used to light up the match, not the whole element.
+ */
+let matches: Range[] = [];
+export function textMatches(query: string, max = 40): Range[] {
+  const q = query.toLowerCase().trim();
+  if (!q) return (matches = []);
+  const out: { r: Range; s: number; i: number }[] = [];
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+    acceptNode: (n) => {
+      const p = n.parentElement;
+      if (!p || p.closest(`script, style, noscript, template, ${config.ignore}`) || !n.nodeValue?.toLowerCase().includes(q)) return NodeFilter.FILTER_REJECT;
+      return visible(p) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+    },
+  });
+  const main = mainArea();
+  for (let n = walker.nextNode(); n && out.length < max * 3; n = walker.nextNode()) {
+    const lower = n.nodeValue!.toLowerCase();
+    for (let at = lower.indexOf(q); at >= 0; at = lower.indexOf(q, at + q.length)) {
+      const r = document.createRange();
+      r.setStart(n, at); r.setEnd(n, at + q.length);
+      const el = n.parentElement!;
+      out.push({ r, i: out.length, s: main.contains(el) && !el.closest(CHROME) ? 0 : 1 });
+    }
+  }
+  return (matches = out.sort((a, b) => a.s - b.s || a.i - b.i).slice(0, max).map((m) => m.r));
+}
+/** The ranges from the last find (for the scene's spotlight). */
+export const lastMatches = () => matches;
 
 /** The confirm card's wording: exactly what will happen. */
 export function describe(a: Action): { text: string; el: Element | null } | { error: string } {
@@ -101,7 +145,11 @@ function setValue(el: HTMLInputElement | HTMLTextAreaElement, text: string) {
 export async function run(a: Action): Promise<ActionResult> {
   switch (a.name) {
     case 'read_page': return { ok: true, data: snapshot() };
-    case 'find': { const found = find(a.query); return { ok: true, data: found, note: found.length ? undefined : 'Nothing matches.' }; }
+    case 'find': {
+      const found = find(a.query), words = textMatches(a.query).length;
+      const note = found.length || words ? (words ? `${words} match${words === 1 ? '' : 'es'} in the text.` : undefined) : 'Nothing matches.';
+      return { ok: true, data: found, note };
+    }
     case 'scroll': {
       if (typeof a.to === 'number') { const el = resolve(a.to); if (!el) return { ok: false, error: `No element ${a.to}.` }; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
       else if (a.to === 'top' || a.to === 'bottom') scrollTo({ top: a.to === 'top' ? 0 : document.documentElement.scrollHeight, behavior: 'smooth' });

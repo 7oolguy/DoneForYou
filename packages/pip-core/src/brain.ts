@@ -397,7 +397,7 @@ function reactions() {
   // Wind comes first: a hard scroll interrupts whatever he's doing (except hanging,
   // which has its own swing physics, and the dock flight itself).
   const dockFlight = bot.svg.classList.contains('flying') && pilot.mode !== 'flight';
-  if (!windy && Math.abs(v) > WIND_START && current?.kind !== 'hang' && !dockFlight && !endBusy) {
+  if (!windy && !pilot.steady && Math.abs(v) > WIND_START && current?.kind !== 'hang' && !dockFlight && !endBusy) {
     if (pilot.busy) pilot.interrupt?.();
     haltFlight();
     startWind();

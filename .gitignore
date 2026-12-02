@@ -24,3 +24,6 @@ pnpm-debug.log*
 .idea/
 .claude/
 .serena/
+
+# Pip extension dev builds
+extension/dev-token.txt
