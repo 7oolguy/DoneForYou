@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-// Design explorations: each sheet only applies under html[data-style="<name>"].
+// Board direction: scoped under html[data-style="board"], which is set statically below.
 import '../styles/directions/board.css';
 import { site, href } from '../config/site';
 import Pocket from '../components/Pocket.astro';
@@ -17,7 +17,7 @@ const pageUrl = new URL(Astro.url.pathname, Astro.site).href;
 const ogImage = new URL(href('/og.png'), Astro.site).href; // rendered from scripts/og.html
 ---
 
-<html lang="en">
+<html lang="en" data-style="board">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -42,13 +42,8 @@ const ogImage = new URL(href('/og.png'), Astro.site).href; // rendered from scri
     <script is:inline>document.documentElement.classList.add('js');
       // Visitors can hide the robot; remembered per browser. Applied before paint (no flash).
       try { if (localStorage.getItem('dfy-no-robot') === '1') document.documentElement.classList.add('no-robot'); } catch {}
-      // Design explorations: ?style=board wins, then the last pick; "original" = no attribute.
-      try {
-        const q = new URLSearchParams(location.search).get('style');
-        const st = q ?? localStorage.getItem('dfy-style');
-        if (q !== null) localStorage.setItem('dfy-style', q);
-        if (st === 'board') document.documentElement.dataset.style = st; // stale picks (manual, tape) fall back to original
-      } catch {}</script>
+      // The style switcher is gone; drop the leftover pick so it doesn't linger in storage.
+      try { localStorage.removeItem('dfy-style'); } catch {}</script>
   </head>
   <body>
     <header class="site-header">
@@ -75,11 +70,6 @@ const ogImage = new URL(href('/og.png'), Astro.site).href; // rendered from scri
       </div>
     </footer>
 
-    <!-- Design explorations: compare directions live. Not meant to ship as is. -->
-    <div class="style-switch" role="group" aria-label="Design direction">
-      {['original', 'board'].map((n) => <button type="button" data-style-pick={n}>{n}</button>)}
-    </div>
-
     <script>
       // Hide / show the robot (footer button). Loops check the class and pause while hidden.
       const toggle = document.querySelector<HTMLButtonElement>('[data-robot-toggle]');
@@ -95,18 +85,6 @@ const ogImage = new URL(href('/og.png'), Astro.site).href; // rendered from scri
         document.dispatchEvent(new CustomEvent('dfy:robot-toggle', { detail: { off } }));
         sync();
       });
-      // Direction switcher: swap the attribute in place, remember the pick, mark the active button.
-      const root = document.documentElement;
-      const picks = document.querySelectorAll<HTMLButtonElement>('[data-style-pick]');
-      const mark = () => picks.forEach((b) => b.setAttribute('aria-pressed', String((root.dataset.style ?? 'original') === b.dataset.stylePick)));
-      mark();
-      picks.forEach((b) => b.addEventListener('click', () => {
-        const n = b.dataset.stylePick!;
-        if (n === 'original') delete root.dataset.style; else root.dataset.style = n;
-        try { localStorage.setItem('dfy-style', n); } catch { /* private mode */ }
-        const u = new URL(location.href); u.searchParams.set('style', n); history.replaceState(null, '', u);
-        mark();
-      }));
       // Reveal [data-reveal] elements once, as they scroll into view.
       const io = new IntersectionObserver(
         (entries) => entries.forEach((e) => {
@@ -143,16 +121,4 @@ const ogImage = new URL(href('/og.png'), Astro.site).href; // rendered from scri
   .footer-actions { display: flex; align-items: center; gap: 10px; }
   .robot-toggle { font: 600 13px/1 var(--mono); padding: 8px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer; }
   .robot-toggle:hover { color: var(--text); border-color: var(--accent); }
-
-  /* Exploration switcher: bottom-centre, out of Pip's corner. */
-  .style-switch {
-    position: fixed; left: 50%; bottom: 14px; translate: -50% 0; z-index: 50;
-    display: flex; gap: 2px; padding: 3px; border-radius: 10px;
-    background: #1c1b19; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
-    font: 600 12px/1 ui-monospace, Menlo, monospace;
-  }
-  .style-switch button { font: inherit; color: #a19d94; background: none; border: 0; padding: 8px 10px; border-radius: 7px; cursor: pointer; }
-  .style-switch button:hover { color: #efede8; }
-  .style-switch button[aria-pressed='true'] { background: #efede8; color: #1c1b19; }
-  @media (max-width: 560px) { .style-switch { bottom: auto; top: 10px; left: auto; right: 10px; translate: none; } }
 </style>

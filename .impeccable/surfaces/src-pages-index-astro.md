@@ -5,7 +5,7 @@ primary_target: "src/pages/index.astro"
 related_targets: ["src/pages/tools/[slug].astro","src/pages/about.astro"]
 ---
 
-Scope: whole site (home, /tools/<slug>, /about), mode persuade. BOARD is the chosen direction, behind a live switcher (?style=board) with the original kept as default. MANUAL and TAPE were explored and dropped by the owner.
+Scope: whole site (home, /tools/<slug>, /about), mode persuade. BOARD is the only direction: html[data-style="board"] is set statically and the switcher is gone. MANUAL and TAPE were explored and dropped by the owner.
 
 ## Direction contract
 FORM: seed:caf25f4b01a70bc7 (assigned candidate 7 = MANUAL, dropped); BOARD was the pick and won.
