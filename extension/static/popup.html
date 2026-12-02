@@ -16,6 +16,9 @@
   label span small { display: block; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
   input { accent-color: var(--accent); width: 16px; height: 16px; flex: none; }
   .call { display: block; width: calc(100% - 32px); margin: 0 16px 12px; padding: 9px 12px; border: 0; border-radius: 999px; background: var(--accent); color: #fff; font: 600 14px/1 system-ui, sans-serif; cursor: pointer; }
+  .callrow { display: flex; gap: 8px; margin: 0 16px 12px; }
+  .callrow .call { margin: 0; width: auto; flex: 1; }
+  .call.ask { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
   .call:hover { filter: brightness(1.08); }
   .call:active { transform: translateY(1px); }
   .call:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -47,7 +50,7 @@
     <img src="icons/48.png" alt="">
     <div><b>Pip</b><small data-status>…</small></div>
   </header>
-  <button class="call" type="button" data-call>Call Pip</button>
+  <div class="callrow"><button class="call" type="button" data-call>Call Pip</button><button class="call ask" type="button" data-ask>Ask Pip</button></div>
   <section class="tools" aria-label="Page tools">
     <h4>Page tools</h4>
     <div class="toolgrid">

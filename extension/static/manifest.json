@@ -4,9 +4,10 @@
   "version": "0.1.0",
   "description": "Pip, the DoneForYou robot, keeps you company on every page. No accounts, no tracking, nothing leaves your browser.",
   "minimum_chrome_version": "120",
-  "permissions": ["storage", "activeTab", "scripting"],
+  "permissions": ["storage", "activeTab", "scripting", "sidePanel"],
   "optional_permissions": ["downloads"],
   "background": { "service_worker": "background.js" },
+  "side_panel": { "default_path": "agent.html" },
   "action": {
     "default_title": "Pip",
     "default_popup": "popup.html",

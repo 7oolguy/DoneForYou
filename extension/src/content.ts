@@ -20,6 +20,8 @@ import { onWallet, dress, wearing } from '@dfy/pip-core/wallet';
 import { setWornCheck } from '@dfy/pip-core/skits-fun';
 import { connectWallet } from './wallet-store';
 import { runTool } from './tool-moves';
+import * as agentPage from './agent/page';
+import type { AgentMsg } from './agent/protocol';
 
 // ---- Mount ----------------------------------------------------------------------
 // An older copy of this script may still run here (the extension was reloaded, or the
@@ -202,8 +204,18 @@ const hello = () => chrome.runtime.sendMessage<Msg, boolean>({ type: 'pip:hello'
   .then((home) => (home ? arrive() : leave()))
   .catch(retire); // extension reloaded/removed: this orphaned copy goes away
 
-chrome.runtime.onMessage.addListener((msg: Msg, _sender, reply) => {
+chrome.runtime.onMessage.addListener((msg: Msg | AgentMsg, _sender, reply) => {
   if (retired) return; // a newer copy answers for this tab
+  // Agent mode (side panel): run an action, describe one for its confirm card, or settle.
+  if (msg.type === 'pip:agent') {
+    if (msg.op === 'run') { void agentPage.run(msg.action).then(reply); return true; }
+    if (msg.op === 'describe') {
+      const d = agentPage.describe(msg.action);
+      if ('error' in d) reply(d); else { if (active) agentPage.point(bot, d.el); reply({ text: d.text }); }
+      return;
+    }
+    agentPage.settle(bot); reply(true); return;
+  }
   if (msg.type === 'pip:arrive') arrive();
   else if (msg.type === 'pip:leave') leave();
   else if (msg.type === 'pip:call') { summon(); reply(true); }

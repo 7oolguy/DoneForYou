@@ -14,6 +14,7 @@ const status = $('[data-status]');
 const hostEl = $('[data-host]');
 const siteRow = $('[data-site-row]');
 const callBtn = $<HTMLButtonElement>('[data-call]');
+const askBtn = $<HTMLButtonElement>('[data-ask]');
 const note = $('[data-note]');
 
 // Async main: the bundle is a classic script (IIFE), so no top-level await.
@@ -72,6 +73,12 @@ void (async () => {
     status.textContent = ok ? 'On his way!' : "Couldn't reach him. Try reloading the page.";
     callBtn.disabled = false;
     if (ok) setTimeout(() => window.close(), 700); // get out of the way so you can see him land
+  });
+
+  // Ask Pip: the agent side panel, for this tab (opening it needs this click).
+  askBtn.addEventListener('click', () => {
+    if (tab?.id === undefined) return;
+    void chrome.sidePanel.open({ tabId: tab.id }).then(() => window.close(), () => { note.textContent = "Couldn't open the side panel."; });
   });
 
   // ---- Character picker (importing lives on characters.html: file pickers can close popups) --

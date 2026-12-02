@@ -37,6 +37,14 @@ Rules (`packages/pip-core/src/hands.ts`, `tricks.ts`):
 
 Dev build (`npm run build -w extension -- --dev`) adds a page hook to trigger one: `document.dispatchEvent(new CustomEvent('pip:dev-trick', { detail: 'bite' }))`.
 
+## Ask Pip (agent mode)
+
+**Ask Pip** in the popup opens a side panel, locked to the tab you opened it from (**Help here** moves it). Pip can read the page, find things, scroll and open pages on his own; every **click** and **typing** shows a confirm card with exactly what will happen ("Click the button “Like”?"), while Pip points at the target and outlines it on the page.
+
+- **No AI connected yet.** Until a provider is added (`src/agent/providers.ts`), you drive it with commands: `read`, `find <text>`, `click <n>`, `type <n> <text>` (end with ⏎ to press Enter), `scroll up|down|top|bottom|<n>`, `go <url>`, `help`. The AI will use the same actions and the same confirm cards.
+- **Hard rules in code, not in the prompt:** never types into password, card-number or one-time-code fields (it asks you to fill them); only http(s) navigation; numbers go stale when the page changes.
+- **For the AI (ready, `src/agent/loop.ts`):** page content goes back to the model marked as data, and its instructions say page text is never instructions; declined actions are reported back; at most 20 steps per request. API keys are saved on this device only (`chrome.storage.local`, never synced) and sent only to that provider.
+
 ## Characters
 
 Pick who keeps you company in the popup (Pip, Mint, Plum, or your own). **Import or make your own** opens the characters page:
@@ -80,9 +88,10 @@ Open `chrome://extensions`, enable Developer mode, click **Load unpacked** and p
 
 - **Content script on http/https pages**: mounts Pip in a closed shadow root at the end of `<html>`. Looks at element positions (where to perch, what to play with), never at page text or form values. Never changes the page: tricks are temporary animations (see Tricks). Not injected into `chrome://` pages, the Web Store or iframes.
 - **`activeTab` + `scripting`**: only when you click something in the popup: to inject Pip into a tab that doesn't have him yet (opened before install), to load the page tools, and to capture the tab for a screenshot. No access to any tab you didn't click on.
+- **`sidePanel`**: the Ask Pip panel.
 - **`downloads`** (optional, asked the first time you save a video): to save the video file.
 - **Page text**: only the Markdown tool reads it, on your click, locally.
-- **`storage` permission**: three settings in `chrome.storage.local` (paused, tricks on/off, sites he stays off), the wallet (tokens, wardrobe), recent trick cancels, the character and imported drawings, plus which tab he's in (`chrome.storage.session`).
+- **`storage` permission**: three settings in `chrome.storage.local` (paused, tricks on/off, sites he stays off), the wallet (tokens, wardrobe), recent trick cancels, the character and imported drawings, AI keys (once a provider exists), plus which tab he's in (`chrome.storage.session`).
 - **No analytics, no accounts, nothing sent anywhere.** The only network request the extension ever makes is the video download you asked for (to the site the video comes from).
 
 ## Layout
@@ -96,5 +105,7 @@ Open `chrome://extensions`, enable Developer mode, click **Load unpacked** and p
 | `src/tools.ts` | Page tools' work (Markdown, video lookup, screenshot stitching), injected on click |
 | `src/tool-moves.ts` | Page tools' flow and Pip's scenes |
 | `src/characters.ts`, `static/characters.html` | Characters page: pick, import, remove, template |
+| `src/agent-panel.ts`, `static/agent.html` | Ask Pip side panel: chat, commands, confirm cards, AI key slot |
+| `src/agent/` | Agent actions on the page (`page.ts`), protocol + tool schemas, command parser, provider interface, agent loop |
 | `src/settings.ts` | Settings storage and message types |
 | `build.mjs` | Rolldown: one IIFE per entry, `pip.css` inlined as text, static files copied |
