@@ -356,7 +356,7 @@ export function twinkle(el: Element) {
       width: `${size}px`, height: `${size}px`, pointerEvents: 'none', zIndex: '51',
       background: '#ffcf5c', clipPath: 'polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%)',
     });
-    document.body.appendChild(s);
+    config.fxLayer().appendChild(s);
     s.animate([{ transform: 'scale(0) rotate(0)', opacity: 1 }, { transform: 'scale(1.2) rotate(90deg)', opacity: 1, offset: 0.4 }, { transform: 'scale(0) rotate(180deg)', opacity: 0 }],
       { duration: 900, delay: i * 140, easing: 'ease-out' }).onfinish = () => s.remove();
   }

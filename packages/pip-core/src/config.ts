@@ -1,6 +1,7 @@
 // What Pip needs to know about the page he lives on. The DoneForYou site passes its own
 // selectors; the browser extension will pass generic ones for arbitrary pages.
 // Read lazily (at decision time), so configure() only has to run before he starts roaming.
+// Kept free of imports: every core module may read it.
 export type PipConfig = {
   /** Bordered boxes: an edge you can see is an edge he can stand on, ride or hang from. */
   cards: string;
@@ -16,6 +17,10 @@ export type PipConfig = {
   footer: string;
   /** Elements his "is this spot clear?" probe ignores (himself, host UI over the page). */
   ignore: string;
+  /** Where fx (exhaust puffs, sparkles) go. The extension keeps them inside its shadow root. */
+  fxLayer: () => ParentNode;
+  /** True while the robot is switched off (site footer toggle, extension pause). */
+  off: () => boolean;
 };
 
 export const config: PipConfig = {
@@ -26,6 +31,8 @@ export const config: PipConfig = {
   landmarks: 'h2, footer',
   footer: 'footer',
   ignore: 'svg.mascot',
+  fxLayer: () => document.body,
+  off: () => document.documentElement.classList.contains('no-robot'),
 };
 
 export function configure(c: Partial<PipConfig>) { Object.assign(config, c); }

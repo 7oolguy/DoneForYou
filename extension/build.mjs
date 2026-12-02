@@ -1,0 +1,37 @@
+// Builds the unpacked extension into dist/: one self-contained IIFE per entry (content
+// scripts can't be ES modules), plus the static files (manifest, popup page, icons).
+// Usage: node build.mjs [--watch]
+import { build, watch } from 'rolldown';
+import { cp, readFile, rm } from 'node:fs/promises';
+
+const dir = (p) => new URL(p, import.meta.url).pathname;
+const OUT = dir('./dist/');
+
+// pip.css is injected into Pip's shadow root as text, not emitted as a stylesheet.
+const cssText = {
+  name: 'css-text',
+  async load(id) {
+    if (!id.endsWith('.css')) return null;
+    return { code: `export default ${JSON.stringify(await readFile(id, 'utf8'))};`, moduleType: 'js' };
+  },
+};
+
+const configs = ['content', 'background', 'popup'].map((name) => ({
+  input: dir(`./src/${name}.ts`),
+  platform: 'browser',
+  plugins: [cssText],
+  output: { file: `${OUT}${name}.js`, format: 'iife' },
+}));
+
+const copyStatic = () => cp(dir('./static/'), OUT, { recursive: true });
+
+await rm(OUT, { recursive: true, force: true });
+if (process.argv.includes('--watch')) {
+  await copyStatic();
+  watch(configs);
+  console.log('Watching… reload the extension in chrome://extensions after changes.');
+} else {
+  for (const c of configs) await build(c);
+  await copyStatic();
+  console.log(`Built ${OUT}`);
+}

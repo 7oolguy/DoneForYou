@@ -1,0 +1,24 @@
+// User settings, kept in chrome.storage.local (this browser only, never synced or sent).
+export type Settings = {
+  /** Pip is switched off everywhere. */
+  paused: boolean;
+  /** Hostnames where Pip never shows up. */
+  hidden: string[];
+};
+
+export const DEFAULTS: Settings = { paused: false, hidden: [] };
+
+export async function load(): Promise<Settings> {
+  return { ...DEFAULTS, ...(await chrome.storage.local.get(DEFAULTS)) } as Settings;
+}
+
+export const save = (s: Partial<Settings>) => chrome.storage.local.set(s);
+
+/** Messages between the content script, the service worker and the popup. */
+export type Msg =
+  | { type: 'pip:hello' }   // content -> worker: "a page just loaded, am I where Pip is?"
+  | { type: 'pip:arrive' }  // worker -> content: fly in
+  | { type: 'pip:leave' }   // worker -> content: you're not the current tab any more
+  | { type: 'pip:where' };  // popup -> content: which site is this, is Pip here?
+
+export type Where = { host: string; active: boolean };

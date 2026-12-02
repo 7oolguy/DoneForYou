@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pip</title>
+<style>
+  :root { --bg: #fbf8f3; --text: #1c1b19; --muted: #6b6860; --border: #e6e0d6; --accent: #e2572b; color-scheme: light dark; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #161513; --text: #f1ebe2; --muted: #9a958c; --border: #2e2c28; --accent: #ff7148; } }
+  body { margin: 0; width: 260px; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 10px; padding: 14px 16px 10px; }
+  header img { width: 32px; height: 32px; }
+  header b { font-size: 15px; }
+  header small { display: block; color: var(--muted); font-size: 12px; }
+  label { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-top: 1px solid var(--border); cursor: pointer; }
+  label[aria-disabled="true"] { opacity: 0.5; cursor: default; }
+  label span small { display: block; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+  input { accent-color: var(--accent); width: 16px; height: 16px; flex: none; }
+  footer { padding: 10px 16px 14px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+  <header>
+    <img src="icons/48.png" alt="">
+    <div><b>Pip</b><small data-status>…</small></div>
+  </header>
+  <label><span>Pause Pip<small>Everywhere, until you switch him back on.</small></span><input type="checkbox" data-paused></label>
+  <label data-site-row><span>Hide on this site<small data-host></small></span><input type="checkbox" data-hidden></label>
+  <footer>No accounts, no tracking. Settings stay in this browser.</footer>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -6,7 +6,8 @@
     "node": ">=22.23.4"
   },
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "extension"
   ],
   "scripts": {
     "dev": "astro dev",

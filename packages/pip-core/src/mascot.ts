@@ -1,6 +1,8 @@
 // Core mascot behavior, shared by the DoneForYou site and the browser extension.
 // One loop drives every mascot on the page. Eyes and lean use plain SVG
 // transform attributes so they never fight the CSS animations on parent groups.
+import { config } from './config';
+
 export const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const MAX_PUPIL = 8;   // px in viewBox units: keeps pupil inside the eye ring
 const MAX_TILT = 5;           // degrees of lean toward the pointer
@@ -87,8 +89,8 @@ function toScreen(svg: SVGSVGElement, x: number, y: number) {
 let lastFrame = performance.now(), lastScrollY = scrollY;
 export const scroll = { v: 0 };
 
-/** The visitor switched the robot off (footer): everything pauses. */
-export const robotOff = () => document.documentElement.classList.contains('no-robot');
+/** The robot is switched off (site footer, extension pause): everything pauses. */
+export const robotOff = () => config.off();
 /** Phone-sized screen: calmer behavior, out of the thumb zone. */
 export const isMobile = () => document.documentElement.clientWidth < 640;
 
@@ -303,7 +305,7 @@ export function trail(svg: SVGSVGElement, startMs: number, endMs: number) {
       background: 'radial-gradient(circle, rgba(255,214,140,0.9) 0%, rgba(255,180,90,0.5) 45%, rgba(255,180,90,0) 70%)',
       filter: 'blur(1px)', pointerEvents: 'none', zIndex: '49',
     });
-    document.body.appendChild(puff);
+    config.fxLayer().appendChild(puff);
     const drift = (Math.random() - 0.5) * 16;
     puff.animate([
       { transform: 'scale(0.5)', opacity: 0.95 },
@@ -313,6 +315,3 @@ export function trail(svg: SVGSVGElement, startMs: number, endMs: number) {
   }, 70);
   return id;
 }
-
-// Mascots rendered into the page by the host (the site's Mascot.astro) come alive at load.
-document.querySelectorAll<SVGSVGElement>('svg.mascot').forEach(addBot);

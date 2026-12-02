@@ -1,6 +1,7 @@
 // The DoneForYou site's page map for Pip's brain (see @dfy/pip-core/config).
 // Imported first by Mascot.astro, so it's set before he starts roaming.
 import { configure } from '@dfy/pip-core/config';
+import { addBot } from '@dfy/pip-core/mascot';
 
 /** Bordered boxes: an edge you can see is an edge he can stand on / hang from. */
 export const CARDS = '.scope-col, .panel, .tier, .principle, .card, .empty, .why';
@@ -14,3 +15,8 @@ configure({
   footer: '.site-footer',
   ignore: 'svg.mascot, [data-dev-panel]',
 });
+
+// Mascots rendered by Mascot.astro come alive now: before the dock and skits load, which
+// expect them in `bots`. (Not automatic in the core: the extension must not adopt some
+// random page's svg.mascot.)
+document.querySelectorAll<SVGSVGElement>('svg.mascot').forEach(addBot);
