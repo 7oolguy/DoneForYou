@@ -11,7 +11,7 @@
 //   bumper     - keep scrolling past the end: he pushes back
 //   linkSign   - hover an external link: he holds up a sign with where it goes
 //   loading    - juggles while a download runs
-//   donate     - click "Donations coming soon": happy jig + a smoke heart
+//   donate     - click a support button ([data-thanks]): happy jig + a smoke heart
 import { bots, reduced, pointer, MAX_PUPIL, isMobile, robotOff, type Bot } from './mascot';
 import { pilot, flyTo, toOffset, goToSpot, origin, setPose } from './mascot-pilot';
 import { isClear, twinkle, CARDS } from './mascot-brain';
@@ -492,8 +492,7 @@ if (!reduced && bot0) {
 
   // Loading buddy + donation thank-you.
   document.addEventListener('dfy:download-start', () => void forcePlay('loading'));
-  document.querySelector('[data-donate-soon]')?.addEventListener('click', () => void forcePlay('donate'));
-  (document.querySelector('[data-donate-soon]') as HTMLElement | null)?.style.setProperty('cursor', 'pointer');
+  document.querySelectorAll('[data-thanks]').forEach((el) => el.addEventListener('click', () => void forcePlay('donate')));
 
   if (import.meta.env.DEV) {
     setTimeout(() => {

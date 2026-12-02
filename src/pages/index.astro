@@ -105,10 +105,19 @@ const scope = {
     <div class="panel">
       <p class="eyebrow">Support</p>
       <h2>Everything here is free.</h2>
-      <p>If a tool saved you time, you can chip in to keep new ones coming. Totally optional.</p>
-      {site.links.donate
-        ? <a class="btn btn-ghost" href={site.links.donate}>Buy me a coffee</a>
-        : <span class="soon" data-donate-soon>Donations coming soon</span>}
+      <p>No ads, no accounts, no tracking. If a tool helped you, this is how to help back:</p>
+      <!-- Free ways to help until there is a donation link; the donate button joins them once links.donate is set. -->
+      <ul class="helps">
+        <li><span><b>Star it on GitHub.</b> It helps other people find the tools.</span></li>
+        <li><span><b>Report what breaks.</b> Bug reports and tests on your setup (Windows especially) make every tool better.</span></li>
+        <li><span><b>Pass it on.</b> Know someone who needs one of these? Send them the link.</span></li>
+      </ul>
+      <div class="actions">
+        {/* data-thanks: Pip answers the click with a thank-you heart (mascot-more.ts). */}
+        <a class="btn btn-ghost" href={site.links.github} target="_blank" rel="noopener" data-thanks>★ Star on GitHub</a>
+        <a class="btn btn-ghost" href={`${site.links.github}/issues`} target="_blank" rel="noopener">Report an issue</a>
+        {site.links.donate && <a class="btn btn-primary" href={site.links.donate} data-thanks>Buy me a coffee</a>}
+      </div>
     </div>
   </section>
 </Base>
@@ -162,6 +171,13 @@ const scope = {
   .tier p { font-size: 14px; }
   .tier .btn { padding: 8px 14px; font-size: 14px; margin-top: auto; }
   .fine { font-size: 13px; }
+
+  /* Same ✓ pattern as the Scope list. */
+  .helps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: 15px; color: var(--muted); }
+  .helps li { display: flex; gap: 10px; align-items: baseline; }
+  .helps li::before { content: '✓'; font: 700 13px/1 var(--mono); color: var(--accent); flex: none; width: 14px; }
+  .helps b { color: var(--text); font-weight: 600; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto; }
 
   .soon { font: 13px/1 var(--mono); color: var(--muted); padding: 10px 14px; border: 1px dashed var(--border); border-radius: 999px; }
 </style>
