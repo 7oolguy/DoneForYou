@@ -19,6 +19,7 @@ export type Msg =
   | { type: 'pip:hello' }   // content -> worker: "a page just loaded, am I where Pip is?"
   | { type: 'pip:arrive' }  // worker -> content: fly in
   | { type: 'pip:leave' }   // worker -> content: you're not the current tab any more
-  | { type: 'pip:where' };  // popup -> content: which site is this, is Pip here?
+  | { type: 'pip:where' }   // popup -> content: which site is this, is Pip here?
+  | { type: 'pip:call'; tabId?: number }; // popup -> worker (with tabId) -> content: come here now
 
 export type Where = { host: string; active: boolean };

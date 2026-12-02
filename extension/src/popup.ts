@@ -1,4 +1,4 @@
-// Toolbar popup: pause Pip everywhere, or hide him on the current site.
+// Toolbar popup: call Pip into this tab, pause him everywhere, or hide him on this site.
 // The site's hostname comes from the page's own content script, so the extension needs
 // no "tabs" permission to read URLs.
 import { load, save, type Msg, type Where } from './settings';
@@ -9,13 +9,15 @@ const hidden = $<HTMLInputElement>('[data-hidden]');
 const status = $('[data-status]');
 const hostEl = $('[data-host]');
 const siteRow = $('[data-site-row]');
+const callBtn = $<HTMLButtonElement>('[data-call]');
 
 // Async main: the bundle is a classic script (IIFE), so no top-level await.
 void (async () => {
   const settings = await load();
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  const where = tab?.id === undefined ? null
-    : await chrome.tabs.sendMessage<Msg, Where>(tab.id, { type: 'pip:where' }).catch(() => null);
+  const ask = () => tab?.id === undefined ? Promise.resolve(null)
+    : chrome.tabs.sendMessage<Msg, Where>(tab.id, { type: 'pip:where' }).catch(() => null);
+  let where = await ask();
 
   function render() {
     paused.checked = settings.paused;
@@ -31,11 +33,34 @@ void (async () => {
 
   paused.addEventListener('change', () => { settings.paused = paused.checked; void save({ paused: settings.paused }); render(); });
   hidden.addEventListener('change', () => {
-    if (!where) return;
-    const rest = settings.hidden.filter((h) => h !== where.host);
-    settings.hidden = hidden.checked ? [...rest, where.host] : rest;
+    const w = where;
+    if (!w) return;
+    const rest = settings.hidden.filter((h) => h !== w.host);
+    settings.hidden = hidden.checked ? [...rest, w.host] : rest;
     void save({ hidden: settings.hidden });
     render();
+  });
+
+  // Call Pip: undo pause / hide-on-this-site, make this tab his home and bring him into
+  // view. No answer from the page = no content script there (tab opened before the
+  // extension was installed or reloaded): inject it now. Clicking the toolbar button
+  // granted activeTab, so this needs no broad permission.
+  callBtn.addEventListener('click', async () => {
+    if (tab?.id === undefined) return;
+    callBtn.disabled = true;
+    if (!where) {
+      const injected = await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js'] }).then(() => true, () => false);
+      if (injected) where = await ask();
+    }
+    if (!where) { status.textContent = "Pip can't visit this page."; callBtn.disabled = false; return; }
+    settings.paused = false;
+    settings.hidden = settings.hidden.filter((h) => h !== where!.host);
+    await save({ paused: false, hidden: settings.hidden });
+    const ok = await chrome.runtime.sendMessage<Msg, boolean>({ type: 'pip:call', tabId: tab.id }).catch(() => false);
+    render();
+    status.textContent = ok ? 'On his way!' : "Couldn't reach him. Try reloading the page.";
+    callBtn.disabled = false;
+    if (ok) setTimeout(() => window.close(), 700); // get out of the way so you can see him land
   });
 
   render();

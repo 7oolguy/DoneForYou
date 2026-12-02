@@ -27,8 +27,17 @@ chrome.tabs.onRemoved.addListener(async (tabId) => {
   if ((await getHome()) === tabId) await chrome.storage.session.remove('home');
 });
 
+// "Call Pip" from the popup: this tab is his home now, whatever the worker thought.
+async function call(tabId: number) {
+  const old = await getHome();
+  await chrome.storage.session.set({ home: tabId });
+  if (old !== undefined && old !== tabId) void send(old, { type: 'pip:leave' });
+  return chrome.tabs.sendMessage(tabId, { type: 'pip:call' } satisfies Msg).then(() => true, () => false);
+}
+
 // A page (re)loaded: it's Pip's home if it's the tab you're looking at.
 chrome.runtime.onMessage.addListener((msg: Msg, sender, reply) => {
+  if (msg.type === 'pip:call' && msg.tabId !== undefined) { void call(msg.tabId).then(reply); return true; }
   if (msg.type !== 'pip:hello' || sender.tab?.id === undefined) return;
   const id = sender.tab.id;
   void chrome.tabs.query({ active: true, lastFocusedWindow: true }).then(async ([tab]) => {
