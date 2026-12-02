@@ -1,6 +1,7 @@
 /**
  * Site-wide settings. Every external link lives here so pages never hardcode URLs.
  * TODO: fill the donation link and swap the request demo for a real channel once decided. Empty strings hide the matching buttons.
+ * Paid priority requests were removed until there is a payment flow (see TODO.md).
  */
 /**
  * Internal link with the deploy base path prepended. On GitHub Pages the site lives under
@@ -18,7 +19,6 @@ export const site = {
     github: 'https://github.com/7oolguy/DoneForYou',
     donate: '', // e.g. GitHub Sponsors / Ko-fi / Buy Me a Coffee
     request: href('/request'), // demo form; later e.g. a GitHub issue template
-    priority: href('/request?tier=priority'), // demo form; later Polar.sh / Ko-fi / Stripe
   },
   /** The robot mascot. */
   mascot: { name: 'Pip' },

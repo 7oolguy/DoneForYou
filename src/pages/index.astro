@@ -83,24 +83,11 @@ const scope = {
     <div id="request" class="panel">
       <p class="eyebrow">Requests</p>
       <h2>Need a tool that doesn’t exist yet?</h2>
-      <p>Whoever needs it can pay to get it sooner. Everyone else gets it free, either way.</p>
-      <div class="tiers">
-        <div class="tier">
-          <h3>Free</h3>
-          <p>Open a request. The most-wanted ones get built when there’s time.</p>
-          {site.links.request
-            ? <a class="btn btn-ghost" href={site.links.request}>Send a request</a>
-            : <span class="soon">Coming soon</span>}
-        </div>
-        <div class="tier featured">
-          <h3>Priority</h3>
-          <p>Get a quote, and it gets built next. You pay only after the quote is accepted.</p>
-          {site.links.priority
-            ? <a class="btn btn-primary" href={site.links.priority}>Get a quote</a>
-            : <span class="soon">Coming soon</span>}
-        </div>
-      </div>
-      <p class="fine">Either way the tool is published here, free and open source, credited to you if you want. Requests have to be tool-sized and generic: no full apps, nothing tied to private data.</p>
+      <p>Open a request. The most-wanted ones get built when there’s time, and published here free and open source, credited to you if you want.</p>
+      {site.links.request
+        ? <a class="btn btn-primary" href={site.links.request}>Send a request</a>
+        : <span class="soon">Coming soon</span>}
+      <p class="fine">Requests have to be tool-sized and generic: no full apps, nothing tied to private data.</p>
     </div>
     <div class="panel">
       <p class="eyebrow">Support</p>
@@ -164,12 +151,6 @@ const scope = {
   .isnt li { color: var(--muted); }
   .isnt li::before { content: '✕'; color: var(--muted); }
 
-  .tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; width: 100%; }
-  .tier { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 18px; border: 1px solid var(--border); border-radius: 10px; }
-  .tier.featured { border-color: var(--accent); }
-  .tier h3 { font-size: 16px; }
-  .tier p { font-size: 14px; }
-  .tier .btn { padding: 8px 14px; font-size: 14px; margin-top: auto; }
   .fine { font-size: 13px; }
 
   /* Same ✓ pattern as the Scope list. */
