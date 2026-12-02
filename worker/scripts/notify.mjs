@@ -24,7 +24,15 @@ if (arg === '--forget') {
 }
 
 let email;
-try { email = kv('get', `email:${issue}`); } catch { email = ''; }
+try { email = kv('get', `email:${issue}`); } catch (e) {
+  // Wrangler prints "Value not found" (to stdout or stderr, by version) for a missing key; anything else is a real failure.
+  const out = `${e.stdout ?? ''}${e.stderr ?? ''}`;
+  if (!/value not found/i.test(out)) {
+    console.error(`Couldn't read the KV key email:${issue} (not logged in? KV id still REPLACE_WITH_KV_ID? offline?):\n${out || e.message}`);
+    process.exit(1);
+  }
+  email = '';
+}
 if (!email || email.includes('Value not found')) {
   console.log(`#${issue}: no email stored (they didn't leave one, or it was already forgotten).`);
   process.exit(0);
@@ -32,6 +40,11 @@ if (!email || email.includes('Value not found')) {
 
 const res = await fetch(`https://api.github.com/repos/7oolguy/DoneForYou/issues/${issue}`, { headers: { 'User-Agent': 'doneforyou-notify' } });
 const title = res.ok ? (await res.json()).title.replace(/^\[Request\]\s*/, '') : `request #${issue}`;
+// Same rule as the Worker: the address goes straight into a mailto: link, so refuse anything that could add ?cc=/&bcc=/&body=.
+if (!/^[a-z0-9._%+-]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(email)) {
+  console.error(`#${issue}: the stored address isn't a plain email; refusing to build a mailto: link from it.`);
+  process.exit(1);
+}
 const subject = `Your tool is ready: ${title}`;
 const body = [
   'Hi!',

@@ -24,6 +24,8 @@ export interface Env {
 const LIMITS = { title: 80, problem: 2000, workaround: 1000, related: 60, audience: 200, email: 254 };
 const PLATFORMS = ['macOS', 'Windows', 'Linux', 'Browser (extension or web app)', 'Phone', 'Command line', "Doesn't matter"];
 const RATE = { max: 5, windowSec: 3600 };          // per IP per hour
+// Conservative on purpose: the address ends up in a mailto: link (notify.mjs), so no ? & = # , or control chars.
+const EMAIL_RE = /^[a-z0-9._%+-]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 const EMAIL_TTL = 60 * 60 * 24 * 365;              // forget unclaimed emails after a year
 
 export default {
@@ -44,14 +46,23 @@ export default {
     if (!allowed.includes(origin)) return json(403, { error: 'Requests only come from the DoneForYou site.' });
 
     let data: Record<string, unknown>;
-    try { data = await req.json(); } catch { return json(400, { error: 'That didn’t look like a form.' }); }
+    try {
+      const parsed: unknown = await req.json();
+      // `null`, arrays and primitives are valid JSON but not a form.
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('shape');
+      data = parsed as Record<string, unknown>;
+    } catch { return json(400, { error: 'That didn’t look like a form.' }); }
 
     // Honeypot: a hidden field people never see. Pretend it worked so bots don't adapt.
-    if (str(data.website)) return json(200, { number: 0, url: '' });
+    if (str(data.hp_trap)) return json(200, { number: 0, url: '' });
 
     const ip = req.headers.get('CF-Connecting-IP') ?? '0.0.0.0';
-    if (!(await turnstileOk(env, str(data.turnstile), ip))) return json(400, { error: 'The “I’m human” check failed. Please try again.' });
-    if (!(await underRateLimit(env, ip))) return json(429, { error: 'Too many requests from your connection. Try again in an hour.' });
+    const human = await turnstileOk(env, str(data.turnstile), ip);
+    if (human === null) return json(502, { error: 'Couldn’t verify the “I’m human” check just now. Please try again in a minute.' });
+    if (!human) return json(400, { error: 'The “I’m human” check failed. Please try again.' });
+    try {
+      if (!(await underRateLimit(env, ip))) return json(429, { error: 'Too many requests from your connection. Try again in an hour.' });
+    } catch (e) { console.error('rate limit KV failed', e); return json(503, { error: 'Something went wrong on our side. Please try again in a minute.' }); }
 
     const f = {
       title: clip(data.title, LIMITS.title),
@@ -64,17 +75,22 @@ export default {
     };
     const missing = [!f.title && 'what the tool should do', !f.problem && 'the problem it solves'].filter(Boolean);
     if (missing.length) return json(400, { error: `Please fill in ${missing.join(' and ')}.` });
-    if (f.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) return json(400, { error: 'That email address doesn’t look right.' });
+    if (f.email && !EMAIL_RE.test(f.email)) return json(400, { error: 'That email address doesn’t look right.' });
 
     if (env.DRY_RUN === '1') {
       // Local testing: no GitHub call; return what the issue would say.
       if (f.email) await env.REQUESTS.put('email:9999', f.email, { expirationTtl: EMAIL_TTL });
       return json(201, { number: 9999, url: `https://github.com/${env.GITHUB_REPO}/issues/9999`, preview: issueText(f) });
     }
-    const issue = await openIssue(env, f);
+    let issue;
+    try { issue = await openIssue(env, f); } catch (e) { console.error('GitHub fetch failed', e); issue = null; }
     if (!issue) return json(502, { error: 'GitHub didn’t accept the request just now. Please try again in a minute.' });
 
-    if (f.email) await env.REQUESTS.put(`email:${issue.number}`, f.email, { expirationTtl: EMAIL_TTL });
+    // The issue already exists: a KV failure must not turn into an error, or the retry opens a duplicate.
+    if (f.email) {
+      try { await env.REQUESTS.put(`email:${issue.number}`, f.email, { expirationTtl: EMAIL_TTL }); }
+      catch (e) { console.error('KV put failed for issue', issue.number, e); }
+    }
     return json(201, { number: issue.number, url: issue.html_url });
   },
 };
@@ -84,14 +100,18 @@ const str = (v: unknown) => (typeof v === 'string' ? v : '');
 /** Trimmed, length-capped, and with @mentions defused so a request can't ping GitHub users. */
 const clip = (v: unknown, max: number) => str(v).trim().slice(0, max).replace(/@(?=\w)/g, '@​');
 
-async function turnstileOk(env: Env, token: string, ip: string) {
+/** true/false = verdict; null = couldn't ask Cloudflare (network, non-2xx, bad JSON), so not the user's fault. */
+async function turnstileOk(env: Env, token: string, ip: string): Promise<boolean | null> {
   if (!token) return false;
   const body = new FormData();
   body.append('secret', env.TURNSTILE_SECRET);
   body.append('response', token);
   body.append('remoteip', ip);
-  const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body });
-  return ((await r.json()) as { success: boolean }).success;
+  try {
+    const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body });
+    if (!r.ok) { console.error('Turnstile', r.status); return null; }
+    return ((await r.json()) as { success?: boolean }).success === true;
+  } catch (e) { console.error('Turnstile failed', e); return null; }
 }
 
 /** Fixed window per hashed IP in KV. Good enough against floods; not a precise counter. */
