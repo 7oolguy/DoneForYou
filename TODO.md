@@ -14,10 +14,10 @@
 - [x] Tool detail page per entry (`/tools/[slug]`): what it does, install/use, screenshots, source link.
 
 ## Trust
-- [ ] About page: real name, photo, role, stack, GitHub/LinkedIn, why it's free. (Started: fill bio, photo, links.)
-- [ ] "How it works" page: open source, no accounts/ads/tracking, downloads only from GitHub Releases or official stores, how tools are built (AI-assisted, human-reviewed and tested).
-- [ ] Privacy page: what the site and each tool collect (ideally nothing).
-- [ ] `SECURITY.md` + contact for reporting vulnerabilities.
+- [x] About page: GitHub avatar, role, stack, GitHub link, shipped tools, why it's free. (No LinkedIn/email on purpose.)
+- [x] "How it works" (covered by the About page's Trust + Privacy sections): open source, no accounts/ads/tracking, downloads only from GitHub Releases or official stores, how tools are built (AI-assisted, human-reviewed and tested).
+- [x] Privacy: About page `#privacy` (site) + each tool's "Data collected".
+- [x] `SECURITY.md` + private vulnerability reporting on GitHub (About page `#security`).
 - [x] Per tool: source link beside download, license, version, last updated, changelog.
 - [x] Per tool: "What it touches": extension manifest permissions with reasons; files/APIs scripts read or write.
 - [x] Per tool: data collected statement.

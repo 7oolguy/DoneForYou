@@ -2,11 +2,25 @@
 import Base from '../layouts/Base.astro';
 import { site, href } from '../config/site';
 import Mascot from '../components/Mascot.astro';
+import ToolIcon from '../components/ToolIcon.astro';
+import { tools } from '../data/tools';
 
 const { author, links } = site;
 
-// Stack shown as chips. Order = what most tools here are built with.
-const stack = ['PHP', 'Laravel', 'Filament', 'Python', 'SQL Server', 'Chrome Extensions (MV3)', 'Astro'];
+// Stack shown as chips under the intro: what the published tools (and this site) are built with.
+const stack = ['Python', 'Swift', 'Astro', 'Chrome Extensions (MV3)'];
+
+// "Shipped so far": every published tool, newest update first. Grows by itself with src/data/tools.ts.
+const shipped = tools.filter((t) => !t.example).sort((a, b) => b.updated.localeCompare(a.updated));
+const fmt = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en', { year: 'numeric', month: 'short', day: 'numeric' });
+
+// Privacy facts, kept literal: if the site starts storing or sending anything new, this list must change.
+const privacy = [
+  'No cookies, analytics, ads or accounts. The site calls no outside services.',
+  'Your browser keeps two small settings for Pip, and they never leave it: whether he’s hidden and how many token coins you’ve caught.',
+  'The site is hosted on GitHub Pages, which keeps standard server logs (including IP addresses) under GitHub’s privacy statement.',
+  'Each tool says what it reads, writes and collects on its own page, under “Before you run it”.',
+];
 
 // The trust promises. Each one maps to a TODO item that makes it verifiable per tool.
 const principles = [
@@ -41,17 +55,20 @@ const contribute = [
 ];
 
 const contact = [
-  { label: 'GitHub', href: links.github },
+  { label: 'GitHub', href: author.github },
   { label: 'LinkedIn', href: author.linkedin },
   { label: 'Email', href: author.email && `mailto:${author.email}` },
 ].filter((l) => l.href);
+
+// Private vulnerability reports (GitHub Security Advisories); SECURITY.md in the repo says the same.
+const security = `${links.github}/security/advisories/new`;
 ---
 
 <Base title="About" description={`Who builds ${site.name}, and why you can trust what you download here.`}>
   <section class="hero container">
     <div class="avatar rise">
       {author.photo
-        ? <img src={author.photo} alt={author.name} width="128" height="128" />
+        ? <img src={href(author.photo)} alt={author.name} width="124" height="124" />
         : <span aria-hidden="true">{author.name.charAt(0)}</span>}
     </div>
     <div class="intro">
@@ -65,22 +82,35 @@ const contact = [
         people have too, so instead of everyone asking their AI to rebuild the same thing, I publish them
         here, ready to use and free.
       </p>
+      <ul class="chips rise" style="--d:300ms" aria-label="Built with">
+        {stack.map((s) => <li>{s}</li>)}
+      </ul>
       {contact.length > 0 && (
-        <div class="links rise" style="--d:320ms">
-          {contact.map((l) => <a class="btn btn-ghost" href={l.href}>{l.label}</a>)}
+        <div class="links rise" style="--d:340ms">
+          {contact.map((l) => <a class="btn btn-ghost" href={l.href} target="_blank" rel="noopener">{l.label} ↗</a>)}
         </div>
       )}
     </div>
     <Mascot size={150} class="page-mascot" dock />
   </section>
 
-  <section class="container block">
-    <p class="eyebrow" data-reveal>Toolbox</p>
-    <h2 data-reveal style="--d:60ms">What I build with</h2>
-    <ul class="chips">
-      {stack.map((s, i) => <li data-reveal style={`--d:${100 + i * 50}ms`}>{s}</li>)}
-    </ul>
-  </section>
+  {shipped.length > 0 && (
+    <section class="container block">
+      <p class="eyebrow" data-reveal>Shipped</p>
+      <h2 data-reveal style="--d:60ms">{shipped.length === 1 ? 'One tool so far' : `${shipped.length} tools so far`}</h2>
+      <ul class="shipped">
+        {shipped.map((t, i) => (
+          <li data-reveal style={`--d:${100 + i * 60}ms`}>
+            <a href={href(`/tools/${t.slug}`)}>
+              <span class="tool-icon"><ToolIcon icon={t.icon} src={t.appIcon} size={22} /></span>
+              <span class="what"><b>{t.name}</b><span>{t.summary}</span></span>
+              <span class="when">v{t.version} · {fmt(t.updated)}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
 
   <section class="container block">
     <p class="eyebrow" data-reveal>Trust</p>
@@ -95,6 +125,27 @@ const contact = [
           <p>{p.text}</p>
         </article>
       ))}
+    </div>
+  </section>
+
+  <section class="container block" id="privacy">
+    <div class="split">
+      <div>
+        <p class="eyebrow" data-reveal>Privacy</p>
+        <h2 data-reveal style="--d:60ms">What this site keeps about you</h2>
+        <ul class="facts">
+          {privacy.map((f, i) => <li data-reveal style={`--d:${100 + i * 60}ms`}>{f}</li>)}
+        </ul>
+      </div>
+      <div id="security">
+        <p class="eyebrow" data-reveal>Security</p>
+        <h2 data-reveal style="--d:60ms">Found a vulnerability?</h2>
+        <p class="note" data-reveal style="--d:100ms">
+          Please report it privately, not in a public issue. Use GitHub’s private report form for this site or for
+          any tool listed here; I’ll answer there and credit you once it’s fixed, if you want.
+        </p>
+        <a class="btn btn-ghost" data-reveal style="--d:140ms" href={security} target="_blank" rel="noopener">Report privately ↗</a>
+      </div>
     </div>
   </section>
 
@@ -121,7 +172,7 @@ const contact = [
       <p class="eyebrow">Why free?</p>
       <p class="quote">
         Because the work is already done. Charging for it wouldn’t make it more useful, just harder to reach.
-        If something saves you time, a coffee keeps new tools coming, but it’s never required.
+        If something saves you time, star it, report what breaks, or pass it on.
       </p>
       <div class="links">
         <a class="btn btn-primary" href={href('/#tools')}>Browse tools</a>
@@ -178,10 +229,11 @@ const contact = [
   }
   @keyframes spin { to { transform: rotate(1turn); } }
 
-  .chips { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; margin: 0; padding: 0; }
+  /* Stack chips sit in the hero now, so smaller than a section's content. */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
   .chips li {
-    font: 14px/1 var(--mono);
-    padding: 10px 14px;
+    font: 13px/1 var(--mono);
+    padding: 7px 11px;
     border: 1px solid var(--border);
     border-radius: 999px;
     background: var(--surface);
@@ -230,6 +282,28 @@ const contact = [
       var(--surface);
   }
   .quote { font-size: clamp(20px, 3vw, 26px); line-height: 1.4; font-weight: 600; max-width: 40ch; letter-spacing: -0.01em; }
+
+  /* Shipped: one row per tool, like a release list. */
+  .shipped { list-style: none; margin: 0; padding: 0; display: grid; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+  .shipped li + li { border-top: 1px solid var(--border); }
+  .shipped a { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; padding: 16px 20px; text-decoration: none; color: inherit; transition: background 0.2s; }
+  .shipped a:hover { background: var(--bg); }
+  .shipped a:hover b { color: var(--accent); }
+  .tool-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 10px; background: var(--bg); color: var(--accent); border: 1px solid var(--border); }
+  .what { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .what b { font-size: 16px; transition: color 0.2s; }
+  .what span { color: var(--muted); font-size: 14px; }
+  .when { font: 13px/1 var(--mono); color: var(--muted); white-space: nowrap; }
+  /* Phones: version and date drop under the text, aligned with it. */
+  @media (max-width: 560px) { .shipped a { grid-template-columns: 40px minmax(0, 1fr); align-items: start; } .when { grid-column: 2; margin-top: 4px; } }
+
+  /* Privacy and security side by side; stacked on narrow screens. */
+  .split { display: grid; grid-template-columns: 1.3fr 1fr; gap: 48px; align-items: start; }
+  @media (max-width: 860px) { .split { grid-template-columns: 1fr; gap: 32px; } }
+  .split .note { margin: -8px 0 20px; }
+  .facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; color: var(--muted); font-size: 15px; max-width: 64ch; }
+  .facts li { display: flex; gap: 10px; align-items: baseline; }
+  .facts li::before { content: '✓'; font: 700 13px/1 var(--mono); color: var(--accent); flex: none; width: 14px; }
 
   @media (max-width: 640px) {
     .hero { flex-direction: column; align-items: flex-start; gap: 24px; padding-top: 56px; }

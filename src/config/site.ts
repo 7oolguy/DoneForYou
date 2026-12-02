@@ -27,7 +27,8 @@ export const site = {
   author: {
     name: 'Yan',
     role: 'Systems Programmer',
-    photo: '', // e.g. /me.jpg in public/; empty shows a monogram
+    photo: '/avatar.jpg', // path under public/ (without the base); empty shows a monogram. Copy of the GitHub avatar.
+    github: 'https://github.com/7oolguy',
     location: '',
     linkedin: '',
     email: '',
