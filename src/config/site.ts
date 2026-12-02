@@ -23,8 +23,6 @@ export const site = {
   },
   /** The robot mascot. */
   mascot: { name: 'Pip' },
-  /** Demo mode: downloads and requests are mocked (nothing is sent or downloaded). */
-  demo: true,
   /** The person behind the site, shown on /about. TODO: full name, photo, links. */
   author: {
     name: 'Yan',

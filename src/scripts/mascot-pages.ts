@@ -1,19 +1,14 @@
 // One interaction per page, on top of everything Pip does anywhere:
 //   /about       - writes in his diary; slams it shut when your cursor comes close
-//   /request     - reads over your shoulder while you type; stamps RECEIVED when you send
 //   /tools/<x>   - demos the tool when you arrive; cheers when your download finishes
 import { bots, reduced, pointer, MAX_PUPIL, type Bot } from './mascot';
-import { pilot, flyTo, toOffset, goToSpot, origin } from './mascot-pilot';
 import { twinkle } from './mascot-brain';
 import {
-  skits, run, step, Aborted, currentToken, overlay, dust, lookAt, setMood, fromBack, toBack,
-  armTo, setArm, onCard, MOODS, forcePlay, devButton,
+  skits, run, step, Aborted, currentToken, overlay, lookAt, setMood, fromBack, toBack,
+  armTo, setArm, forcePlay, devButton,
 } from './mascot-skits';
 
-MOODS.push('hold-stamp', 'stamping', 'raise');
-
 const live = (t: number) => { if (t !== currentToken()) throw new Aborted(); };
-const size = () => { const o = origin(); return { w: o.width, h: o.height }; };
 const pickOne = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 const mascot = () => bots.find((b) => b.svg.hasAttribute('data-dock'));
 // Path without the deploy base (/DoneForYou on GitHub Pages), so checks below stay '/about' etc.
@@ -85,91 +80,6 @@ async function diary(bot: Bot, t: number) {
   lookAt(bot, null);
 }
 
-// ---- /request: reading over your shoulder, then the stamp ----------------------------
-let fieldTarget: HTMLElement | null = null;
-let lastTyping = 0;
-async function overShoulder(bot: Bot, t: number) {
-  const field = fieldTarget;
-  if (!field) return;
-  const { w, h } = size();
-  // Hovers just above the field's right end, looking at what you type.
-  await flyTo(() => { const r = field.getBoundingClientRect(); return toOffset(Math.min(innerWidth - w - 8, r.right - w * 0.2), r.top - h * 0.95); }, 800); live(t);
-  let nods = 0;
-  while (performance.now() - lastTyping < 3500) {
-    const r = field.getBoundingClientRect();
-    lookAt(bot, r.left + Math.min(r.width - 10, ((field as HTMLInputElement).value?.length ?? 0) * 7.5 + 12), r.top + r.height / 2);
-    if (Math.random() < 0.18) { setMood(bot, 'grunt'); bot.ant.v += 2; await step(t, 320); setMood(bot); nods++; }
-    if (nods === 3 && Math.random() < 0.5) { say(bot.svg, pickOne(['Ooh, good one.', 'I’d use that!', 'Sounds tool-sized to me.']), 1500); nods++; }
-    await step(t, 300);
-  }
-  lookAt(bot, null);
-  await goToSpot(); live(t);
-}
-
-/** The RECEIVED mark itself, thumped onto the card. */
-function stampMark(card: HTMLElement) {
-  const mark = onCard(card, { top: '22px', right: '22px', padding: '6px 10px', border: '3px solid #d8383a', borderRadius: '6px', color: '#d8383a',
-    font: '900 18px/1 ui-monospace, Menlo, monospace', letterSpacing: '0.12em', transform: 'rotate(-10deg)', opacity: '0.85' } as Partial<CSSStyleDeclaration>);
-  mark.textContent = 'RECEIVED';
-  mark.animate([{ transform: 'rotate(-10deg) scale(1.4)', opacity: 0 }, { transform: 'rotate(-10deg) scale(0.96)', opacity: 0.9, offset: 0.6 }, { transform: 'rotate(-10deg) scale(1)', opacity: 0.85 }], { duration: 260 });
-  const r = mark.getBoundingClientRect();
-  dust(r.left + r.width / 2, r.bottom);
-  card.animate([{ transform: 'none' }, { transform: 'translateY(2px)' }, { transform: 'none' }], { duration: 160 });
-}
-
-async function stamp(bot: Bot, t: number) {
-  const card = document.querySelector<HTMLElement>('[data-done]');
-  if (!card || card.hidden) return;
-  const { w, h } = size();
-  await fromBack(bot, t, 'hold-stamp');
-  if (pilot.bot !== bot) {
-    // Still in his header spot: throws the stamp over; it thumps down and flies back.
-    setMood(bot, 'hold-stamp', 'stamping', 'raise');
-    const cr = card.getBoundingClientRect();
-    lookAt(bot, cr.right - 80, cr.top + 30);
-    await step(t, 400);
-    const hand = bot.svg.querySelector('.arm-r .it-stamp')!.getBoundingClientRect();
-    setMood(bot, 'stamping');
-    const fly = overlay(hand.left, hand.top, 26, 26, '<svg viewBox="-12 -16 24 32" width="100%" height="100%"><rect x="-3" y="-8" width="6" height="12" rx="2" fill="#c9a27a"/><circle cx="0" cy="-10" r="5.5" fill="#c9a27a"/><rect x="-10" y="4" width="20" height="5" rx="1.5" fill="#9a958c"/><rect x="-9" y="9" width="18" height="5" rx="1.5" fill="#d8383a"/></svg>');
-    const tx = cr.right - 90 - hand.left, ty = cr.top + 26 - hand.top;
-    await fly.animate([
-      { transform: 'translate(0,0) rotate(0)', easing: 'cubic-bezier(0.2, 0.6, 0.4, 1)' },
-      { transform: `translate(${tx * 0.5}px, ${Math.min(ty, 0) - 60}px) rotate(200deg)`, offset: 0.5, easing: 'cubic-bezier(0.5, 0, 1, 0.6)' },
-      { transform: `translate(${tx}px, ${ty}px) rotate(360deg)` },
-    ], { duration: 650, fill: 'forwards' }).finished.catch(() => {});
-    live(t);
-    bot.ant.v += 8;
-    stampMark(card);
-    await fly.animate([{ transform: `translate(${tx}px, ${ty}px)` }, { transform: `translate(${tx * 0.5}px, ${Math.min(ty, 0) - 40}px) rotate(-180deg)`, offset: 0.5 }, { transform: 'translate(0,0) rotate(-360deg)' }], { duration: 600, fill: 'forwards' }).finished.catch(() => {});
-    fly.remove();
-    live(t);
-    setMood(bot, 'hold-stamp', 'happy');
-    bot.flightLook = { x: 0, y: 0 };
-    say(bot.svg, 'Official!', 1300);
-    await step(t, 900);
-    await toBack(bot, t, 'hold-stamp');
-    setMood(bot);
-    return;
-  }
-  // Stamp lands on the card's top-right area: he stands to its upper-left.
-  const spotXY = () => { const r = card.getBoundingClientRect(); return { x: r.right - 90, y: r.top + 46 }; };
-  await flyTo(() => { const p = spotXY(); return toOffset(p.x - w * 0.95, p.y - h * 0.78); }, 900); live(t);
-  setMood(bot, 'hold-stamp', 'stamping', 'raise');
-  bot.flightLook = { x: MAX_PUPIL, y: MAX_PUPIL * 0.6 };
-  await step(t, 500);
-  setMood(bot, 'hold-stamp', 'stamping');     // THUMP
-  await step(t, 180);
-  bot.ant.v += 8;
-  stampMark(card);
-  await step(t, 400);
-  setMood(bot, 'hold-stamp', 'happy');
-  bot.flightLook = { x: 0, y: 0 };
-  say(bot.svg, 'Official!', 1300);
-  await step(t, 900);
-  await toBack(bot, t, 'hold-stamp');
-  await goToSpot(); live(t);
-}
-
 // ---- /tools/<x>: the demo ------------------------------------------------------------
 async function demo(bot: Bot, t: number) {
   const icon = document.querySelector('.title .icon svg');
@@ -214,8 +124,6 @@ async function cheer(bot: Bot, t: number) {
 
 Object.assign(skits, {
   diary: { fn: diary, dock: false, big: false, auto: false },
-  overShoulder: { fn: overShoulder, dock: true, big: false, auto: false },
-  stamp: { fn: stamp, dock: false, big: false, auto: false, anyPose: true },
   demo: { fn: demo, dock: false, big: false, auto: false },
   cheer: { fn: cheer, dock: false, big: false, auto: false, anyPose: true },
 });
@@ -227,16 +135,6 @@ if (!reduced && bot0) {
     // Writes now and then (first a few seconds after you arrive).
     const loop = () => { void run('diary'); setTimeout(loop, 25_000 + Math.random() * 20_000); };
     setTimeout(loop, 3500);
-  }
-  if (page === '/request') {
-    document.addEventListener('input', (e) => {
-      const f = (e.target as HTMLElement).closest('input[type="text"], input:not([type]), textarea') as HTMLElement | null;
-      if (!f) return;
-      lastTyping = performance.now();
-      if (!pilot.bot) { const r = f.getBoundingClientRect(); lookAt(bot0, r.right, r.top); setTimeout(() => lookAt(bot0, null), 1200); return; }
-      if (fieldTarget !== f || !pilot.busy) { fieldTarget = f; void run('overShoulder'); }
-    });
-    document.addEventListener('dfy:request-sent', () => { setTimeout(() => void forcePlay('stamp'), 700); });
   }
   if (page.startsWith('/tools/')) {
     setTimeout(() => void run('demo'), 2500);

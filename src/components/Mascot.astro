@@ -66,7 +66,6 @@ const name = site.mascot.name;
           <!-- Long-handled brush for painting: reaches well above his head, so he can paint a
                line while his whole body stays below it. Drawn along the arm (down at rest). -->
           <g class="it it-longbrush" transform="translate(323 262)"><rect x="-2.6" y="-6" width="5.2" height="104" rx="2.4" fill="#c9a27a" stroke="#9c7a54" stroke-width="1.2" /><rect x="-3.4" y="96" width="6.8" height="6" rx="1" fill="#9a958c" /><path class="bristles" d="M-4.2 102 Q0 118 4.2 102 Z" fill="#e2572b" /></g>
-          <g class="it it-stamp" transform="translate(323 262)"><rect x="-3" y="-8" width="6" height="12" rx="2" fill="#c9a27a" /><circle cx="0" cy="-10" r="5.5" fill="#c9a27a" /><rect x="-10" y="4" width="20" height="5" rx="1.5" fill="#9a958c" /><rect x="-9" y="9" width="18" height="5" rx="1.5" fill="#d8383a" /></g>
                     <g class="it it-brush" transform="translate(323 262)"><rect x="-2" y="-3" width="4" height="16" rx="1.5" fill="#c9a27a" /><rect x="-2.6" y="13" width="5.2" height="4" fill="#9a958c" /><path d="M-3 17 Q0 29 3 17 Z" fill="#e2572b" /></g>
           <g class="it it-pig" data-s="1.6" transform="translate(326 268) scale(1.6)"><ellipse cx="0" cy="0" rx="13" ry="10" fill="#f6a5b8" stroke="#d9667f" stroke-width="2.2" /><path d="M-7 -8 L-4 -14 L-1 -9 Z" fill="#f6a5b8" stroke="#d9667f" stroke-width="1.8" stroke-linejoin="round" /><circle cx="12" cy="1" r="4.2" fill="#f39bb0" stroke="#d9667f" stroke-width="1.8" /><circle cx="11" cy="0.3" r="0.9" fill="#d9667f" /><circle cx="13.4" cy="0.3" r="0.9" fill="#d9667f" /><circle cx="5" cy="-4" r="1.3" fill="#3a2a1f" /><rect x="-5" y="-11" width="8" height="2.4" rx="1.2" fill="#8a3d50" /><path d="M-8 9 v4 M-2 9.6 v4 M4 9.6 v4 M9 8.6 v4" stroke="#d9667f" stroke-width="2.4" stroke-linecap="round" /><path d="M-13 -1 q-5 -2 -3 -5 q2 -2 1 1" fill="none" stroke="#d9667f" stroke-width="1.6" stroke-linecap="round" /></g>
           <!-- Wrench in his right hand: only shown during skits (.holding). -->
@@ -400,10 +399,7 @@ const name = site.mascot.name;
   /* Each prop exists on the real arm and on the front arm; only the visible arm's copy shows. */
   .it { opacity: 0; }
   .hold-book .it-book, .hold-cloth .it-cloth, .hold-can .it-can, .hold-pen .it-pen, .hold-box .it-box,
-  .hold-driver .it-driver, .hold-brush .it-brush, .hold-thumb .it-thumb, .hold-pig .it-pig, .hold-stamp .it-stamp, .hold-longbrush .it-longbrush { opacity: 1; }
-  /* Stamping: raise, then thump down onto the paper. */
-  .stamping .arm-r { animation: none; transform: rotate(-30deg); transition: transform 0.18s cubic-bezier(0.6, 0, 1, 0.5); }
-  .stamping.raise .arm-r { transform: rotate(-100deg); transition: transform 0.3s ease-out; }
+  .hold-driver .it-driver, .hold-brush .it-brush, .hold-thumb .it-thumb, .hold-pig .it-pig, .hold-longbrush .it-longbrush { opacity: 1; }
   .reading .page-lines { animation: read 1.2s steps(2) infinite; }
   @keyframes read { 50% { opacity: 0.4; } }
   /* Arm poses for jobs. */
