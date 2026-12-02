@@ -383,6 +383,8 @@ const userAbort = () => abortTrick('user');
 const handover = () => abortTrick('handover');
 const INPUTS = ['pointerdown', 'keydown', 'wheel', 'scroll'];
 let owner: Bot | null = null;
+let prevInterrupt: (() => void) | null = null;
+let chained: (() => void) | null = null;
 
 /**
  * Undo everything the trick did and free him. Runs once: from abortTrick(), or when the
@@ -398,7 +400,8 @@ function release(why: Reason | null) {
   fxEls.forEach((e) => e.remove()); fxEls.clear();
   classes.forEach((c) => owner?.svg.classList.remove(c)); classes.clear();
   if (owner) owner.flightLook = null;
-  if (pilot.interrupt === handover) pilot.interrupt = null;
+  if (pilot.interrupt === chained) pilot.interrupt = prevInterrupt; // give the skits' hook back
+  chained = null; prevInterrupt = null;
   if (why !== 'handover') {
     pilot.busy = false;
     if (why !== 'leave' && pilot.bot && pilot.bot === owner) void goToSpot();
@@ -420,7 +423,11 @@ export async function runTrick(name?: TrickName, force = false): Promise<TrickRe
   const bot = pilot.bot, t = ++token;
   running = true; owner = bot; endedBy = null;
   pilot.busy = true;
-  pilot.interrupt = handover;                     // grabbed mid-trick: the throw takes over
+  // Grabbed mid-trick (or strong wind): the throw takes over. Chained, so the skit runtime's
+  // own interrupt (set at startup) still runs and comes back when the trick ends.
+  prevInterrupt = pilot.interrupt;
+  chained = () => { handover(); prevInterrupt?.(); };
+  pilot.interrupt = chained;
   for (const type of INPUTS) addEventListener(type, userAbort, { capture: true, passive: true });
   try {
     await pick.trick.run(bot, pick.el, t);
