@@ -42,9 +42,9 @@ export const tools: Tool[] = [
     slug: 'copy-full-path',
     name: 'Copy Full Path',
     summary: 'Puts “Copy Full Path” right in Finder’s right-click menu.',
-    description: 'Getting a file’s path on a Mac means remembering ⌥⌘C, or holding Option at the right moment, or digging through Quick Actions. Copy Full Path adds one plain item to the top level of Finder’s right-click menu. Right-click files or folders and their full paths go to the clipboard, one per line. Right-click empty space in a window and you get that folder’s path. It works on every disk, external drives and network shares included. It’s a tiny Finder Sync extension (about 25 KB) that only wakes up when Finder builds the menu.',
+    description: 'Getting a file’s path on a Mac means remembering ⌥⌘C, or holding Option at the right moment, or digging through Quick Actions. Copy Full Path adds one plain item to the top level of Finder’s right-click menu. Right-click files or folders and their full paths go to the clipboard, one per line. Right-click empty space in a window and you get that folder’s path. It works on every disk, external drives and network shares included. It’s a tiny Finder Sync extension (about 41 KB, universal) that only wakes up when Finder builds the menu.',
     kind: 'Desktop app', icon: 'path', tags: ['finder', 'clipboard', 'macos', 'swift'],
-    version: '1.0.0', license: 'MIT', updated: '2026-12-02',
+    version: '1.0.1', license: 'MIT', updated: '2026-12-02',
     touches: [
       'The paths of the items you right-click, only when you choose Copy Full Path (read).',
       'Your clipboard: replaced with those paths when you click the item.',
@@ -52,20 +52,21 @@ export const tools: Tool[] = [
     ],
     data: 'Nothing. No accounts, analytics or network access.',
     install: [
-      { title: 'macOS 13+ (Apple Silicon): download, unzip and move CopyFullPath.app to Applications. It isn’t notarized yet: open it once, then System Settings → Privacy & Security → Open Anyway.' },
+      { title: 'macOS 13+ (Apple Silicon or Intel): download, unzip and move CopyFullPath.app to Applications. It isn’t notarized yet: open it once, then System Settings → Privacy & Security → Open Anyway.' },
       { title: 'The app opens the extension settings: under Added Extensions, tick Copy Full Path. Then right-click any file in Finder.' },
       { title: 'If the item doesn’t show up yet, restart Finder:', code: 'killall Finder' },
       { title: 'Or build from source (needs Xcode):', code: 'git clone https://github.com/7oolguy/CopyFullPath.git && cd CopyFullPath && ./build.sh install' },
     ],
     changelog: [
+      { version: '1.0.1', date: '2026-12-02', notes: 'Universal build: runs natively on Apple Silicon and Intel Macs.' },
       { version: '1.0.0', date: '2026-12-02', notes: 'First release: Copy Full Path in Finder’s main right-click menu, for selected items or the current folder.' },
     ],
     platforms: [
-      { label: 'macOS (Apple Silicon)', file: 'CopyFullPath-1.0.0-macos-arm64.zip', size: '25 KB', url: 'https://github.com/7oolguy/CopyFullPath/releases/download/v1.0.0/CopyFullPath-1.0.0-macos-arm64.zip', sha256: '6391899aa7d5ec4fd923b527fab8879943dbded9bc3708e165da4c89b1b09f61' },
+      { label: 'macOS (Apple Silicon + Intel)', file: 'CopyFullPath-1.0.1-macos-universal.zip', size: '41 KB', url: 'https://github.com/7oolguy/CopyFullPath/releases/download/v1.0.1/CopyFullPath-1.0.1-macos-universal.zip', sha256: 'ed042b12d14e98ad5a5a008c53c332e620b8cb4f201b14b19240454fc208e101' },
       { label: 'Source code (GitHub)', store: 'https://github.com/7oolguy/CopyFullPath#build-from-source' },
     ],
     repo: 'https://github.com/7oolguy/CopyFullPath',
-    highlights: ['Top-level menu item', 'Files or current folder', 'Multiple selection', '25 KB'],
+    highlights: ['Top-level menu item', 'Files or current folder', 'Apple Silicon + Intel', '41 KB'],
   },
   {
     slug: 'wallup',
