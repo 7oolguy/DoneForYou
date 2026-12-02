@@ -461,11 +461,13 @@ async function deliver(bot: Bot, t: number) {
 
 // ---- 14. Builds a section the first time you scroll to it -----------------------------------------
 let buildTarget: HTMLElement | null = null;
+let building: HTMLElement | null = null;  // section Pip is assembling right now (the fallback leaves it alone)
 async function build(bot: Bot, t: number) {
   const section = buildTarget;
   if (!section) return;
+  building = section;
   const cards = [...section.querySelectorAll<HTMLElement>('.blueprint')];
-  onCleanup(() => cards.forEach((c) => c.classList.remove('blueprint')));  // never leave it half-built
+  onCleanup(() => { building = null; cards.forEach((c) => c.classList.remove('blueprint')); });  // never leave it half-built
   const { w, h } = size();
   await fromBack(bot, t, 'holding');
   for (const c of cards) {
@@ -935,7 +937,9 @@ if (!reduced && mascot()) {
         if (!v.isIntersecting) return;
         go.disconnect();
         run('build');
-        setTimeout(() => { if (!pilot.busy) kids.forEach((k) => k.classList.remove('blueprint')); }, 2500); // fallback
+        // Fallback: run() is a no-op when Pip is busy with another skit. Checking pilot.busy here
+        // left the cards as blueprints forever in that case; only skip when the build is really on.
+        setTimeout(() => { if (building !== sec) kids.forEach((k) => k.classList.remove('blueprint')); }, 2500);
       }, { threshold: 0.5 });
       go.observe(sec);
     }), { rootMargin: '0px 0px 30% 0px' });
