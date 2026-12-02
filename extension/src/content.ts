@@ -7,6 +7,7 @@ import { pilot, flyTo } from '@dfy/pip-core/pilot';
 import '@dfy/pip-core/brain'; // registers the roaming brain (starts when he docks)
 import { enableThrowing } from '@dfy/pip-core/throw';
 import { say } from '@dfy/pip-core/fx';
+import { runTrick, abortTrick, mayPlay, TRICKS, type TrickName } from '@dfy/pip-core/tricks';
 import { PIP_SVG, PIP_VIEWBOX } from '@dfy/pip-core/body';
 import css from '@dfy/pip-core/pip.css';
 import { load, DEFAULTS, type Msg, type Where } from './settings';
@@ -81,6 +82,7 @@ function arrive() {
 
 function leave() {
   if (!active) return;
+  abortTrick('leave'); // puts the page back before he goes
   active = false;
   fly(svg, false, false); // undocked: brain loop stops, pilot lets go
   host.style.display = 'none';
@@ -93,7 +95,7 @@ function leave() {
  * means the call doesn't wait for the storage event.
  */
 function summon() {
-  settings = { paused: false, hidden: settings.hidden.filter((h) => h !== location.hostname) };
+  settings = { ...settings, paused: false, hidden: settings.hidden.filter((h) => h !== location.hostname) };
   if (!active) { arrive(); setTimeout(() => say(svg, 'Here!', 1200), reduced ? 0 : 1400); return; }
   void flyTo({ x: 0, y: 0 }, 900).then(() => { hop(); say(svg, 'Here!', 1200); });
 }
@@ -120,9 +122,27 @@ chrome.runtime.onMessage.addListener((msg: Msg, _sender, reply) => {
   else if (msg.type === 'pip:where') reply({ host: location.hostname, active } satisfies Where);
 });
 
+// ---- Tricks -------------------------------------------------------------------------
+// Now and then, while you're reading (no input for a while, page still), he plays one.
+// Roughly one every minute or so; never on login/payment pages (see hands.ts).
+setInterval(() => {
+  if (active && settings.tricks && Math.random() < 0.25 && mayPlay()) void runTrick();
+}, 12_000);
+
+// Dev builds only (`npm run build -w extension -- --dev`): trigger a trick from the page,
+// e.g. document.dispatchEvent(new CustomEvent('pip:dev-trick', { detail: 'bite' })).
+if (__PIP_DEV__) {
+  document.addEventListener('pip:dev-trick', (e) => {
+    const name = (e as CustomEvent<string>).detail;
+    void runTrick(name in TRICKS ? (name as TrickName) : undefined, true)
+      .then((ok) => document.dispatchEvent(new CustomEvent('pip:dev-trick-done', { detail: ok })));
+  });
+}
+
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local') return;
   for (const [k, { newValue }] of Object.entries(changes)) (settings as Record<string, unknown>)[k] = newValue ?? DEFAULTS[k as keyof typeof DEFAULTS];
+  if (!settings.tricks) abortTrick();
   if (!allowedHere()) leave();
   else void hello();
 });

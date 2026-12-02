@@ -4,9 +4,11 @@ export type Settings = {
   paused: boolean;
   /** Hostnames where Pip never shows up. */
   hidden: string[];
+  /** Playful page tricks (nudge, polish, bite): harmless, temporary, always undone. */
+  tricks: boolean;
 };
 
-export const DEFAULTS: Settings = { paused: false, hidden: [] };
+export const DEFAULTS: Settings = { paused: false, hidden: [], tricks: true };
 
 export async function load(): Promise<Settings> {
   return { ...DEFAULTS, ...(await chrome.storage.local.get(DEFAULTS)) } as Settings;

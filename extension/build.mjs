@@ -1,6 +1,6 @@
 // Builds the unpacked extension into dist/: one self-contained IIFE per entry (content
 // scripts can't be ES modules), plus the static files (manifest, popup page, icons).
-// Usage: node build.mjs [--watch]
+// Usage: node build.mjs [--watch | --dev]
 import { build, watch } from 'rolldown';
 import { cp, readFile, rm } from 'node:fs/promises';
 
@@ -16,10 +16,14 @@ const cssText = {
   },
 };
 
+// --dev (and --watch): dev-only hooks, e.g. triggering tricks from the page console.
+const dev = process.argv.includes('--dev') || process.argv.includes('--watch');
+
 const configs = ['content', 'background', 'popup'].map((name) => ({
   input: dir(`./src/${name}.ts`),
   platform: 'browser',
   plugins: [cssText],
+  transform: { define: { __PIP_DEV__: JSON.stringify(dev) } },
   output: { file: `${OUT}${name}.js`, format: 'iife' },
 }));
 

@@ -6,6 +6,7 @@ import { load, save, type Msg, type Where } from './settings';
 const $ = <T extends Element>(sel: string) => document.querySelector<T>(sel)!;
 const paused = $<HTMLInputElement>('[data-paused]');
 const hidden = $<HTMLInputElement>('[data-hidden]');
+const tricks = $<HTMLInputElement>('[data-tricks]');
 const status = $('[data-status]');
 const hostEl = $('[data-host]');
 const siteRow = $('[data-site-row]');
@@ -21,6 +22,7 @@ void (async () => {
 
   function render() {
     paused.checked = settings.paused;
+    tricks.checked = settings.tricks;
     hidden.checked = !!where && settings.hidden.includes(where.host);
     hostEl.textContent = where ? where.host : "Pip can't visit this page.";
     hidden.disabled = !where;
@@ -31,6 +33,7 @@ void (async () => {
       : 'Here with you.';
   }
 
+  tricks.addEventListener('change', () => { settings.tricks = tricks.checked; void save({ tricks: settings.tricks }); });
   paused.addEventListener('change', () => { settings.paused = paused.checked; void save({ paused: settings.paused }); render(); });
   hidden.addEventListener('change', () => {
     const w = where;
