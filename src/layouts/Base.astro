@@ -43,7 +43,7 @@ const ogImage = new URL(href('/og.png'), Astro.site).href; // rendered from scri
   <body>
     <header class="site-header">
       <nav class="container">
-        <a href={href('/')} class="logo"><img src={href('/favicon.svg')} alt="" width="30" height="30" /><span>Done<em>ForYou</em></span></a>
+        <a href={href('/')} class="logo" aria-label={`${site.name} home`}><img src={href('/favicon.svg')} alt="" width="30" height="30" /><span>Done<em>ForYou</em></span></a>
         <div class="nav-links">
           <a href={href('/#tools')}>Tools</a>
           <a href={href('/#request')}>Request</a>
@@ -99,6 +99,15 @@ const ogImage = new URL(href('/og.png'), Astro.site).href; // rendered from scri
   .nav-links { display: flex; gap: 20px; font-size: 15px; }
   .nav-links a { color: var(--muted); text-decoration: none; }
   .nav-links a:hover { color: var(--text); }
+  /* Phones: logo + four links don't fit at full size. Tighten first; on the narrowest screens
+     keep only Pip's icon as the logo (the link keeps its aria-label). */
+  @media (max-width: 520px) {
+    nav { gap: 12px; }
+    .logo { font-size: 16px; gap: 8px; }
+    .logo img { width: 26px; height: 26px; }
+    .nav-links { gap: 14px; font-size: 14px; }
+  }
+  @media (max-width: 400px) { .logo span { display: none; } }
   .site-footer { border-top: 1px solid var(--border); padding: 32px 0; color: var(--muted); font-size: 14px; }
   .site-footer .container { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
   .robot-toggle { font: 600 13px/1 var(--mono); padding: 8px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer; }
