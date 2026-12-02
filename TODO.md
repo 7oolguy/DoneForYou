@@ -2,33 +2,33 @@
 
 ## Decisions
 - [ ] Final name/domain: keep DoneForYou? Check domain availability (doneforyou.dev / .tools / …).
-- [ ] Hosting: GitHub Pages vs Cloudflare Pages (both free).
-- [ ] Git remote: GitHub account/repo for the site. **Not Azure DevOps.**
+- [x] Hosting: GitHub Pages (https://7oolguy.github.io/DoneForYou/).
+- [x] Git remote: GitHub `7oolguy/DoneForYou`. **Not Azure DevOps.**
 - [ ] Donation platform: GitHub Sponsors vs Ko-fi vs Buy Me a Coffee.
 - [ ] Request channel: GitHub Issues with a form template vs an external form.
 
 ## Content
-- [ ] List the tools/projects to publish first (AutoExt, DupDetect, …?) and add them to `src/data/tools.ts`.
-- [ ] Fill `src/config/site.ts` links: `github`, `donate`, `request`.
-- [ ] Write a short "About" (who builds this, why it's free).
-- [ ] Tool detail page per entry (`/tools/[slug]`): what it does, install/use, screenshots, source link.
+- [ ] List the next tools/projects to publish (AutoExt, DupDetect, …?) and add them to `src/data/tools.ts`. (WallUp and Copy Full Path are live.)
+- [ ] Fill `src/config/site.ts` `donate` link (`github` and `request` done).
+- [x] Write a short "About" (who builds this, why it's free).
+- [x] Tool detail page per entry (`/tools/[slug]`): what it does, install/use, screenshots, source link.
 
 ## Trust
 - [ ] About page: real name, photo, role, stack, GitHub/LinkedIn, why it's free. (Started: fill bio, photo, links.)
 - [ ] "How it works" page: open source, no accounts/ads/tracking, downloads only from GitHub Releases or official stores, how tools are built (AI-assisted, human-reviewed and tested).
 - [ ] Privacy page: what the site and each tool collect (ideally nothing).
 - [ ] `SECURITY.md` + contact for reporting vulnerabilities.
-- [ ] Per tool: source link beside download, license, version, last updated, changelog.
-- [ ] Per tool: "What it touches": extension manifest permissions with reasons; files/APIs scripts read or write.
-- [ ] Per tool: data collected statement.
-- [ ] Downloads only via GitHub Releases / Chrome Web Store / PyPI / npm; SHA-256 checksums for binaries.
-- [ ] Per tool: build-from-source instructions.
+- [x] Per tool: source link beside download, license, version, last updated, changelog.
+- [x] Per tool: "What it touches": extension manifest permissions with reasons; files/APIs scripts read or write.
+- [x] Per tool: data collected statement.
+- [x] Downloads only via GitHub Releases / Chrome Web Store / PyPI / npm; SHA-256 checksums for binaries.
+- [x] Per tool: build-from-source instructions.
 - [ ] Later: GitHub stars / download counts as social proof.
 
 ## Site
 - [ ] Tool filtering/search by kind and tag (once there are enough tools).
-- [ ] Favicon/logo (replace the Astro default in `public/`).
-- [ ] SEO: Open Graph image, `site` URL in `astro.config.mjs`, sitemap (`@astrojs/sitemap`).
+- [x] Favicon/logo (Pip, `public/favicon.svg`).
+- [ ] SEO: Open Graph image, sitemap (`@astrojs/sitemap`). (`site` URL in `astro.config.mjs` done.)
 - [ ] Check light mode and mobile layout.
 - [ ] Install `@astrojs/check` and add `astro check` to the build.
 
@@ -37,6 +37,7 @@
 - [ ] Decide how requests are triaged and shown (e.g. a public "requested / in progress / shipped" list).
 
 ## Paid priority requests
+Off for now: removed from the site until there is a payment flow.
 - [ ] Model: free requests (voted, built when there's time) + paid priority (quoted per request, built next). Result always public and free; optional "sponsored by" credit.
 - [ ] Rules page: tool goes public under an open license; must be generic (no private data/internal systems); tool-sized only (not full software); refund if not delivered.
 - [ ] Flow: request, quote, accept, then payment. Never charge before accepting.
@@ -45,7 +46,7 @@
 - [ ] Check employment contract for moonlighting/exclusivity clauses.
 
 ## Launch
-- [ ] Deploy workflow (GitHub Actions to Pages, or Cloudflare Pages build).
+- [x] Deploy workflow (GitHub Actions to Pages, `.github/workflows/deploy.yml`).
 - [ ] Custom domain + HTTPS.
 - [ ] Optional privacy-friendly analytics (Plausible/Umami/Cloudflare Web Analytics).
 - [ ] Announce (LinkedIn, GitHub profile README, …).
@@ -54,7 +55,7 @@
 - [x] Phase 5 rules: move out of the cursor's way; mobile (fewer actions, stay out of the thumb zone, smaller set of spots); "hide robot" switch in the footer (remembered per visitor).
 - [ ] Untested triggers: point at buttons, deliver tool card, build section, highlight selection, scroll-back present, link sign (no external links yet).
 - [ ] Tune on a real phone (mobile mode: top-right dock, calmer spots, no card breaking on touch).
-- [ ] Remove the DEV test panel (`devPanel()` in `mascot-skits.ts` + job buttons in `mascot-jobs.ts`) once animations are signed off.
+- [x] DEV test panel: kept, dev-only (`devPanel()` in `mascot-skits.ts`, not in the production build).
 - [ ] Performance pass: pause loops when the tab is hidden; check CPU on low-end phones.
 
 - [x] Pip on every page, each page with its own unique interaction (e.g. /about: writing his diary; /request: reading the form over your shoulder and stamping it; /tools/*: demoing that tool).
