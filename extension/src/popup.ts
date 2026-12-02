@@ -4,6 +4,7 @@
 import { load, save, type Msg, type Where } from './settings';
 import { ITEMS, TRICKS, MILESTONES, balance, earned, owns, wearing, isUnlocked, buy, toggleWear, payTrick, onWallet, TRICK_PRICE } from '@dfy/pip-core/wallet';
 import { connectWallet } from './wallet-store';
+import { BUILT_IN, type Character } from '@dfy/pip-core/character';
 
 const $ = <T extends Element>(sel: string) => document.querySelector<T>(sel)!;
 const paused = $<HTMLInputElement>('[data-paused]');
@@ -72,6 +73,14 @@ void (async () => {
     callBtn.disabled = false;
     if (ok) setTimeout(() => window.close(), 700); // get out of the way so you can see him land
   });
+
+  // ---- Character picker (importing lives on characters.html: file pickers can close popups) --
+  const charSel = $<HTMLSelectElement>('[data-char]');
+  const chars = await chrome.storage.local.get({ character: 'pip', characters: [] }) as { character: string; characters: Character[] };
+  charSel.innerHTML = [...BUILT_IN, ...chars.characters].map((c) => `<option value="${c.id}">${c.name.replace(/[&<>"']/g, '')}</option>`).join('');
+  charSel.value = chars.character;
+  charSel.addEventListener('change', () => void chrome.storage.local.set({ character: charSel.value }));
+  $('[data-manage]').addEventListener('click', (e) => { e.preventDefault(); void chrome.tabs.create({ url: chrome.runtime.getURL('characters.html') }); window.close(); });
 
   // ---- Page tools ------------------------------------------------------------------------
   // The tools' code (tools.js) is injected only now, on click. PDF and screenshot close the

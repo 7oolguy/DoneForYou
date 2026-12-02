@@ -2,7 +2,8 @@
 // service worker says he's in (the active tab of the focused window).
 // He lives in a closed shadow root: page CSS can't reach him and his can't leak out.
 import { configure } from '@dfy/pip-core/config';
-import { addBot, fly, reduced } from '@dfy/pip-core/mascot';
+import { addBot, fly, reduced, rebindBot } from '@dfy/pip-core/mascot';
+import { resolveCharacter, checkCharacter, BUILT_IN, type Character } from '@dfy/pip-core/character';
 import { pilot, flyTo } from '@dfy/pip-core/pilot';
 import '@dfy/pip-core/brain'; // registers the roaming brain (starts when he docks)
 import { enableThrowing } from '@dfy/pip-core/throw';
@@ -112,6 +113,35 @@ onWallet((e) => {
   if (e.unlocked.length && active) say(svg, e.unlocked.length > 1 ? 'Milestones!' : 'Milestone!', 1800);
 });
 void connectWallet().then(() => dress(svg));
+
+// ---- Character (picked in the popup; built-in or imported) -----------------------------
+// Same rig, other drawing: swap the svg's insides and re-find its parts. Imported drawings
+// are re-cleaned on every load (character.ts), and one that draws far outside the rig's box
+// (it could cover the page and catch your clicks) is replaced by Pip.
+const CHAR_DEFAULTS = { character: 'pip', characters: [] as Character[] };
+let drawn = '';
+function draw(c: Character) {
+  if (drawn === c.id) return;
+  drawn = c.id;
+  svg.innerHTML = c.svg;
+  rebindBot(bot);
+  dress(svg);
+  if (host.style.display !== 'none') checkSize();
+}
+function checkSize() {
+  if (drawn === 'pip') return;
+  const b = svg.querySelector<SVGGraphicsElement>('.hop')?.getBBox();
+  const tooBig = !b || b.x < 110 - 120 || b.y < 40 - 150 || b.x + b.width > 350 + 120 || b.y + b.height > 342 + 150;
+  if (tooBig) draw(BUILT_IN[0]);
+}
+async function applyCharacter() {
+  const { character, characters } = await chrome.storage.local.get(CHAR_DEFAULTS) as typeof CHAR_DEFAULTS;
+  draw(resolveCharacter(character, characters));
+}
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && ('character' in changes || 'characters' in changes)) { drawn = ''; void applyCharacter(); }
+});
+void applyCharacter().catch(() => {});
 // Rapid clicks: 4 = giggles, 9 = grumpy.
 let clicks = 0, clickTimer = 0;
 svg.addEventListener('click', () => {
@@ -130,6 +160,7 @@ function arrive() {
   arrivedAt = performance.now();
   if (!host.isConnected) document.documentElement.append(host);
   host.style.display = 'block';
+  checkSize(); // a character drawn while hidden couldn't be measured
   fly(svg, true, false); // docked: the brain takes over, corner spot first
   if (reduced) return;
   // Fly in from past the right edge, as if he just came over from the last tab.
@@ -208,6 +239,13 @@ setInterval(async () => {
 // e.g. document.dispatchEvent(new CustomEvent('pip:dev-trick', { detail: 'bite' })).
 if (__PIP_DEV__) {
   document.addEventListener('pip:dev-coin', () => document.dispatchEvent(new CustomEvent('pip:dev-coin-done', { detail: spawnCoin() })));
+  // Characters: check + draw an SVG like an import would; detail = { svg } or { id } (built-in).
+  document.addEventListener('pip:dev-character', (e) => {
+    const d = (e as CustomEvent<{ svg?: string; id?: string }>).detail;
+    const r = d.id ? { ok: true as const, character: BUILT_IN.find((c) => c.id === d.id)!, borrowed: [] } : checkCharacter(d.svg ?? '', 'Test');
+    if (r.ok) { drawn = ''; draw(r.character); }
+    document.dispatchEvent(new CustomEvent('pip:dev-character-done', { detail: r.ok ? { ok: true, borrowed: r.borrowed, svg: r.character.svg, drawn } : r }));
+  });
   // e.g. document.dispatchEvent(new CustomEvent('pip:dev-skit', { detail: 'sneeze' }))
   document.addEventListener('pip:dev-skit', (e) => {
     const name = (e as CustomEvent<string>).detail;

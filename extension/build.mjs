@@ -19,7 +19,7 @@ const cssText = {
 // --dev (and --watch): dev-only hooks, e.g. triggering tricks from the page console.
 const dev = process.argv.includes('--dev') || process.argv.includes('--watch');
 
-const configs = ['content', 'background', 'popup', 'tools'].map((name) => ({
+const configs = ['content', 'background', 'popup', 'tools', 'characters'].map((name) => ({
   input: dir(`./src/${name}.ts`),
   platform: 'browser',
   plugins: [cssText],

@@ -37,6 +37,16 @@ Rules (`packages/pip-core/src/hands.ts`, `tricks.ts`):
 
 Dev build (`npm run build -w extension -- --dev`) adds a page hook to trigger one: `document.dispatchEvent(new CustomEvent('pip:dev-trick', { detail: 'bite' }))`.
 
+## Characters
+
+Pick who keeps you company in the popup (Pip, Mint, Plum, or your own). **Import or make your own** opens the characters page: download the template (it's Pip), redraw it in any vector editor, import the `.svg`.
+
+A character is a drawing on Pip's rig, so every skit, trick and prop works with it:
+
+- Same `viewBox` (`110 40 240 302`): animations pivot on Pip's coordinates.
+- Same class names. Required: `.hop`, `.float`, `.tilt`, `.antenna`, `.arm-l`, `.arm-r`, and at least one `.eye` (with `data-cx`, `data-cy`) holding a `.pupil`. Anything left out (props, hats, mouth, legs, thrusters...) is borrowed from Pip; the page says how many parts.
+- Files are untrusted: `packages/pip-core/src/character.ts` keeps an allowlist of SVG drawing tags and attributes (no scripts, event handlers, `foreignObject`, images, links, external `<use>`, CSS `url()`s), on import and again every time a character loads. Max 200 KB. A drawing that reaches far outside the rig's box (it could cover the page and catch clicks) is replaced by Pip.
+
 ## Page tools
 
 In the popup, each with its own little scene. Their code (`tools.js`, Readability + Turndown) is injected into the tab only when you click one.
@@ -69,7 +79,7 @@ Open `chrome://extensions`, enable Developer mode, click **Load unpacked** and p
 - **`activeTab` + `scripting`**: only when you click something in the popup: to inject Pip into a tab that doesn't have him yet (opened before install), to load the page tools, and to capture the tab for a screenshot. No access to any tab you didn't click on.
 - **`downloads`** (optional, asked the first time you save a video): to save the video file.
 - **Page text**: only the Markdown tool reads it, on your click, locally.
-- **`storage` permission**: three settings in `chrome.storage.local` (paused, tricks on/off, sites he stays off), the wallet (tokens, wardrobe), recent trick cancels, plus which tab he's in (`chrome.storage.session`).
+- **`storage` permission**: three settings in `chrome.storage.local` (paused, tricks on/off, sites he stays off), the wallet (tokens, wardrobe), recent trick cancels, the character and imported drawings, plus which tab he's in (`chrome.storage.session`).
 - **No analytics, no accounts, nothing sent anywhere.** The only network request the extension ever makes is the video download you asked for (to the site the video comes from).
 
 ## Layout
@@ -82,5 +92,6 @@ Open `chrome://extensions`, enable Developer mode, click **Load unpacked** and p
 | `src/wallet-store.ts` | Wallet in `chrome.storage.local`, synced across tabs and the popup |
 | `src/tools.ts` | Page tools' work (Markdown, video lookup, screenshot stitching), injected on click |
 | `src/tool-moves.ts` | Page tools' flow and Pip's scenes |
+| `src/characters.ts`, `static/characters.html` | Characters page: pick, import, remove, template |
 | `src/settings.ts` | Settings storage and message types |
 | `build.mjs` | Rolldown: one IIFE per entry, `pip.css` inlined as text, static files copied |

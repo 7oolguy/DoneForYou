@@ -55,6 +55,21 @@ const io = new IntersectionObserver((entries) => entries.forEach((e) => {
  * antenna, blinking, click hop. Mascots already in the page at load are added
  * automatically; hosts that mount him later (the extension) call this themselves.
  */
+/**
+ * The drawing inside his svg was replaced (another character): pick up its parts again.
+ * Springs and eyes restart from rest; state classes on the svg itself are kept.
+ */
+export function rebindBot(bot: Bot) {
+  bot.tilt = bot.svg.querySelector<SVGGElement>('.tilt')!;
+  bot.antenna = bot.svg.querySelector<SVGGElement>('.antenna')!;
+  bot.eyes = [...bot.svg.querySelectorAll<SVGGElement>('.eye')].map((eye) => ({
+    el: eye.querySelector<SVGGElement>('.pupil')!,
+    cx: Number(eye.dataset.cx), cy: Number(eye.dataset.cy), x: 0, y: 0,
+  })).filter((e) => e.el);
+  Object.assign(bot, { lean: 0, ant: { a: 0, v: 0 }, sway: { y: 0, v: 0 } });
+  bot.ctm = null;
+}
+
 export function addBot(svg: SVGSVGElement): Bot {
   const found = bots.find((b) => b.svg === svg);
   if (found) return found;
