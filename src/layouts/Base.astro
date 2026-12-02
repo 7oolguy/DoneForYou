@@ -110,7 +110,8 @@ const ogImage = new URL(href('/og.png'), Astro.site).href; // rendered from scri
 </html>
 
 <style>
-  .site-header { border-bottom: 1px solid var(--border); }
+  /* Same on every page: its own view-transition group keeps it still while the page crossfades. */
+  .site-header { border-bottom: 1px solid var(--border); view-transition-name: site-header; }
   nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
   .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; text-decoration: none; letter-spacing: -0.02em; }
   .logo img { transition: transform 0.3s cubic-bezier(0.3, 1.6, 0.5, 1); }

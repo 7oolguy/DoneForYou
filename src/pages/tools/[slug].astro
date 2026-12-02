@@ -162,6 +162,15 @@ const fmt = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en', { 
       const bar = dlg.querySelector('.bar span'), status = dlg.querySelector('[data-status]');
       status.textContent = p.store ? `Opening ${p.label}…` : 'Downloading from GitHub Releases…';
       document.dispatchEvent(new CustomEvent('dfy:download-start'));
+      // Start the real download right away, in a hidden iframe. Setting location.href instead made
+      // the whole page "navigate" (beforeunload, loading state) and only fired after the bar filled.
+      // GitHub serves release assets as attachments, so the iframe just hands the file to the browser.
+      if (!demo && p.url) {
+        const f = document.createElement('iframe');
+        f.hidden = true; f.src = p.url;
+        document.body.append(f);
+        setTimeout(() => f.remove(), 60000); // the download outlives the frame once it's started
+      }
       let pct = 0;
       const tick = setInterval(() => {
         pct = Math.min(100, pct + 6 + Math.random() * 14);
@@ -177,9 +186,8 @@ const fmt = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en', { 
             dlg.querySelector('[data-copy-cmd]').dataset.copy = cmd;
           }
           setTimeout(() => { stage('done'); document.dispatchEvent(new CustomEvent('dfy:download-done', { detail: { verify: !!p.sha256, slug, demo } })); }, 250);
-          // Example entries stop here; real ones open the store or start the release download.
+          // Example entries stop here; real store entries open the store (file downloads started on click).
           if (!demo && p.store) open(p.store, '_blank', 'noopener');
-          if (!demo && p.url) location.href = p.url; // GitHub serves assets as attachments: the page stays
         }
       }, 120);
     }));
