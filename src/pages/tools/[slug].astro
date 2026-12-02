@@ -13,6 +13,9 @@ export function getStaticPaths() {
 const { tool } = Astro.props as { tool: Tool };
 // Primary CTA names the main download so OS and size are visible before the dialog.
 const main = tool.platforms.find((p) => p.file);
+// Long or rarely-needed content is folded so the page reads in one pass.
+const install = tool.install.filter((s) => !s.source);
+const fromSource = tool.install.filter((s) => s.source);
 const fmt = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en', { year: 'numeric', month: 'short', day: 'numeric' });
 ---
 
@@ -45,21 +48,41 @@ const fmt = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en', { 
     <div class="main">
       <h2>What it does</h2>
       <p>{tool.description}</p>
+      {tool.details && <details class="more"><summary>More details</summary><p>{tool.details}</p></details>}
 
       <h2>How to use it</h2>
       <ol class="steps">
-        {tool.install.map((s) => (
+        {install.map((s) => (
           <li>
             <span>{s.title}</span>
             {s.code && <pre><code>{s.code}</code><button class="copy" data-copy={s.code}>Copy</button></pre>}
           </li>
         ))}
       </ol>
+      {fromSource.length > 0 && (
+        <details class="more"><summary>Run from source</summary>
+          <ol class="steps">
+            {fromSource.map((s) => (
+              <li>
+                <span>{s.title}</span>
+                {s.code && <pre><code>{s.code}</code><button class="copy" data-copy={s.code}>Copy</button></pre>}
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
 
       <h2>Changelog</h2>
       <ul class="log">
-        {tool.changelog.map((c) => <li><b>{c.version}</b> <span>{fmt(c.date)}</span><p>{c.notes}</p></li>)}
+        {tool.changelog.slice(0, 1).map((c) => <li><b>{c.version}</b> <span>{fmt(c.date)}</span><p>{c.notes}</p></li>)}
       </ul>
+      {tool.changelog.length > 1 && (
+        <details class="more"><summary>Older versions</summary>
+          <ul class="log">
+            {tool.changelog.slice(1).map((c) => <li><b>{c.version}</b> <span>{fmt(c.date)}</span><p>{c.notes}</p></li>)}
+          </ul>
+        </details>
+      )}
     </div>
 
     <aside class="trust">
@@ -197,6 +220,11 @@ const fmt = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en', { 
   .log b { font-family: var(--mono); }
   .log span { color: var(--muted); font-size: 13px; margin-left: 6px; }
   .log p { margin-top: 2px; }
+  /* Folded extras: a quiet text toggle, content keeps the page's spacing when open. */
+  .more { margin-top: 12px; }
+  .more summary { cursor: pointer; width: fit-content; color: var(--muted); font-weight: 600; font-size: 15px; }
+  .more summary:hover { color: var(--text); }
+  .more[open] summary { margin-bottom: 12px; }
 
   .trust { align-self: start; position: sticky; top: 24px; padding: 24px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
   .trust h3 { font-size: 14px; margin: 18px 0 8px; }
