@@ -5,6 +5,7 @@
  * - A string of lights hanging under the header.
  * - Light snowfall on a canvas behind nothing (pointer-events off), paused in hidden tabs.
  * - Pip wears his Santa hat (existing accessory art, shown by CSS only).
+ * - Pip may build a snowman on a card (snowman.ts, a mascot job loaded only in season).
  * - Steel blue, the board's label colour, turns pine green. Orange stays the action colour.
  */
 import './christmas.css';
@@ -18,6 +19,9 @@ const BULBS = 48; // enough for wide screens; the row clips at the viewport edge
 <canvas class="xmas-snow" aria-hidden="true"></canvas>
 
 <script>
+  // Pip's snowman job: loaded lazily, only in season and only on pages where Pip roams.
+  if (document.documentElement.dataset.season === 'christmas' && document.querySelector('svg.mascot[data-dock]')) import('./snowman');
+
   // Snowfall. Skipped for reduced motion or when the season isn't active.
   const root = document.documentElement;
   const canvas = document.querySelector<HTMLCanvasElement>('.xmas-snow');
