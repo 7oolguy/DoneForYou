@@ -92,7 +92,9 @@ export function checkCharacter(src: string, name: string, id = `custom-${Date.no
   if (missing.length) return { ok: false, error: `Missing parts: ${missing.join(', ')}.` };
   const borrowed = graft(root);
   const svg = [...root.childNodes].map((n) => new XMLSerializer().serializeToString(n)).join('');
-  return { ok: true, character: { id, name: name.slice(0, 40) || 'Custom', svg }, borrowed };
+  // The drawing can name itself (<title>, as the AI prompt asks); else the file name.
+  const titled = root.querySelector(':scope > title')?.textContent?.trim();
+  return { ok: true, character: { id, name: (titled || name).slice(0, 40) || 'Custom', svg }, borrowed };
 }
 
 /** Re-clean a stored character before drawing it (storage is trusted only so far). */
@@ -131,6 +133,47 @@ export function resolveCharacter(id: string, custom: Character[]): Character {
   if (b) return b;
   const c = custom.find((x) => x.id === id);
   return (c && loadCharacter(c)) || BUILT_IN[0];
+}
+
+/**
+ * A prompt for any AI chat: it interviews the person about the character they want, then
+ * redraws the template on Pip's rig. The answer is pasted back on the characters page,
+ * where checkCharacter() cleans and checks it like any import.
+ */
+export function aiPrompt() {
+  return `You're helping me design a character for "Pip", a browser extension where a small animated companion flies around web pages. You'll redraw an SVG template so my character moves with Pip's existing animations.
+
+STEP 1 - Interview me. Ask ONE short question at a time (wait for my answer each time), at most 6 questions, offering 2-3 quick suggestions with each:
+- what the character is (robot, animal, creature, object...)
+- its personality and vibe
+- main colors
+- one or two distinctive features (ears, tail, horns, visor, hair, pattern...)
+- anything it should NOT look like
+Then summarize the design in 2-3 lines and ask me to confirm or tweak it.
+
+STEP 2 - After I confirm, redraw the TEMPLATE below into my character. Rules (the animation code depends on them):
+1. Keep <svg viewBox="${PIP_VIEWBOX}"> exactly. Draw inside roughly x 120-340, y 40-340.
+2. Keep the group structure and EVERY class name: .shadow, .hop > .thrusters + .float > .tilt, and inside .tilt: .arm.arm-l, .arm.arm-r, .leg.leg-l, .leg.leg-r, .antenna, .eye (two of them) each with a .pupil, .mouth, .front-arm, .front-arm-l. Change what's drawn INSIDE the groups (shapes, colors, sizes), not the groups.
+3. Pivots are fixed, so keep these anchor points: left shoulder 157,200 and right shoulder 303,200 (arms hang from there, about 34x66), front arms rotate around 308,205 and 152,205, the antenna rotates around 230,112 (its group can become ears, a horn, a leaf... but keep its base near 230,112), the whole body leans around 230,320 (feet/base near y 320-330).
+4. Eyes: keep data-cx and data-cy on each .eye equal to that eye's center; pupils move up to 8 units, so the eye must be big enough.
+5. Props, hats, the costume and expression extras were removed from the template on purpose: Pip's are added back automatically. Don't add them.
+6. Plain drawing only: no <script>, <style>, <image>, <foreignObject>, <a>, external links, CSS url(), fonts or text. Gradients are fine if referenced as url(#id).
+7. Put the character's name in a <title> as the first child of <svg>.
+8. Keep it under 200 KB.
+
+Reply with ONLY the final SVG in one code block. Then tell me: "Copy it, then on Pip's Characters page choose Paste SVG."
+
+TEMPLATE:
+${slimTemplate()}`;
+}
+
+/** The template without the parts that get borrowed anyway (props, hats...) and comments: a much shorter prompt. */
+function slimTemplate() {
+  const doc = new DOMParser().parseFromString(`<svg xmlns="${SVG_NS}" viewBox="${PIP_VIEWBOX}">${PIP_SVG}</svg>`, 'image/svg+xml');
+  doc.querySelectorAll('.it, .acc, .costume, .mug, .mug-r, .held-tool, .brows, .blush, .sweat, .alert-mark').forEach((e) => e.remove());
+  const strip = (n: Node) => [...n.childNodes].forEach((c) => (c.nodeType === Node.COMMENT_NODE ? c.remove() : strip(c)));
+  strip(doc);
+  return new XMLSerializer().serializeToString(doc.documentElement).replace(/\n\s*\n/g, '\n');
 }
 
 /** Pip's drawing as a standalone file to start a character from (rig contract in the header). */

@@ -39,7 +39,10 @@ Dev build (`npm run build -w extension -- --dev`) adds a page hook to trigger on
 
 ## Characters
 
-Pick who keeps you company in the popup (Pip, Mint, Plum, or your own). **Import or make your own** opens the characters page: download the template (it's Pip), redraw it in any vector editor, import the `.svg`.
+Pick who keeps you company in the popup (Pip, Mint, Plum, or your own). **Import or make your own** opens the characters page:
+
+- **Make one with AI**: copies a prompt for any AI chat (ChatGPT, Claude, Gemini...). It interviews you (what it is, vibe, colors, features), confirms the design, then redraws a slim template on Pip's rig. Paste its answer in **Paste SVG** (chat text and code fences around the SVG are fine). The character's name comes from the SVG's `<title>`.
+- **Import .svg**: redraw the template (it's Pip) in any vector editor and import the file.
 
 A character is a drawing on Pip's rig, so every skit, trick and prop works with it:
 

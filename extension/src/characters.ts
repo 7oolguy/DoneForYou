@@ -1,6 +1,6 @@
 // Characters page: pick a character, import one (.svg on Pip's rig), download the template.
 // Imports are cleaned and checked by @dfy/pip-core/character before they're stored.
-import { BUILT_IN, checkCharacter, loadCharacter, templateSvg, type Character } from '@dfy/pip-core/character';
+import { BUILT_IN, checkCharacter, loadCharacter, templateSvg, aiPrompt, type Character } from '@dfy/pip-core/character';
 import { PIP_VIEWBOX } from '@dfy/pip-core/body';
 import css from '@dfy/pip-core/pip.css';
 
@@ -42,17 +42,40 @@ $('[data-grid]').addEventListener('click', async (e) => {
   void render();
 });
 
-$('[data-import]').addEventListener('click', () => file.click());
-file.addEventListener('change', async () => {
-  const f = file.files?.[0];
-  file.value = '';
-  if (!f) return;
-  const r = checkCharacter(await f.text(), f.name.replace(/\.svg$/i, ''));
-  if (!r.ok) { say(r.error, true); return; }
+/** Clean, check, store and switch to a character from SVG text. True when it worked. */
+async function add(src: string, name: string) {
+  const r = checkCharacter(src, name);
+  if (!r.ok) { say(r.error, true); return false; }
   const { characters } = await get();
   await chrome.storage.local.set({ characters: [...characters, r.character], character: r.character.id });
   say(`Now using ${r.character.name}.${r.borrowed.length ? ` Borrowed from Pip: ${r.borrowed.length} part${r.borrowed.length === 1 ? '' : 's'}.` : ''}`);
   void render();
+  return true;
+}
+
+$('[data-import]').addEventListener('click', () => file.click());
+file.addEventListener('change', async () => {
+  const f = file.files?.[0];
+  file.value = '';
+  if (f) await add(await f.text(), f.name.replace(/\.svg$/i, ''));
+});
+
+// Make one with AI: copy a prompt for any AI chat (it interviews you, then draws on Pip's
+// rig); the SVG it returns comes back through Paste SVG.
+$('[data-ai]').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(aiPrompt()); say('Prompt copied.'); }
+  catch { say("Couldn't copy the prompt. Check the clipboard permission and try again.", true); return; }
+  $<HTMLElement>('[data-ai-steps]').hidden = false;
+});
+
+// Paste SVG: an AI's answer (or any SVG code). Code fences around it are fine.
+const pasteBox = $<HTMLElement>('[data-paste]'), pasteText = $<HTMLTextAreaElement>('[data-paste-text]');
+$('[data-paste-open]').addEventListener('click', () => { pasteBox.hidden = false; pasteText.focus(); });
+$('[data-paste-cancel]').addEventListener('click', () => { pasteBox.hidden = true; pasteText.value = ''; });
+$('[data-paste-go]').addEventListener('click', async () => {
+  const raw = pasteText.value, i = raw.indexOf('<svg'), j = raw.lastIndexOf('</svg>');
+  if (i < 0 || j < i) { say('No <svg> found in what you pasted.', true); return; }
+  if (await add(raw.slice(i, j + 6), 'My character')) { pasteBox.hidden = true; pasteText.value = ''; }
 });
 
 $('[data-template]').addEventListener('click', () => {

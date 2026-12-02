@@ -3,7 +3,7 @@
 // He lives in a closed shadow root: page CSS can't reach him and his can't leak out.
 import { configure } from '@dfy/pip-core/config';
 import { addBot, fly, reduced, rebindBot } from '@dfy/pip-core/mascot';
-import { resolveCharacter, checkCharacter, BUILT_IN, type Character } from '@dfy/pip-core/character';
+import { resolveCharacter, checkCharacter, aiPrompt, BUILT_IN, type Character } from '@dfy/pip-core/character';
 import { pilot, flyTo } from '@dfy/pip-core/pilot';
 import '@dfy/pip-core/brain'; // registers the roaming brain (starts when he docks)
 import { enableThrowing } from '@dfy/pip-core/throw';
@@ -239,6 +239,7 @@ setInterval(async () => {
 // e.g. document.dispatchEvent(new CustomEvent('pip:dev-trick', { detail: 'bite' })).
 if (__PIP_DEV__) {
   document.addEventListener('pip:dev-coin', () => document.dispatchEvent(new CustomEvent('pip:dev-coin-done', { detail: spawnCoin() })));
+  document.addEventListener('pip:dev-prompt', () => document.dispatchEvent(new CustomEvent('pip:dev-prompt-done', { detail: aiPrompt() })));
   // Characters: check + draw an SVG like an import would; detail = { svg } or { id } (built-in).
   document.addEventListener('pip:dev-character', (e) => {
     const d = (e as CustomEvent<{ svg?: string; id?: string }>).detail;
