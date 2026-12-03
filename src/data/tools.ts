@@ -56,9 +56,13 @@ export const tools: Tool[] = [
     ],
     data: 'Nothing.',
     install: [
-      { title: 'macOS 13+ (Apple Silicon or Intel): download, unzip and move CopyFullPath.app to Applications. It isn’t notarized yet: open it once, then System Settings → Privacy & Security → Open Anyway.' },
-      { title: 'The app opens the extension settings: under Added Extensions, tick Copy Full Path. Then right-click any file in Finder.' },
-      { title: 'If the item doesn’t show up yet, restart Finder:', code: 'killall Finder' },
+      // One action per step: the app has no window, so first-timers get lost between Gatekeeper and the extension toggle.
+      { title: 'Needs macOS 13 or newer (Apple Silicon or Intel). Download the zip, unzip it and drag CopyFullPath.app into your Applications folder.' },
+      { title: 'Double-click the app. macOS blocks it the first time because it isn’t notarized yet: click Done.' },
+      { title: 'Open System Settings → Privacy & Security, scroll down and click Open Anyway next to CopyFullPath. Confirm with your password or Touch ID.' },
+      { title: 'The app opens the extension settings for you. Turn on Copy Full Path. (To find it yourself: on macOS 15 or newer, System Settings → General → Login Items & Extensions → Extensions; on macOS 13–14, Privacy & Security → Extensions → Added Extensions.)' },
+      { title: 'Done. The app has no window: it lives in Finder. Right-click files or folders and choose Copy Full Path to copy their paths, one per line. Right-click empty space in a window to copy that folder’s path.' },
+      { title: 'If the item doesn’t show up, restart Finder from Terminal:', code: 'killall Finder' },
       { source: true, title: 'Or build from source (needs Xcode):', code: 'git clone https://github.com/7oolguy/CopyFullPath.git && cd CopyFullPath && ./build.sh install' },
     ],
     changelog: [
