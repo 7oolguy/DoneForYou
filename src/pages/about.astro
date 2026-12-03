@@ -16,7 +16,8 @@ const fmt = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en', { 
 
 // Privacy facts, kept literal: if the site starts storing or sending anything new, this list must change.
 const privacy = [
-  'No cookies, analytics, ads, accounts or outside services.',
+  'No cookies, analytics, ads or accounts. The only outside service is on the request form: Cloudflare Turnstile (an “I’m human” check) and the small relay that posts your request to GitHub.',
+  'If you leave an email with a request, it’s stored privately (never in the public request), used once to tell you the tool is ready, then deleted.',
   'Your browser keeps Pip’s on/off switch, your token coins and what you bought him. None of it leaves.',
   'GitHub Pages hosts the site and keeps standard server logs, IPs included.',
   'Each tool page lists what that tool reads, writes and collects.',

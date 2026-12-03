@@ -25,8 +25,20 @@ export const site = {
   links: {
     github: 'https://github.com/7oolguy/DoneForYou',
     donate: '', // e.g. GitHub Sponsors / Ko-fi / Buy Me a Coffee
-    // GitHub issue form (.github/ISSUE_TEMPLATE/tool-request.yml). Fields can be pre-filled by id, e.g. &related=WallUp.
-    request: 'https://github.com/7oolguy/DoneForYou/issues/new?template=tool-request.yml',
+    // The site's own form (/request): no GitHub account needed; ?tool=<name> pre-fills "related".
+    request: href('/request'),
+    // GitHub issue form (.github/ISSUE_TEMPLATE/tool-request.yml), for people who have an account.
+    // Fields can be pre-filled by id, e.g. &related=WallUp.
+    requestGithub: 'https://github.com/7oolguy/DoneForYou/issues/new?template=tool-request.yml',
+  },
+  /**
+   * Request relay (worker/): turns the /request form into a GitHub issue. Dev uses the local
+   * `wrangler dev` and Cloudflare's always-pass Turnstile test key. Empty in production until the
+   * Worker is deployed: the form then sends people to requestGithub instead.
+   */
+  requests: {
+    api: import.meta.env.DEV ? 'http://localhost:8787/request' : '',
+    turnstileSiteKey: import.meta.env.DEV ? '1x00000000000000000000AA' : '',
   },
   /** The robot mascot. */
   mascot: { name: 'Pip' },

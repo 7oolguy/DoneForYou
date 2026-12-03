@@ -74,10 +74,10 @@ const scope = {
         {tools.slice(1).map((tool) => <ToolCard tool={tool} />)}
         {/* An empty peg: the next tool's spot. Not a .card, so Pip's card skits leave it alone. */}
         {site.links.request && (
-          <a class="peg-empty" href={site.links.request} target="_blank" rel="noopener">
+          <a class="peg-empty" href={site.links.request}>
             <svg viewBox="0 0 32 32" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M16 9v14M9 16h14" /></svg>
             <b>This peg is free.</b>
-            <span>Request the next tool ↗</span>
+            <span>Request the next tool</span>
           </a>
         )}
       </div>
@@ -94,7 +94,7 @@ const scope = {
       <h2>Need a tool that doesn’t exist yet?</h2>
       <p>Ask for it. The most-wanted ones get built, free.</p>
       {site.links.request
-        ? <a class="btn btn-primary" href={site.links.request} target="_blank" rel="noopener">Send a request ↗</a>
+        ? <a class="btn btn-primary" href={site.links.request}>Send a request</a>
         : <span class="soon">Coming soon</span>}
       <p class="fine">Tool-sized and generic only.</p>
     </div>

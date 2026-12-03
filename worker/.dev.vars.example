@@ -1,0 +1,5 @@
+# Copy to .dev.vars for `npm run dev` (never committed). These are Cloudflare's public
+# TEST values: the Turnstile check always passes, and DRY_RUN skips GitHub.
+TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+GITHUB_TOKEN=unused-in-dry-run
+DRY_RUN=1
