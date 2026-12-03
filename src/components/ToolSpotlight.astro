@@ -7,10 +7,12 @@
 import type { Tool } from '../data/tools';
 import ToolIcon from './ToolIcon.astro';
 import ToolVisual from './ToolVisual.astro';
-import { href } from '../config/site';
+import { getLang, lhref, ui } from '../i18n';
 
 interface Props { tool: Tool }
 const { tool } = Astro.props;
+const lang = getLang(Astro.currentLocale);
+const u = ui[lang];
 // Primary CTA names the main download (first platform with a file) so the size is visible upfront.
 const main = tool.platforms.find((p) => p.file);
 const os = tool.platforms.map((p) => p.label.split(/[\s/(]/)[0]).filter((v, i, a) => a.indexOf(v) === i);
@@ -20,16 +22,16 @@ const os = tool.platforms.map((p) => p.label.split(/[\s/(]/)[0]).filter((v, i, a
   <div class="copy">
     <div class="head">
       <span class="tool-icon"><ToolIcon icon={tool.icon} src={tool.appIcon} /></span>
-      <span class="kind">{tool.kind} · v{tool.version} · <b>Latest</b></span>
+      <span class="kind">{u.kind(tool.kind)} · v{tool.version} · <b>{u.latest}</b></span>
     </div>
-    <h3><a href={href(`/tools/${tool.slug}`)}>{tool.name}</a></h3>
+    <h3><a href={lhref(lang, `/tools/${tool.slug}`)}>{tool.name}</a></h3>
     <p class="summary">{tool.summary}</p>
     {tool.highlights && <ul class="highlights">{tool.highlights.map((h) => <li>{h}</li>)}</ul>}
     <div class="actions">
-      <a class="btn btn-primary" href={href(`/tools/${tool.slug}#get`)}>
-        {main ? `Download for ${main.label.split(' ')[0]}` : `Get ${tool.name}`}
+      <a class="btn btn-primary" href={lhref(lang, `/tools/${tool.slug}#get`)}>
+        {main ? u.downloadFor(main.label.split(' ')[0]) : u.get(tool.name)}
       </a>
-      <a class="btn btn-ghost" href={href(`/tools/${tool.slug}`)}>Details</a>
+      <a class="btn btn-ghost" href={lhref(lang, `/tools/${tool.slug}`)}>{u.details}</a>
     </div>
     <p class="fine">{[main?.size, tool.license, os.join(' / ')].filter(Boolean).join(' · ')}</p>
   </div>

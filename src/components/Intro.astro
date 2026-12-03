@@ -7,6 +7,8 @@
  * Visibility is decided before paint by the inline script in Base.astro (adds html.dfy-intro-on),
  * so the page never flashes underneath.
  */
+import { useUi } from '../i18n';
+const u = useUi(Astro.currentLocale);
 ---
 
 <div class="dfy-intro" aria-hidden="true">
@@ -50,7 +52,7 @@
       </svg>
     </div>
   </div>
-  <button class="dfy-intro-skip" type="button" tabindex="-1">Skip</button>
+  <button class="dfy-intro-skip" type="button" tabindex="-1">{u.skip}</button>
 </div>
 
 <style>

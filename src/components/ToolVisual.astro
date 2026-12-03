@@ -10,16 +10,18 @@
 import type { Tool } from '../data/tools';
 import ToolIcon from './ToolIcon.astro';
 import { href } from '../config/site';
+import { useUi } from '../i18n';
 
 interface Props { tool: Tool; size?: 'md' | 'lg' }
 const { tool, size = 'md' } = Astro.props;
+const u = useUi(Astro.currentLocale);
 // Gradient ids must be unique when two visuals share a page.
 const id = `v${Math.random().toString(36).slice(2, 8)}`;
 ---
 
 {tool.visual === 'upscale' ? (
   <div class:list={['viz', 'upscale', size]} data-upscale role="img"
-       aria-label={`${tool.name}: a pixelated wallpaper on the left, the same picture sharp on the right.`}>
+       aria-label={u.upscaleAlt(tool.name)}>
     <svg class="sharp" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180" preserveAspectRatio="xMidYMid slice">
       <defs>
         <linearGradient id={`${id}s`} x1="0" y1="0" x2="0" y2="1">
@@ -41,8 +43,8 @@ const id = `v${Math.random().toString(36).slice(2, 8)}`;
     </svg>
     <canvas class="pixel" width="40" height="23" aria-hidden="true"></canvas>
     <span class="split" aria-hidden="true"><span class="knob"></span></span>
-    <span class="tag before">Before · 736 px</span>
-    <span class="tag after">After · 4K</span>
+    <span class="tag before">{u.before} · 736 px</span>
+    <span class="tag after">{u.after} · 4K</span>
   </div>
 ) : tool.screenshot ? (
   <div class:list={['viz', 'shot', size]}>

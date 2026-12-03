@@ -1,0 +1,348 @@
+---
+import Base from '../layouts/Base.astro';
+import { site, href } from '../config/site';
+import Mascot from '../components/Mascot.astro';
+import ToolIcon from '../components/ToolIcon.astro';
+import { toolsFor } from '../data/tools';
+import { getLang, lhref, fmtDate } from '../i18n';
+
+const lang = getLang(Astro.currentLocale);
+const { author, links } = site;
+
+// Stack shown as chips under the intro: what the published tools (and this site) are built with.
+const stack = ['Python', 'Swift', 'Astro', 'Chrome Extensions (MV3)'];
+
+// "Shipped so far": every published tool, newest update first. Grows by itself with src/data/tools.ts.
+const shipped = toolsFor(lang).filter((t) => !t.example && !t.wip).sort((a, b) => b.updated.localeCompare(a.updated));
+
+// Principle icons, same order as copy.principles.
+const icons = [
+  'M8 6 2 12l6 6M16 6l6 6-6 6',
+  'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z',
+  'M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3',
+  'M9 12l2 2 4-4M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z',
+];
+
+const copy = {
+  en: {
+    title: 'About',
+    description: `Who builds ${site.name}, and why you can trust what you download here.`,
+    hi: `Hi, I’m ${author.name}.`,
+    role: author.role,
+    lead: 'I build tools all day. The ones other people need too end up here, free.',
+    builtWith: 'Built with',
+    shippedEyebrow: 'Shipped',
+    shippedH: (n: number) => (n === 1 ? 'One tool so far' : `${n} tools so far`),
+    trustEyebrow: 'Trust', trustH: 'Why you can run what you download',
+    // The trust promises. Each one maps to a TODO item that makes it verifiable per tool.
+    principles: [
+      ['Open source, always', 'Read the code before you run it.'],
+      ['No accounts, no tracking', 'No sign-up, ads or telemetry.'],
+      ['Official channels only', 'GitHub Releases or official stores, with checksums.'],
+      ['Built with AI, checked by a human', 'I review, test and use every release first.'],
+    ],
+    privacyEyebrow: 'Privacy', privacyH: 'What this site keeps about you',
+    // Privacy facts, kept literal: if the site starts storing or sending anything new, this list must change.
+    privacy: [
+      'No cookies, analytics, ads, accounts or outside services.',
+      'Your browser keeps Pip’s on/off switch, your token coins, what you bought him and your language pick. None of it leaves.',
+      'GitHub Pages hosts the site and keeps standard server logs, IPs included.',
+      'Each tool page lists what that tool reads, writes and collects.',
+    ],
+    secEyebrow: 'Security', secH: 'Found a vulnerability?',
+    secNote: 'Report it privately on GitHub, not in a public issue. Credit is yours if you want it.',
+    secBtn: 'Report privately ↗',
+    contribEyebrow: 'Contributing', contribH: 'How changes get in',
+    contribNote: 'Anyone can fork. The official version goes through me.',
+    // How outside help reaches a project. Same flow in every repo (see each CONTRIBUTING.md).
+    contribute: [
+      ['Open an issue', 'Bugs, ideas, test reports.'],
+      ['Propose a change', 'A pull request against develop.'],
+      ['I review it', 'Merged, adjusted or closed with a reason.'],
+      ['Release', 'GitHub builds it and publishes checksums.'],
+    ],
+    whyEyebrow: 'Why free?', why: 'The work is already done. Charging wouldn’t make it more useful.',
+    browse: 'Browse tools', request: 'Request a tool',
+  },
+  'pt-br': {
+    title: 'Sobre',
+    description: `Quem faz o ${site.name}, e por que você pode confiar no que baixa aqui.`,
+    hi: `Oi, eu sou o ${author.name}.`,
+    role: 'Programador de Sistemas',
+    lead: 'Passo o dia fazendo ferramentas. As que servem para mais gente acabam aqui, de graça.',
+    builtWith: 'Feito com',
+    shippedEyebrow: 'Publicadas',
+    shippedH: (n: number) => (n === 1 ? 'Uma ferramenta até agora' : `${n} ferramentas até agora`),
+    trustEyebrow: 'Confiança', trustH: 'Por que você pode rodar o que baixa',
+    principles: [
+      ['Código aberto, sempre', 'Leia o código antes de rodar.'],
+      ['Sem contas, sem rastreamento', 'Sem cadastro, anúncios ou telemetria.'],
+      ['Só canais oficiais', 'GitHub Releases ou lojas oficiais, com checksums.'],
+      ['Feito com IA, revisado por um humano', 'Eu reviso, testo e uso cada versão antes.'],
+    ],
+    privacyEyebrow: 'Privacidade', privacyH: 'O que este site guarda sobre você',
+    privacy: [
+      'Sem cookies, analytics, anúncios, contas ou serviços de terceiros.',
+      'Seu navegador guarda o botão de ligar/desligar o Pip, suas moedas, o que você comprou para ele e o idioma escolhido. Nada disso sai dele.',
+      'O GitHub Pages hospeda o site e mantém logs de servidor padrão, incluindo IPs.',
+      'A página de cada ferramenta lista o que ela lê, grava e coleta.',
+    ],
+    secEyebrow: 'Segurança', secH: 'Achou uma vulnerabilidade?',
+    secNote: 'Relate em privado no GitHub, não numa issue pública. O crédito é seu, se quiser.',
+    secBtn: 'Relatar em privado ↗',
+    contribEyebrow: 'Contribuindo', contribH: 'Como as mudanças entram',
+    contribNote: 'Qualquer um pode fazer fork. A versão oficial passa por mim.',
+    contribute: [
+      ['Abra uma issue', 'Bugs, ideias, relatos de teste.'],
+      ['Proponha uma mudança', 'Um pull request contra a develop.'],
+      ['Eu reviso', 'Aceito, ajustado ou fechado com um motivo.'],
+      ['Release', 'O GitHub compila e publica os checksums.'],
+    ],
+    whyEyebrow: 'Por que grátis?', why: 'O trabalho já está feito. Cobrar não deixaria nada mais útil.',
+    browse: 'Ver ferramentas', request: 'Pedir uma ferramenta',
+  },
+}[lang];
+
+const contact = [
+  { label: 'GitHub', href: author.github },
+  { label: 'LinkedIn', href: author.linkedin },
+  { label: 'Email', href: author.email && `mailto:${author.email}` },
+].filter((l) => l.href);
+
+// Private vulnerability reports (GitHub Security Advisories); SECURITY.md in the repo says the same.
+const security = `${links.github}/security/advisories/new`;
+---
+
+<Base title={copy.title} description={copy.description}>
+  <section class="hero container">
+    <div class="avatar rise">
+      {author.photo
+        ? <img src={href(author.photo)} alt={author.name} width="124" height="124" />
+        : <span aria-hidden="true">{author.name.charAt(0)}</span>}
+    </div>
+    <div class="intro">
+      <p class="eyebrow rise" style="--d:80ms">{copy.title}</p>
+      <h1 class="rise" style="--d:140ms">{copy.hi}</h1>
+      <p class="role rise" style="--d:200ms">
+        {copy.role}{author.location && ` · ${author.location}`}
+      </p>
+      <p class="lead rise" style="--d:260ms">{copy.lead}</p>
+      <ul class="chips rise" style="--d:300ms" aria-label={copy.builtWith}>
+        {stack.map((s) => <li>{s}</li>)}
+      </ul>
+      {contact.length > 0 && (
+        <div class="links rise" style="--d:340ms">
+          {contact.map((l) => <a class="btn btn-ghost" href={l.href} target="_blank" rel="noopener">{l.label} ↗</a>)}
+        </div>
+      )}
+    </div>
+    <Mascot size={150} class="page-mascot" dock />
+  </section>
+
+  {shipped.length > 0 && (
+    <section class="container block">
+      <p class="eyebrow" data-reveal>{copy.shippedEyebrow}</p>
+      <h2 data-reveal style="--d:60ms">{copy.shippedH(shipped.length)}</h2>
+      <ul class="shipped">
+        {shipped.map((t, i) => (
+          <li data-reveal style={`--d:${100 + i * 60}ms`}>
+            <a href={lhref(lang, `/tools/${t.slug}`)}>
+              <span class="tool-icon"><ToolIcon icon={t.icon} src={t.appIcon} size={22} /></span>
+              <span class="what"><b>{t.name}</b><span>{t.summary}</span></span>
+              <span class="when">v{t.version} · {fmtDate(lang, t.updated)}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  <section class="container block">
+    <p class="eyebrow" data-reveal>{copy.trustEyebrow}</p>
+    <h2 data-reveal style="--d:60ms">{copy.trustH}</h2>
+    <div class="grid">
+      {copy.principles.map(([title, text], i) => (
+        <article class="principle" data-reveal style={`--d:${100 + i * 80}ms`}>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path d={icons[i]} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <h3>{title}</h3>
+          <p>{text}</p>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="container block" id="privacy">
+    <div class="split">
+      <div>
+        <p class="eyebrow" data-reveal>{copy.privacyEyebrow}</p>
+        <h2 data-reveal style="--d:60ms">{copy.privacyH}</h2>
+        <ul class="facts">
+          {copy.privacy.map((f, i) => <li data-reveal style={`--d:${100 + i * 60}ms`}>{f}</li>)}
+        </ul>
+      </div>
+      <div id="security">
+        <p class="eyebrow" data-reveal>{copy.secEyebrow}</p>
+        <h2 data-reveal style="--d:60ms">{copy.secH}</h2>
+        <p class="note" data-reveal style="--d:100ms">{copy.secNote}</p>
+        <a class="btn btn-ghost" data-reveal style="--d:140ms" href={security} target="_blank" rel="noopener">{copy.secBtn}</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="container block" id="contribute">
+    <p class="eyebrow" data-reveal>{copy.contribEyebrow}</p>
+    <h2 data-reveal style="--d:60ms">{copy.contribH}</h2>
+    <p class="note" data-reveal style="--d:80ms">{copy.contribNote}</p>
+    <ol class="steps">
+      {copy.contribute.map(([step, text], i) => (
+        <li data-reveal style={`--d:${100 + i * 80}ms`}>
+          <span class="n">{String(i + 1).padStart(2, '0')}</span>
+          <h3>{step}</h3>
+          <p>{text}</p>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="container block">
+    <div class="why" data-reveal>
+      <p class="eyebrow">{copy.whyEyebrow}</p>
+      <p class="quote">{copy.why}</p>
+      <div class="links">
+        <a class="btn btn-primary" href={lhref(lang, '/#tools')}>{copy.browse}</a>
+        <a class="btn btn-ghost" href={lhref(lang, '/#request')}>{copy.request}</a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .block { padding-block: 48px; }
+  .block h2 { font-size: 32px; margin: 8px 0 24px; }
+
+  /* Hero: avatar beside intro on wide screens, stacked on phones. */
+  .hero { display: flex; gap: 40px; align-items: center; padding-block: 88px 48px; }
+  .hero :global(.page-mascot) { flex: none; margin-left: auto; }
+  @media (max-width: 560px) { .hero :global(.page-mascot) { display: none; } }
+  .intro { display: flex; flex-direction: column; gap: 14px; }
+  .intro h1 { font-size: clamp(40px, 7vw, 64px); font-weight: 800; }
+  .role { font: 600 15px/1 var(--mono); color: var(--muted); }
+  .lead { font-size: 19px; color: var(--muted); max-width: 58ch; }
+  .links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+
+  /* Avatar with a slowly rotating accent ring: alive but quiet. */
+  .avatar {
+    position: relative;
+    flex: none;
+    width: 136px;
+    height: 136px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+  }
+  .avatar::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, var(--accent), transparent 40%, var(--accent) 70%, transparent);
+    animation: spin 14s linear infinite;
+  }
+  .avatar > * {
+    position: relative;
+    width: 124px;
+    height: 124px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 4px solid var(--bg);
+    object-fit: cover;
+    display: grid;
+    place-items: center;
+    font: 800 52px/1 var(--font);
+    color: var(--accent);
+  }
+  @keyframes spin { to { transform: rotate(1turn); } }
+
+  /* Stack chips sit in the hero now, so smaller than a section's content. */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+  .chips li {
+    font: 13px/1 var(--mono);
+    padding: 7px 11px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    transition: border-color 0.2s ease, color 0.2s ease;
+  }
+  .chips li:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Fixed 2x2 so the four principles never leave an orphan card; 1 column on phones. */
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+  .principle {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    transition: border-color 0.25s ease, translate 0.25s ease;
+  }
+  .principle:hover { border-color: var(--accent); translate: 0 -3px; }
+  .principle svg { color: var(--accent); }
+  .principle h3 { font-size: 18px; }
+  .principle p { color: var(--muted); font-size: 15px; }
+
+  .note { color: var(--muted); font-size: 17px; max-width: 64ch; margin: -8px 0 24px; }
+  /* Four steps in a row on wide screens, 2x2 on tablets, one column on phones. */
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; list-style: none; margin: 0; padding: 0; }
+  @media (max-width: 900px) { .steps { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px) { .steps { grid-template-columns: 1fr; } }
+  .steps li { display: flex; flex-direction: column; gap: 8px; padding: 22px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+  .steps .n { font: 600 13px/1 var(--mono); color: var(--accent); }
+  .steps h3 { font-size: 17px; }
+  .steps p { color: var(--muted); font-size: 15px; }
+
+  .why {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 40px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    /* Same dot pattern as the page background, so the panel feels part of the system. */
+    background:
+      radial-gradient(var(--dot) 1px, transparent 1px) 0 0 / 18px 18px,
+      var(--surface);
+  }
+  .quote { font-size: clamp(20px, 3vw, 26px); line-height: 1.4; font-weight: 600; max-width: 40ch; letter-spacing: -0.01em; }
+
+  /* Shipped: one row per tool, like a release list. */
+  .shipped { list-style: none; margin: 0; padding: 0; display: grid; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+  .shipped li + li { border-top: 1px solid var(--border); }
+  .shipped a { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; padding: 16px 20px; text-decoration: none; color: inherit; transition: background 0.2s; }
+  .shipped a:hover { background: var(--bg); }
+  .shipped a:hover b { color: var(--accent); }
+  .tool-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 10px; background: var(--bg); color: var(--accent); border: 1px solid var(--border); }
+  .what { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .what b { font-size: 16px; transition: color 0.2s; }
+  .what span { color: var(--muted); font-size: 14px; }
+  .when { font: 13px/1 var(--mono); color: var(--muted); white-space: nowrap; }
+  /* Phones: version and date drop under the text, aligned with it. */
+  @media (max-width: 560px) { .shipped a { grid-template-columns: 40px minmax(0, 1fr); align-items: start; } .when { grid-column: 2; margin-top: 4px; } }
+
+  /* Privacy and security side by side; stacked on narrow screens. */
+  .split { display: grid; grid-template-columns: 1.3fr 1fr; gap: 48px; align-items: start; }
+  @media (max-width: 860px) { .split { grid-template-columns: 1fr; gap: 32px; } }
+  .split .note { margin: -8px 0 20px; }
+  .facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; color: var(--muted); font-size: 15px; max-width: 64ch; }
+  .facts li { display: flex; gap: 10px; align-items: baseline; }
+  .facts li::before { content: '✓'; font: 700 13px/1 var(--mono); color: var(--accent); flex: none; width: 14px; }
+
+  @media (max-width: 640px) {
+    .hero { flex-direction: column; align-items: flex-start; gap: 24px; padding-top: 56px; }
+    .why { padding: 28px; }
+  }
+</style>

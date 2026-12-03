@@ -2,10 +2,12 @@
 import type { Tool } from '../data/tools';
 import ToolIcon from './ToolIcon.astro';
 import ToolVisual from './ToolVisual.astro';
-import { href } from '../config/site';
+import { getLang, lhref, ui } from '../i18n';
 
 interface Props { tool: Tool }
 const { tool } = Astro.props;
+const lang = getLang(Astro.currentLocale);
+const u = ui[lang];
 ---
 
 <article class="card" data-tool={tool.slug}>
@@ -14,17 +16,17 @@ const { tool } = Astro.props;
     <!-- Icon slot: Pip assembles the icon here in the "build a tool" skit. -->
     <span class="tool-icon"><ToolIcon icon={tool.icon} src={tool.appIcon} /></span>
     <div class="meta">
-      <span class="kind">{tool.kind}</span>
-      {tool.example && <span class="badge">Example</span>}
-      {tool.wip && <span class="badge">Work in progress</span>}
+      <span class="kind">{u.kind(tool.kind)}</span>
+      {tool.example && <span class="badge">{u.example}</span>}
+      {tool.wip && <span class="badge">{u.wip}</span>}
     </div>
   </div>
-  <h3><a href={href(`/tools/${tool.slug}`)}>{tool.name}</a></h3>
+  <h3><a href={lhref(lang, `/tools/${tool.slug}`)}>{tool.name}</a></h3>
   <p>{tool.summary}</p>
   <ul class="tags">{tool.tags.map((t) => <li>{t}</li>)}</ul>
   <div class="actions">
-    <a class="btn btn-primary" href={href(`/tools/${tool.slug}#get`)}>Get it</a>
-    <a class="btn btn-ghost" href={href(`/tools/${tool.slug}`)}>Details</a>
+    <a class="btn btn-primary" href={lhref(lang, `/tools/${tool.slug}#get`)}>{u.getIt}</a>
+    <a class="btn btn-ghost" href={lhref(lang, `/tools/${tool.slug}`)}>{u.details}</a>
   </div>
 </article>
 

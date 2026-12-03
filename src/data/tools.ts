@@ -1,3 +1,6 @@
+import { ptBR } from './tools.pt-br';
+import type { Lang } from '../i18n';
+
 /** Where a tool can be downloaded/installed from. */
 export interface Platform {
   label: string;      // e.g. "macOS (Apple Silicon)", "Chrome Web Store"
@@ -146,3 +149,20 @@ export const tools: Tool[] = [
 ];
 
 export const toolBySlug = (slug: string) => tools.find((t) => t.slug === slug);
+
+/** The catalog in a site language: Portuguese text from tools.pt-br.ts laid over the English entries. */
+export function toolsFor(lang: Lang): Tool[] {
+  if (lang === 'en') return tools;
+  return tools.map((t) => {
+    const p = ptBR[t.slug];
+    if (!p) return t;
+    const { install, changelog, platforms, screenshotAlt, ...text } = p;
+    return {
+      ...t, ...text,
+      install: t.install.map((s, i) => ({ ...s, title: install?.[i] ?? s.title })),
+      changelog: t.changelog.map((c) => ({ ...c, notes: changelog?.[c.version] ?? c.notes })),
+      platforms: t.platforms.map((pl, i) => ({ ...pl, label: platforms?.[i] ?? pl.label })),
+      screenshot: t.screenshot && { ...t.screenshot, alt: screenshotAlt ?? t.screenshot.alt },
+    };
+  });
+}
