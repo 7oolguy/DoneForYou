@@ -5,23 +5,66 @@
  * - Tricks: 1 token, Pip performs it (the dialog closes so you see it).
  * - Milestones: unlocks based on tokens ever earned (spending never re-locks them).
  * All state is in tokens.ts (this browser only). This file only renders and wires it.
+ * Text: static parts render per language; the script reads its strings from data-i18n.
+ * Item, trick and milestone names come from @dfy/pip-core in English and are mapped by id here.
  */
+import { getLang } from '../i18n';
+const lang = getLang(Astro.currentLocale);
+
+const copy = {
+  en: {
+    saved: 'saved', tokens: 'tokens', close: 'Close', wardrobe: 'Wardrobe', tricks: 'Tricks', each: '1 token each', miles: 'Milestones',
+    how: 'Earn tokens by catching the coins that land on cards, finding Pip in hide-and-seek, and downloading a tool (+5, once per tool). They stay in this browser only.',
+  },
+  'pt-br': {
+    saved: 'poupados', tokens: 'tokens', close: 'Fechar', wardrobe: 'Guarda-roupa', tricks: 'Truques', each: '1 token cada', miles: 'Conquistas',
+    how: 'Ganhe tokens pegando as moedas que caem nos cards, achando o Pip no esconde-esconde e baixando uma ferramenta (+5, uma vez por ferramenta). Eles ficam só neste navegador.',
+  },
+}[lang];
+
+// Script strings. {n}, {r}… are filled in by fill() in the script below.
+const js = {
+  en: {
+    locale: 'en', joke: "That's about {n} AI tokens you didn't have to spend.", start: 'Catch a coin to start saving.',
+    next: '{n} more to unlock: {r}', all: 'Every milestone unlocked. Pip is impressed.',
+    locked: '🔒 {n} earned', takeOff: 'Take off', wear: 'Wear', buy: 'Buy · {n}', claim: 'Claim', wearing: 'wearing',
+    slots: { head: 'Head', face: 'Face', neck: 'Neck', finish: 'Finish' },
+    reduced: 'Tricks are off: your system asks for reduced motion.', hidden: 'Pip is hidden. Show him (footer button) to see tricks.',
+    doIt: 'Do it · 1', milestone: 'Milestone {n}! Unlocked: {r}', plus: '+{n} tokens', names: {} as Record<string, string>,
+  },
+  'pt-br': {
+    locale: 'pt-BR', joke: 'Isso dá uns {n} tokens de IA que você não precisou gastar.', start: 'Pegue uma moeda para começar a poupar.',
+    next: 'Faltam {n} para liberar: {r}', all: 'Todas as conquistas liberadas. O Pip está impressionado.',
+    locked: '🔒 {n} ganhos', takeOff: 'Tirar', wear: 'Usar', buy: 'Comprar · {n}', claim: 'Pegar', wearing: 'usando',
+    slots: { head: 'Cabeça', face: 'Rosto', neck: 'Pescoço', finish: 'Acabamento' },
+    reduced: 'Truques desligados: seu sistema pede menos movimento.', hidden: 'O Pip está escondido. Mostre ele (botão no rodapé) para ver os truques.',
+    doIt: 'Fazer · 1', milestone: 'Conquista {n}! Liberado: {r}', plus: '+{n} tokens',
+    // By item / trick id, and by milestone threshold.
+    names: {
+      glasses: 'Óculos redondos', cap: 'Boné', bowtie: 'Gravata-borboleta', beanie: 'Gorro', shades: 'Óculos escuros',
+      headphones: 'Fones de ouvido', crown: 'Coroa', gold: 'Acabamento dourado',
+      dance: 'Dançar', juggle: 'Fazer malabares', spark: 'Brincar com a faísca', fix: 'Se consertar',
+      rocket: 'Passeio de foguete', backflip: 'Mortal + fogos',
+      m5: 'Truque do passeio de foguete', m15: 'Truque do mortal', m30: 'Coroa no guarda-roupa', m50: 'Acabamento dourado (grátis)',
+    } as Record<string, string>,
+  },
+}[lang];
 ---
 
 <button class="pocket-btn" type="button" data-pocket-open aria-haspopup="dialog">
   <span class="coin" aria-hidden="true">T</span>
-  <span><b data-pocket-count>0</b> saved</span>
+  <span><b data-pocket-count>0</b> {copy.saved}</span>
 </button>
 
-<dialog class="pocket" data-pocket aria-labelledby="pocket-title">
+<dialog class="pocket" data-pocket aria-labelledby="pocket-title" data-i18n={JSON.stringify(js)}>
   <form method="dialog" class="inner">
     <header>
       <span class="coin big" aria-hidden="true">T</span>
       <div class="bal">
-        <h2 id="pocket-title"><b data-pocket-balance>0</b> tokens</h2>
+        <h2 id="pocket-title"><b data-pocket-balance>0</b> {copy.tokens}</h2>
         <p class="joke" data-pocket-joke></p>
       </div>
-      <button class="x" value="close" aria-label="Close">×</button>
+      <button class="x" value="close" aria-label={copy.close}>×</button>
     </header>
 
     <div class="next" data-pocket-next>
@@ -30,25 +73,22 @@
     </div>
 
     <section>
-      <h3>Wardrobe</h3>
+      <h3>{copy.wardrobe}</h3>
       <div class="items" data-pocket-items></div>
     </section>
 
     <section>
-      <h3>Tricks <small>1 token each</small></h3>
+      <h3>{copy.tricks} <small>{copy.each}</small></h3>
       <p class="hidden-note" data-pocket-hidden hidden></p>
       <div class="items" data-pocket-tricks></div>
     </section>
 
     <section>
-      <h3>Milestones</h3>
+      <h3>{copy.miles}</h3>
       <ol class="miles" data-pocket-miles></ol>
     </section>
 
-    <p class="how">
-      Earn tokens by catching the coins that land on cards, finding Pip in hide-and-seek, and downloading a tool
-      (+5, once per tool). They stay in this browser only.
-    </p>
+    <p class="how">{copy.how}</p>
   </form>
 </dialog>
 
@@ -62,7 +102,11 @@
   const dlg = $<HTMLDialogElement>('[data-pocket]');
   const robotOff = () => document.documentElement.classList.contains('no-robot');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const SLOT_LABEL = { head: 'Head', face: 'Face', neck: 'Neck', finish: 'Finish' } as const;
+  const T = JSON.parse(dlg.dataset.i18n!);
+  /** Fills {n} / {r} placeholders in a T string. */
+  const fill = (s: string, n: string | number, r = '') => s.replace('{n}', String(n)).replace('{r}', r);
+  const nm = (key: string, fallback: string) => T.names[key] ?? fallback;
+  const reward = (m: { at: number; reward: string }) => nm(`m${m.at}`, m.reward);
   const ACC_CLASSES = ['glasses', 'shades', 'cap', 'beanie', 'party', 'santa', 'nightcap', 'hardhat', 'headphones', 'crown', 'bowtie', 'gold'].map((a) => `acc-${a}`);
 
   /**
@@ -89,38 +133,38 @@
     $('[data-pocket-balance]').textContent = String(bal);
     // The site's tagline is "Spare your tokens": each coin stands for a prompt you didn't have to write.
     $('[data-pocket-joke]').textContent = got
-      ? `That's about ${(got * 1000).toLocaleString('en')} AI tokens you didn't have to spend.`
-      : 'Catch a coin to start saving.';
+      ? fill(T.joke, (got * 1000).toLocaleString(T.locale))
+      : T.start;
 
     const next = MILESTONES.find((m) => got < m.at);
     const prev = [...MILESTONES].reverse().find((m) => got >= m.at)?.at ?? 0;
     $('[data-pocket-bar]').style.width = next ? `${((got - prev) / (next.at - prev)) * 100}%` : '100%';
     $('[data-pocket-next-text]').textContent = next
-      ? `${next.at - got} more to unlock: ${next.reward}`
-      : 'Every milestone unlocked. Pip is impressed.';
+      ? fill(T.next, next.at - got, reward(next))
+      : T.all;
 
     $('[data-pocket-items]').innerHTML = ITEMS.map((it) => {
       const on = w[it.slot] === it.id, have = owns(it.id), open = isUnlocked(it);
-      const action = !open ? btn(`🔒 ${it.unlock} earned`, '', it.id, true)
-        : have ? btn(on ? 'Take off' : 'Wear', 'wear', it.id, false, !on)
-        : btn(it.price ? `Buy · ${it.price}` : 'Claim', 'buy', it.id, bal < it.price, true);
-      return `<div class="item${on ? ' on' : ''}${open ? '' : ' locked'}"><b>${it.name}</b><small>${SLOT_LABEL[it.slot]}${on ? ' · wearing' : ''}</small>${action}</div>`;
+      const action = !open ? btn(fill(T.locked, it.unlock!), '', it.id, true)
+        : have ? btn(on ? T.takeOff : T.wear, 'wear', it.id, false, !on)
+        : btn(it.price ? fill(T.buy, it.price) : T.claim, 'buy', it.id, bal < it.price, true);
+      return `<div class="item${on ? ' on' : ''}${open ? '' : ' locked'}"><b>${nm(it.id, it.name)}</b><small>${T.slots[it.slot]}${on ? ` · ${T.wearing}` : ''}</small>${action}</div>`;
     }).join('');
 
     // Tricks need Pip on screen and animating (his skits are off with reduced motion).
     const hidden = robotOff() || reduced;
     const note = $('[data-pocket-hidden]');
     note.hidden = !hidden;
-    note.textContent = reduced ? 'Tricks are off: your system asks for reduced motion.' : 'Pip is hidden. Show him (footer button) to see tricks.';
+    note.textContent = reduced ? T.reduced : T.hidden;
     $('[data-pocket-tricks]').innerHTML = TRICKS.map((tr) => {
       const open = isUnlocked(tr);
-      return `<div class="item${open ? '' : ' locked'}"><b>${tr.name}</b>${open
-        ? btn('Do it · 1', 'trick', tr.id, hidden || bal < TRICK_PRICE, true)
-        : btn(`🔒 ${tr.unlock} earned`, '', tr.id, true)}</div>`;
+      return `<div class="item${open ? '' : ' locked'}"><b>${nm(tr.id, tr.name)}</b>${open
+        ? btn(T.doIt, 'trick', tr.id, hidden || bal < TRICK_PRICE, true)
+        : btn(fill(T.locked, tr.unlock!), '', tr.id, true)}</div>`;
     }).join('');
 
     $('[data-pocket-miles]').innerHTML = MILESTONES.map((m) =>
-      `<li class="${got >= m.at ? 'done' : ''}"><span>${m.at}</span>${m.reward}</li>`).join('');
+      `<li class="${got >= m.at ? 'done' : ''}"><span>${m.at}</span>${reward(m)}</li>`).join('');
   }
 
   $('[data-pocket-open]').addEventListener('click', () => { render(); dlg.showModal(); });
@@ -142,7 +186,7 @@
     render(); dressPip();
     const { added, unlocked } = (e as CustomEvent<TokenEvent>).detail;
     if (added) bump();
-    unlocked.forEach((m) => toast(`Milestone ${m.at}! Unlocked: ${m.reward}`));
+    unlocked.forEach((m) => toast(fill(T.milestone, m.at, reward(m))));
   });
   document.addEventListener('dfy:robot-toggle', render);   // tricks enable/disable with Pip
   render();
@@ -208,7 +252,7 @@
     if (paid) {
       const plus = document.createElement('span');
       plus.className = 'plus';
-      plus.textContent = `+${paid} tokens`;
+      plus.textContent = fill(T.plus, paid);
       // Beside the "Done!" line, rising: keeps clear of the dialog title above it.
       Object.assign(plus.style, { left: `${r.left + 130}px`, top: `${y - 9}px` });
       layer.appendChild(plus);

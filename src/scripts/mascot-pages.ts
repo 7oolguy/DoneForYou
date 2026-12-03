@@ -11,8 +11,8 @@ import {
 const live = (t: number) => { if (t !== currentToken()) throw new Aborted(); };
 const pickOne = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 const mascot = () => bots.find((b) => b.svg.hasAttribute('data-dock'));
-// Path without the deploy base (/DoneForYou on GitHub Pages), so checks below stay '/about' etc.
-const page = location.pathname.slice(import.meta.env.BASE_URL.replace(/\/$/, '').length).replace(/\/$/, '') || '/';
+// Path without the deploy base (/DoneForYou on GitHub Pages) and the /pt-br prefix, so checks below stay '/about' etc.
+const page = location.pathname.slice(import.meta.env.BASE_URL.replace(/\/$/, '').length).replace(/^\/pt-br(?=\/|$)/, '').replace(/\/$/, '') || '/';
 
 function say(anchor: Element, text: string, ms = 1600) {
   const r = anchor.getBoundingClientRect();

@@ -7,20 +7,26 @@ import Pocket from '../components/Pocket.astro';
 import Intro from '../components/Intro.astro';
 // Optional seasonal layer (site.season); self-contained in src/seasons/.
 import Season from '../components/Season.astro';
+import { getLang, lhref, switchHref, tag, langs, ui, type Lang } from '../i18n';
 
 interface Props {
   title?: string;
   description?: string;
 }
 
-const { title, description = site.description } = Astro.props;
-const fullTitle = title ? `${title} · ${site.name}` : `${site.name}: ${site.tagline}`;
+const lang = getLang(Astro.currentLocale);
+const t = ui[lang];
+const other: Lang = lang === 'en' ? 'pt-br' : 'en';
+const { title, description = t.description } = Astro.props;
+const fullTitle = title ? `${title} · ${site.name}` : `${site.name}: ${t.tagline}`;
 // Social previews need absolute URLs. Astro.url.pathname already carries the /DoneForYou base.
 const pageUrl = new URL(Astro.url.pathname, Astro.site).href;
 const ogImage = new URL(href('/og.png'), Astro.site).href; // rendered from scripts/og.html
+// Same page in each language, for hreflang and the EN/PT switch.
+const alt = Object.fromEntries((Object.keys(langs) as Lang[]).map((l) => [l, new URL(switchHref(Astro.url.pathname, l), Astro.site).href]));
 ---
 
-<html lang="en" data-style="board">
+<html lang={tag[lang]} data-style="board">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -28,21 +34,24 @@ const ogImage = new URL(href('/og.png'), Astro.site).href; // rendered from scri
     <link rel="icon" type="image/svg+xml" href={href('/favicon.svg')} />
     <link rel="canonical" href={pageUrl} />
     <link rel="sitemap" href={href('/sitemap-index.xml')} />
+    {(Object.keys(langs) as Lang[]).map((l) => <link rel="alternate" hreflang={tag[l]} href={alt[l]} />)}
+    <link rel="alternate" hreflang="x-default" href={alt.en} />
     <!-- Open Graph + Twitter/X card: one site-wide preview image, per-page title and description. -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={site.name} />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={pageUrl} />
+    <meta property="og:locale" content={tag[lang].replace('-', '_')} />
     <meta property="og:image" content={ogImage} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content={`${site.name}: ${site.tagline} Small, free, open-source tools.`} />
+    <meta property="og:image:alt" content={`${site.name}: ${t.tagline} ${t.ogAlt}`} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="generator" content={Astro.generator} />
     <title>{fullTitle}</title>
     <!-- Mark JS as available before paint so [data-reveal] hides only when it can be revealed. -->
-    <script is:inline define:vars={{ home: href('/') }}>document.documentElement.classList.add('js');
+    <script is:inline define:vars={{ root: href('/'), home: lhref(lang, '/'), ptHome: lhref('pt-br', '/'), lang }}>document.documentElement.classList.add('js');
       // Visitors can hide the robot; remembered per browser. Applied before paint (no flash).
       try { if (localStorage.getItem('dfy-no-robot') === '1') document.documentElement.classList.add('no-robot'); } catch {}
       // The style switcher is gone; drop the leftover pick so it doesn't linger in storage.
@@ -57,8 +66,12 @@ const ogImage = new URL(href('/og.png'), Astro.site).href; // rendered from scri
         const slash = (p) => p.endsWith('/') ? p : p + '/';
         const ref = document.referrer && new URL(document.referrer);
         const fromSite = nav?.type !== 'reload' && (nav?.type === 'back_forward' ||
-          (ref && ref.origin === location.origin && slash(ref.pathname).startsWith(slash(home))));
-        if (slash(location.pathname) === slash(home) && !fromSite && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          (ref && ref.origin === location.origin && slash(ref.pathname).startsWith(slash(root))));
+        // Language picked with the header switch (no browser-language guessing): a fresh visit to the
+        // English home goes to /pt-br/ if that was the last pick. Inside the site, links decide.
+        if (lang === 'en' && !fromSite && slash(location.pathname) === slash(home) && localStorage.getItem('dfy-lang') === 'pt-br') {
+          location.replace(ptHome + location.search + location.hash);
+        } else if (slash(location.pathname) === slash(home) && !fromSite && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
           document.documentElement.classList.add('dfy-intro-on');
         }
       } catch {}</script>
@@ -68,12 +81,14 @@ const ogImage = new URL(href('/og.png'), Astro.site).href; // rendered from scri
     <Intro />
     <header class="site-header">
       <nav class="container">
-        <a href={href('/')} class="logo" aria-label={`${site.name} home`}><img src={href('/favicon.svg')} alt="" width="30" height="30" /><span>Done<em>ForYou</em></span></a>
+        <a href={lhref(lang, '/')} class="logo" aria-label={`${site.name} ${t.home}`}><img src={href('/favicon.svg')} alt="" width="30" height="30" /><span>Done<em>ForYou</em></span></a>
         <div class="nav-links">
-          <a href={href('/#tools')}>Tools</a>
-          <a href={href('/#request')}>Request</a>
-          <a href={href('/about')}>About</a>
+          <a href={lhref(lang, '/#tools')}>{t.nav.tools}</a>
+          <a href={lhref(lang, '/#request')}>{t.nav.request}</a>
+          <a href={lhref(lang, '/about')}>{t.nav.about}</a>
           {site.links.github && <a href={site.links.github}>GitHub</a>}
+          <a class="lang" href={switchHref(Astro.url.pathname, other)} hreflang={tag[other]} lang={tag[other]}
+             aria-label={t.switchLabel} data-lang={other}>{other === 'en' ? 'EN' : 'PT'}</a>
         </div>
       </nav>
     </header>
@@ -82,10 +97,11 @@ const ogImage = new URL(href('/og.png'), Astro.site).href; // rendered from scri
 
     <footer class="site-footer">
       <div class="container">
-        <p>© {new Date().getFullYear()} {site.name}. Free tools, no strings attached.</p>
+        <p>© {new Date().getFullYear()} {site.name}. {t.footer}</p>
         <div class="footer-actions">
           <Pocket />
-          <button class="robot-toggle" type="button" data-robot-toggle aria-pressed="false">Hide {site.mascot.name}</button>
+          <button class="robot-toggle" type="button" data-robot-toggle aria-pressed="false"
+          data-name={site.mascot.name} data-hide={t.hide} data-show={t.show}>{t.hide} {site.mascot.name}</button>
         </div>
       </div>
     </footer>
@@ -93,11 +109,14 @@ const ogImage = new URL(href('/og.png'), Astro.site).href; // rendered from scri
     <script>
       // Hide / show the robot (footer button). Loops check the class and pause while hidden.
       const toggle = document.querySelector<HTMLButtonElement>('[data-robot-toggle]');
-      const name = toggle?.textContent?.replace(/^(Hide|Show) /, '') ?? 'Pip';
       const sync = () => {
         const off = document.documentElement.classList.contains('no-robot');
-        if (toggle) { toggle.textContent = `${off ? 'Show' : 'Hide'} ${name}`; toggle.setAttribute('aria-pressed', String(off)); }
+        if (toggle) { toggle.textContent = `${off ? toggle.dataset.show : toggle.dataset.hide} ${toggle.dataset.name}`; toggle.setAttribute('aria-pressed', String(off)); }
       };
+      // Remember the language switch, so the next fresh visit to the home page lands in it.
+      document.querySelector<HTMLAnchorElement>('[data-lang]')?.addEventListener('click', (e) => {
+        try { localStorage.setItem('dfy-lang', (e.currentTarget as HTMLElement).dataset.lang!); } catch { /* private mode */ }
+      });
       sync();
       toggle?.addEventListener('click', () => {
         const off = document.documentElement.classList.toggle('no-robot');
@@ -128,6 +147,9 @@ const ogImage = new URL(href('/og.png'), Astro.site).href; // rendered from scri
   .nav-links { display: flex; gap: 20px; font-size: 15px; }
   .nav-links a { color: var(--muted); text-decoration: none; }
   .nav-links a:hover { color: var(--text); }
+  /* Language switch: a small mono chip, so it reads as a toggle, not another section. */
+  .nav-links .lang { font: 600 12px/1 var(--mono); padding: 5px 7px; border: 1px solid var(--border); border-radius: 6px; align-self: center; }
+  .nav-links .lang:hover { border-color: var(--accent); }
   /* Phones: logo + four links don't fit at full size. Tighten first; on the narrowest screens
      keep only Pip's icon as the logo (the link keeps its aria-label). */
   @media (max-width: 520px) {
