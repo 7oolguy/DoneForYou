@@ -16,7 +16,7 @@
 import { bots, reduced, pointer, MAX_PUPIL, isMobile, robotOff, type Bot } from './mascot';
 import { pilot, flyTo, toOffset, goToSpot, origin, setPose } from './pilot';
 import { isClear, twinkle } from './brain';
-import { config } from './config';
+import { config, t as tr } from './config';
 import {
   skits, run, step, Aborted, currentToken, onCleanup, overlay, sparks, dust, lookAt,
   setMood, fromBack, toBack, armTo, MOODS, pt,
@@ -35,6 +35,7 @@ const onView = (el: Element, pad = 60) => { const r = el.getBoundingClientRect()
 function say(anchor: Element, text: string, ms = 1600) {
   const r = anchor.getBoundingClientRect();
   const b = overlay(0, 0, 10, 10);
+  text = tr(text);
   b.textContent = text;
   Object.assign(b.style, { width: 'auto', height: 'auto', whiteSpace: 'nowrap', padding: '6px 10px', borderRadius: '12px', background: '#fffaf2', color: '#1c1b19', border: '2px solid #e2572b', font: '700 13px/1.1 system-ui, sans-serif', zIndex: '52' });
   const bw = b.offsetWidth || text.length * 7 + 20;

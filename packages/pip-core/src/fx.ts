@@ -1,6 +1,6 @@
 // Small self-removing effects for core behaviors (throwing). They draw into
 // config.fxLayer(), so in the extension they stay inside Pip's shadow root.
-import { config } from './config';
+import { config, t as tr } from './config';
 
 function el(css: Partial<CSSStyleDeclaration>) {
   const e = document.createElement('div');
@@ -32,6 +32,7 @@ export function say(anchor: Element, text: string, ms = 1600) {
     whiteSpace: 'nowrap', padding: '6px 10px', borderRadius: '12px', background: '#fffaf2', color: '#1c1b19',
     border: '2px solid #e2572b', font: '700 13px/1.1 system-ui, sans-serif', boxShadow: '0 4px 14px rgba(0,0,0,0.18)',
   });
+  text = tr(text);
   b.textContent = text;
   const vw = document.documentElement.clientWidth;
   const bw = b.offsetWidth || text.length * 7 + 20;

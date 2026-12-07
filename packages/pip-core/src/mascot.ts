@@ -1,7 +1,7 @@
 // Core mascot behavior, shared by the DoneForYou site and the browser extension.
 // One loop drives every mascot on the page. Eyes and lean use plain SVG
 // transform attributes so they never fight the CSS animations on parent groups.
-import { config } from './config';
+import { config, t as tr } from './config';
 
 export const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const MAX_PUPIL = 8;   // px in viewBox units: keeps pupil inside the eye ring
@@ -248,7 +248,7 @@ export function fly(svg: SVGSVGElement, dock: boolean, animate: boolean) {
   svg.getAnimations().forEach((a) => a.id === 'flight' && a.cancel());
   svg.classList.toggle('docked', dock);
   onDock.forEach((f) => f(svg, dock, animate && !reduced));
-  svg.setAttribute('aria-label', dock ? 'Back to top' : 'DoneForYou robot mascot');
+  svg.setAttribute('aria-label', tr(dock ? 'Back to top' : 'DoneForYou robot mascot'));
   svg.setAttribute('role', dock ? 'button' : 'img');
   dock ? svg.setAttribute('tabindex', '0') : svg.removeAttribute('tabindex');
   if (!animate || reduced) return;

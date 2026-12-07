@@ -5,7 +5,7 @@
 import { reduced, MAX_PUPIL, type Bot } from './mascot';
 import { pilot, flyTo, toOffset, goToSpot, origin } from './pilot';
 import { brainBusy } from './brain';
-import { config } from './config';
+import { config, t as tr } from './config';
 import { say } from './fx';
 import { add } from './wallet';
 import { skits, run, step, Aborted, currentToken, overlay, sparks, lookAt, setMood, fromBack, toBack, armTo, forcePlay, MOODS } from './skits';
@@ -37,7 +37,7 @@ export function spawnCoin(): boolean {
   const el = document.createElement('div');
   Object.assign(el.style, { position: 'absolute', left: `${coinPos.x - 14}px`, top: `${coinPos.y - 14}px`, width: '28px', height: '28px', zIndex: '3', cursor: 'pointer', pointerEvents: 'auto' });
   el.innerHTML = COIN_SVG;
-  el.setAttribute('aria-label', 'A spare token');
+  el.setAttribute('aria-label', tr('A spare token'));
   el.setAttribute('role', 'button');
   config.pageLayer(3).appendChild(el);
   // Drops in with a bounce, then idles: slow spin (scaleX) + bob.
@@ -81,7 +81,7 @@ async function stashCoin(bot: Bot, t: number, from: DOMRect) {
   sparks(slot.x, slot.y, -Math.PI / 2);           // clink
   for (const a of [30, 46, 32, 40]) await armTo(bot, t, a, 70, 0); // jiggle the pig
   setMood(bot, 'front', 'hold-pig', 'happy');
-  say(bot.svg, `+1 \u00b7 ${n} token${n === 1 ? '' : 's'} saved`, 1600);
+  say(bot.svg, tr(n === 1 ? '+1 · {n} token saved' : '+1 · {n} tokens saved', { n }), 1600);
   await step(t, 1100);
   await armTo(bot, t, 0, 380, 0.8);
   setMood(bot, 'hold-pig');
