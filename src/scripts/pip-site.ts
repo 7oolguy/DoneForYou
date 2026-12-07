@@ -2,6 +2,7 @@
 // Imported first by Mascot.astro, so it's set before he starts roaming.
 import { configure } from '@dfy/pip-core/config';
 import { addBot } from '@dfy/pip-core/mascot';
+import { pipPtBR } from '../i18n/pip';
 
 /** Bordered boxes: an edge you can see is an edge he can stand on / hang from. */
 export const CARDS = '.scope-col, .panel, .tier, .principle, .card, .empty, .why';
@@ -15,6 +16,8 @@ configure({
   footer: '.site-footer',
   buttons: '.btn',
   ignore: 'svg.mascot, [data-dev-panel]',
+  // Base.astro sets <html lang>; English needs no phrasebook.
+  phrases: document.documentElement.lang === 'pt-BR' ? pipPtBR : {},
 });
 
 // Mascots rendered by Mascot.astro come alive now: before the dock and skits load, which

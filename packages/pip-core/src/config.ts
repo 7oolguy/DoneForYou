@@ -30,6 +30,11 @@ export type PipConfig = {
   pageLayer: (z: number) => ParentNode;
   /** True while the robot is switched off (site footer toggle, extension pause). */
   off: () => boolean;
+  /**
+   * His lines in another language, keyed by the English text ({name}-style placeholders
+   * included). Empty = English. The site fills it on /pt-br/; the extension leaves it.
+   */
+  phrases: Record<string, string>;
 };
 
 export const config: PipConfig = {
@@ -44,6 +49,15 @@ export const config: PipConfig = {
   fxLayer: () => document.body,
   pageLayer: () => document.body,
   off: () => document.documentElement.classList.contains('no-robot'),
+  phrases: {},
 };
 
 export function configure(c: Partial<PipConfig>) { Object.assign(config, c); }
+
+/**
+ * One of his lines in the page's language: looks up the English text, then fills {vars}.
+ * Unknown text passes through, so an already-translated string is safe to pass again.
+ */
+export function t(text: string, vars: Record<string, string | number> = {}) {
+  return (config.phrases[text] ?? text).replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
+}

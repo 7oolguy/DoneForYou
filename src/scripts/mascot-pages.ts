@@ -1,6 +1,7 @@
 // One interaction per page, on top of everything Pip does anywhere:
 //   /about       - writes in his diary; slams it shut when your cursor comes close
 //   /tools/<x>   - demos the tool when you arrive; cheers when your download finishes
+import { t as tr } from '@dfy/pip-core/config';
 import { bots, reduced, pointer, MAX_PUPIL, type Bot } from '@dfy/pip-core/mascot';
 import { twinkle } from '@dfy/pip-core/brain';
 import {
@@ -17,6 +18,7 @@ const page = location.pathname.slice(import.meta.env.BASE_URL.replace(/\/$/, '')
 function say(anchor: Element, text: string, ms = 1600) {
   const r = anchor.getBoundingClientRect();
   const b = overlay(0, 0, 10, 10);
+  text = tr(text);
   b.textContent = text;
   Object.assign(b.style, { width: 'auto', height: 'auto', whiteSpace: 'nowrap', padding: '6px 10px', borderRadius: '12px', background: '#fffaf2', color: '#1c1b19', border: '2px solid #e2572b', font: '700 13px/1.1 system-ui, sans-serif', zIndex: '52' });
   const bw = b.offsetWidth || text.length * 7 + 20;
