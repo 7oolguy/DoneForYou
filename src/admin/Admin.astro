@@ -1,0 +1,308 @@
+---
+/**
+ * /admin: catalog editor, injected only under `astro dev` (see ./integration.ts).
+ * Loads both JSON files through the dev API, edits English and Portuguese side by side,
+ * and saves them back. Nothing here is built for production.
+ */
+import '../styles/global.css';
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Admin · DoneForYou</title>
+  </head>
+  <body class="adm">
+    <aside>
+      <header>
+        <strong>Projects</strong>
+        <button type="button" data-act="new">+ New</button>
+      </header>
+      <ol id="list"></ol>
+      <p class="hint">First = home spotlight. Saves write <code>src/data/*.json</code>; commit to publish.</p>
+    </aside>
+    <main>
+      <div class="bar">
+        <span id="status">Loading…</span>
+        <span class="links" id="links"></span>
+        <button type="button" id="save" class="primary" disabled>Save <kbd>⌘S</kbd></button>
+      </div>
+      <form id="form" autocomplete="off" onsubmit="return false"></form>
+    </main>
+  </body>
+</html>
+
+<script>
+  // Mirrors the unions on Tool in src/data/tools.ts (validated again server-side).
+  const KINDS = ['Web app', 'Desktop app', 'CLI', 'Browser extension', 'Script', 'Library'];
+  const ICONS = ['tabs', 'table', 'palette', 'file', 'image', 'path'];
+  const API = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/__admin/api`;
+  const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+  type Any = Record<string, any>;
+  /**
+   * One project as the form edits it: the English Tool plus its Portuguese text, merged.
+   * Per-row PT lives on the row (titlePt, notesPt, labelPt) so add/remove/reorder keeps them paired;
+   * fromDraft() splits it back into tools.json / tools.pt-br.json shapes.
+   */
+  let drafts: Any[] = [];
+  let sel = 0;
+  let dirty = false;
+
+  const $ = (id: string) => document.getElementById(id)!;
+  const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+  const today = () => new Date().toISOString().slice(0, 10);
+
+  function toDraft(t: Any, p: Any = {}): Any {
+    return {
+      ...t,
+      tags: t.tags ?? [], touches: t.touches ?? [], highlights: t.highlights ?? [],
+      screenshot: t.screenshot ?? { src: '', alt: '' },
+      pt: {
+        summary: p.summary ?? '', description: p.description ?? '', details: p.details ?? '', data: p.data ?? '',
+        screenshotAlt: p.screenshotAlt ?? '', touches: p.touches ?? [], highlights: p.highlights ?? [],
+      },
+      install: t.install.map((s: Any, i: number) => ({ ...s, titlePt: p.install?.[i] ?? '' })),
+      changelog: t.changelog.map((c: Any) => ({ ...c, notesPt: p.changelog?.[c.version] ?? '' })),
+      platforms: t.platforms.map((pl: Any, i: number) => ({ ...pl, labelPt: p.platforms?.[i] ?? '' })),
+    };
+  }
+
+  /** Drops empty optional values so the JSON stays as lean as the hand-written catalog was. */
+  const clean = (o: Any) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v !== undefined && v !== false && !(Array.isArray(v) && !v.length)));
+  const trimList = (l: string[]) => l.map((s) => s.trim()).filter(Boolean);
+
+  function fromDraft(d: Any): [Any, Any] {
+    const tool = clean({
+      slug: d.slug.trim(), name: d.name, summary: d.summary, description: d.description, details: d.details,
+      kind: d.kind, icon: d.icon, appIcon: d.appIcon, tags: trimList(d.tags), version: d.version, license: d.license,
+      updated: d.updated, touches: trimList(d.touches), data: d.data,
+      install: d.install.map((s: Any) => clean({ source: !!s.source, title: s.title, code: s.code })),
+      changelog: d.changelog.map((c: Any) => ({ version: c.version, date: c.date, notes: c.notes })),
+      platforms: d.platforms.map((p: Any) => clean({ label: p.label, file: p.file, size: p.size, url: p.url, sha256: p.sha256, store: p.store })),
+      repo: d.repo, highlights: trimList(d.highlights), visual: d.visual,
+      screenshot: d.screenshot.src ? { src: d.screenshot.src, alt: d.screenshot.alt } : undefined,
+      example: !!d.example, wip: !!d.wip,
+    });
+    // Lists that must stay required even when empty (Tool marks them non-optional).
+    for (const k of ['tags', 'touches', 'install', 'changelog', 'platforms']) tool[k] ??= [];
+    const pt = d.pt;
+    // PT touches/highlights replace the English list as a whole, so they're kept only when every row is translated.
+    const full = (en: string[], tr: string[]) => (en.length && en.every((_, i) => tr[i]?.trim()) ? en.map((_, i) => tr[i].trim()) : undefined);
+    // Gaps become null: toolsFor() uses `?? english`, so a missing row falls back instead of going blank.
+    const rows = (l: string[]) => (l.some(Boolean) ? l.map((s) => s || null) : undefined);
+    const text = clean({
+      summary: pt.summary, description: pt.description, details: pt.details,
+      touches: full(d.touches, pt.touches), data: pt.data,
+      install: rows(d.install.map((s: Any) => s.titlePt)),
+      changelog: Object.fromEntries(d.changelog.filter((c: Any) => c.notesPt).map((c: Any) => [c.version, c.notesPt])),
+      platforms: rows(d.platforms.map((p: Any) => p.labelPt)),
+      highlights: full(d.highlights, pt.highlights), screenshotAlt: d.screenshot.src ? pt.screenshotAlt : '',
+    });
+    if (!Object.keys(text.changelog ?? {}).length) delete text.changelog;
+    return [tool, text];
+  }
+
+  function blank(): Any {
+    return toDraft({
+      slug: '', name: 'New project', summary: '', description: '', kind: 'Desktop app', icon: 'file', tags: [],
+      version: '0.1.0', license: 'MIT', updated: today(), touches: [], data: 'Nothing.', install: [],
+      changelog: [{ version: '0.1.0', date: today(), notes: 'First release.' }], platforms: [], wip: true,
+    });
+  }
+
+  // ---- path helpers: inputs carry data-path like "pt.summary" or "install.2.titlePt" ----
+  const get = (o: Any, path: string) => path.split('.').reduce((a, k) => a?.[k], o);
+  function set(o: Any, path: string, v: unknown) {
+    const ks = path.split('.');
+    const last = ks.pop()!;
+    ks.reduce((a, k) => (a[k] ??= {}), o)[last] = v;
+  }
+
+  // ---- rendering ----
+  const input = (path: string, label: string, o: Any = {}) => {
+    const v = get(drafts[sel], path);
+    const attrs = `data-path="${path}" ${o.ph ? `placeholder="${esc(o.ph)}"` : ''}`;
+    const field = o.area
+      ? `<textarea ${attrs} rows="${o.area}">${esc(v)}</textarea>`
+      : o.options
+        ? `<select ${attrs}>${o.options.map((x: string) => `<option ${x === (v ?? '') ? 'selected' : ''} value="${esc(x)}">${esc(x || '—')}</option>`).join('')}</select>`
+        : o.check
+          ? `<input type="checkbox" ${attrs} ${v ? 'checked' : ''}>`
+          : `<input type="${o.type ?? 'text'}" ${attrs} value="${esc(o.join ? v.join(', ') : v)}" ${o.join ? 'data-join' : ''}>`;
+    return `<label class="${o.check ? 'check' : ''} ${o.cls ?? ''}"><span>${label}</span>${field}</label>`;
+  };
+  // English and Portuguese of the same text, side by side.
+  const pair = (en: string, pt: string, label: string, area?: number) =>
+    `<div class="pair">${input(en, `${label} <em>EN</em>`, { area })}${input(pt, `${label} <em>PT</em>`, { area, ph: 'falls back to English' })}</div>`;
+
+  /** A repeatable group of rows (install steps, changelog…) with add / move / remove. */
+  function rows(key: string, title: string, hint: string, row: (i: number) => string) {
+    const list: Any[] = get(drafts[sel], key);
+    return `<fieldset><legend>${title}</legend><p class="hint">${hint}</p>${list
+      .map((_, i) => `<div class="row"><div class="row-body">${row(i)}</div><div class="row-tools">
+        <button type="button" data-act="up" data-key="${key}" data-i="${i}" title="Move up">↑</button>
+        <button type="button" data-act="down" data-key="${key}" data-i="${i}" title="Move down">↓</button>
+        <button type="button" data-act="del" data-key="${key}" data-i="${i}" title="Remove">✕</button></div></div>`)
+      .join('')}<button type="button" data-act="add" data-key="${key}">+ Add</button></fieldset>`;
+  }
+
+  function renderList() {
+    $('list').innerHTML = drafts
+      .map((d, i) => `<li class="${i === sel ? 'on' : ''}"><button type="button" data-act="pick" data-i="${i}">${esc(d.name || d.slug || 'Untitled')}${d.wip ? ' <small>WIP</small>' : ''}${d.example ? ' <small>EX</small>' : ''}</button>
+        <span><button type="button" data-act="mvp" data-i="${i}" title="Move up">↑</button><button type="button" data-act="mvp" data-i="${i}" data-dir="1" title="Move down">↓</button></span></li>`)
+      .join('');
+  }
+
+  function renderForm() {
+    const d = drafts[sel];
+    if (!d) return ($('form').innerHTML = '<p>No projects yet. Click “+ New”.</p>');
+    const slug = d.slug.trim();
+    $('links').innerHTML = slug ? `<a href="${BASE}/tools/${slug}/" target="_blank">View EN</a> · <a href="${BASE}/pt-br/tools/${slug}/" target="_blank">View PT</a> <small>(after save)</small>` : '';
+    $('form').innerHTML = `
+      <fieldset><legend>Basics</legend><div class="grid">
+        ${input('name', 'Name')}${input('slug', 'Slug (URL)', { ph: 'my-tool' })}
+        ${input('kind', 'Kind', { options: KINDS })}${input('icon', 'Icon', { options: ICONS })}
+        ${input('version', 'Version')}${input('updated', 'Updated', { type: 'date' })}
+        ${input('license', 'License')}${input('repo', 'Repo URL')}
+        ${input('appIcon', 'App icon (path in public/)', { ph: '/icons/my-tool.png' })}${input('tags', 'Tags (comma-separated)', { join: true })}
+        ${input('visual', 'Custom visual', { options: ['', 'upscale'] })}
+        <div class="flags">${input('wip', 'Work in progress', { check: true })}${input('example', 'Example (demo)', { check: true })}</div>
+      </div></fieldset>
+      <fieldset><legend>What it says</legend>
+        ${pair('summary', 'pt.summary', 'Summary (one line)', 2)}
+        ${pair('description', 'pt.description', 'Description (up front)', 3)}
+        ${pair('details', 'pt.details', 'More details', 6)}
+        ${pair('data', 'pt.data', 'Data collected', 2)}
+      </fieldset>
+      ${rows('highlights', 'Highlights', '2–4 short chips. PT is used only when every row is translated.', (i) => pair(`highlights.${i}`, `pt.highlights.${i}`, 'Chip'))}
+      ${rows('touches', 'What it touches', 'Permissions and files, with reasons. PT is used only when every row is translated.', (i) => pair(`touches.${i}`, `pt.touches.${i}`, 'Item', 2))}
+      ${rows('install', 'Install steps', 'One action per step. “From source” folds it under Run from source.', (i) =>
+        pair(`install.${i}.title`, `install.${i}.titlePt`, 'Step', 2) +
+        `<div class="pair">${input(`install.${i}.code`, 'Command (optional)', { cls: 'mono' })}${input(`install.${i}.source`, 'From source', { check: true })}</div>`)}
+      ${rows('changelog', 'Changelog', 'Newest first.', (i) =>
+        `<div class="pair">${input(`changelog.${i}.version`, 'Version')}${input(`changelog.${i}.date`, 'Date', { type: 'date' })}</div>` +
+        pair(`changelog.${i}.notes`, `changelog.${i}.notesPt`, 'Notes', 2))}
+      ${rows('platforms', 'Downloads', 'A file (GitHub Release asset) or a store/source link.', (i) =>
+        pair(`platforms.${i}.label`, `platforms.${i}.labelPt`, 'Label') +
+        `<div class="grid">${input(`platforms.${i}.file`, 'File name')}${input(`platforms.${i}.size`, 'Size', { ph: '4.2 MB' })}
+         ${input(`platforms.${i}.url`, 'Download URL')}${input(`platforms.${i}.store`, 'Store / source URL')}
+         ${input(`platforms.${i}.sha256`, 'SHA-256', { cls: 'mono wide' })}</div>`)}
+      <fieldset><legend>Screenshot</legend><p class="hint">Shown when there’s no custom visual. Path under public/.</p>
+        ${input('screenshot.src', 'Image path', { ph: '/screenshots/my-tool.png' })}
+        ${pair('screenshot.alt', 'pt.screenshotAlt', 'Alt text', 2)}
+      </fieldset>
+      <p><button type="button" class="danger" data-act="remove">Delete this project</button></p>`;
+  }
+
+  const render = () => (renderList(), renderForm());
+  function markDirty(v = true) {
+    dirty = v;
+    ($('save') as HTMLButtonElement).disabled = !v;
+    $('status').textContent = v ? 'Unsaved changes' : 'All saved';
+  }
+
+  // Empty row shapes per repeatable list.
+  const NEW_ROW: Record<string, () => unknown> = {
+    highlights: () => '', touches: () => '',
+    install: () => ({ title: '', titlePt: '', code: '', source: false }),
+    changelog: () => ({ version: drafts[sel].version, date: today(), notes: '', notesPt: '' }),
+    platforms: () => ({ label: '', labelPt: '' }),
+  };
+  // highlights/touches keep their PT twin in d.pt.<key>, so row ops must move both lists together.
+  const twins = (key: string) => [get(drafts[sel], key), ...(key in drafts[sel].pt ? [drafts[sel].pt[key]] : [])] as Any[][];
+  const swap = (l: Any[], a: number, b: number) => b >= 0 && b < l.length && ([l[a], l[b]] = [l[b], l[a]]);
+
+  // ---- events ----
+  $('form').addEventListener('input', (e) => {
+    const el = e.target as HTMLInputElement;
+    if (!el.dataset.path) return;
+    const v = el.type === 'checkbox' ? el.checked : 'join' in el.dataset ? el.value.split(',').map((s) => s.trim()) : el.value;
+    set(drafts[sel], el.dataset.path, v);
+    if (el.dataset.path === 'name' || el.dataset.path === 'wip' || el.dataset.path === 'example') renderList();
+    markDirty();
+  });
+
+  document.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
+    if (!b) return;
+    const { act, key = '', i: is, dir } = b.dataset;
+    const i = Number(is);
+    if (act === 'pick') { sel = i; return render(); }
+    if (act === 'new') { drafts.unshift(blank()); sel = 0; markDirty(); return render(); }
+    if (act === 'mvp') { const j = dir ? i + 1 : i - 1; if (swap(drafts, i, j)) { if (sel === i) sel = j; else if (sel === j) sel = i; markDirty(); } return render(); }
+    if (act === 'remove') {
+      if (!confirm(`Delete “${drafts[sel].name}”? It's removed from the files on Save (git can bring it back).`)) return;
+      drafts.splice(sel, 1); sel = Math.max(0, sel - 1); markDirty(); return render();
+    }
+    if (act === 'add') { twins(key).forEach((l, n) => l.push(n ? '' : NEW_ROW[key]())); }
+    if (act === 'del') { twins(key).forEach((l) => l.splice(i, 1)); }
+    if (act === 'up' || act === 'down') { twins(key).forEach((l) => swap(l, i, act === 'up' ? i - 1 : i + 1)); }
+    markDirty(); renderForm();
+  });
+
+  async function save() {
+    if (!dirty) return;
+    const tools: Any[] = [];
+    const ptBR: Any = {};
+    for (const d of drafts) {
+      const [t, pt] = fromDraft(d);
+      tools.push(t);
+      if (Object.keys(pt).length) ptBR[t.slug] = pt;
+    }
+    $('status').textContent = 'Saving…';
+    const r = await fetch(API, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tools, ptBR }) });
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) { $('status').textContent = `Not saved: ${body.error ?? r.status}`; return; }
+    markDirty(false);
+  }
+  $('save').addEventListener('click', save);
+  addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); save(); } });
+  addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });
+
+  fetch(API).then((r) => r.json()).then(({ tools, ptBR }) => {
+    drafts = tools.map((t: Any) => toDraft(t, ptBR[t.slug]));
+    render();
+    markDirty(false);
+  }).catch((e) => ($('status').textContent = `Couldn’t load: ${e}`));
+</script>
+
+<style is:global>
+  body.adm { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 var(--font); }
+  .adm aside { border-right: 1px solid var(--border); padding: 16px; position: sticky; top: 0; height: 100vh; overflow: auto; box-sizing: border-box; }
+  .adm aside header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .adm ol { list-style: none; padding: 0; margin: 0 0 12px; }
+  .adm li { display: flex; align-items: center; border-radius: 8px; }
+  .adm li.on { background: var(--surface); outline: 1px solid var(--border); }
+  .adm li > button { flex: 1; text-align: left; background: none; border: 0; padding: 8px; }
+  .adm li span button { padding: 2px 6px; background: none; border: 0; color: var(--muted); }
+  .adm small { font-size: 10px; color: var(--accent); font-weight: 600; }
+  .adm main { padding: 0 24px 48px; max-width: 1100px; }
+  .adm .bar { position: sticky; top: 0; z-index: 1; display: flex; gap: 16px; align-items: center; padding: 12px 0; background: var(--bg); border-bottom: 1px solid var(--border); }
+  .adm #status { color: var(--muted); }
+  .adm .links { flex: 1; }
+  .adm fieldset { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); margin: 16px 0; padding: 12px 16px 16px; }
+  .adm legend { font-weight: 700; padding: 0 6px; }
+  .adm .hint { color: var(--muted); font-size: 12px; margin: 0 0 8px; }
+  .adm .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 16px; }
+  .adm .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 8px; }
+  .adm label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+  .adm label.check { flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 8px; color: var(--text); }
+  .adm label em { font-style: normal; font-weight: 700; color: var(--accent); }
+  .adm .flags { display: flex; gap: 24px; align-items: end; }
+  .adm .wide { grid-column: 1 / -1; }
+  .adm input:not([type='checkbox']), .adm textarea, .adm select { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; width: 100%; box-sizing: border-box; }
+  .adm textarea { resize: vertical; }
+  .adm .mono input { font-family: var(--mono); font-size: 12px; }
+  .adm .row { display: flex; gap: 8px; border-top: 1px dashed var(--border); padding-top: 10px; margin-top: 10px; }
+  .adm .row-body { flex: 1; }
+  .adm .row-tools { display: flex; flex-direction: column; gap: 4px; }
+  .adm button { font: inherit; cursor: pointer; border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 8px; padding: 5px 10px; }
+  .adm button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  .adm button:disabled { opacity: 0.45; cursor: default; }
+  .adm button.danger { color: #c0392b; }
+  .adm kbd { font-size: 10px; opacity: 0.8; }
+  @media (max-width: 760px) { body.adm { grid-template-columns: 1fr; } .adm aside { position: static; height: auto; } .adm .pair, .adm .grid { grid-template-columns: 1fr; } }
+</style>
