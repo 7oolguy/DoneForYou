@@ -10,7 +10,7 @@
  */
 import './christmas.css';
 
-const BULBS = 48; // enough for wide screens; the row clips at the viewport edge
+const BULBS = 48; // SSR baseline (~2200px); the script below tops up for wider viewports
 ---
 
 <div class="xmas-lights" aria-hidden="true">
@@ -19,6 +19,23 @@ const BULBS = 48; // enough for wide screens; the row clips at the viewport edge
 <canvas class="xmas-snow" aria-hidden="true"></canvas>
 
 <script>
+  // Lights: SSR ships 48 bulbs; ultra-wide or zoomed-out viewports need more. Append only
+  // (never remove), so twinkle phases of existing bulbs don't reset on resize.
+  const lights = document.querySelector<HTMLElement>('.xmas-lights');
+  if (lights && document.documentElement.dataset.season === 'christmas') {
+    const BULB_W = 46; // keep in sync with flex-basis in christmas.css
+    const fill = () => {
+      const need = Math.ceil(innerWidth / BULB_W) + 1;
+      for (let i = lights.childElementCount; i < need; i++) {
+        const s = document.createElement('span');
+        s.style.setProperty('--i', String(i));
+        lights.append(s);
+      }
+    };
+    fill();
+    addEventListener('resize', fill);
+  }
+
   // Pip's snowman job: loaded lazily, only in season and only on pages where Pip roams.
   if (document.documentElement.dataset.season === 'christmas' && document.querySelector('svg.mascot[data-dock]')) import('./snowman');
 
