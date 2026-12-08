@@ -36,7 +36,7 @@ const kinds: Record<Tool['kind'], string> = {
 export const ui = {
   en: {
     tagline: 'Spare your tokens.',
-    description: 'Small, free tools that each do one job well. Already built, so you don’t have to prompt your AI for them.',
+    description: 'Small, free tools that each do one job well. I already built them, so you don’t spend your time, money or tokens on them.',
     ogAlt: 'Small, free, open-source tools.',
     home: 'home',
     nav: { tools: 'Tools', request: 'Request', about: 'About' },
@@ -54,7 +54,7 @@ export const ui = {
   },
   'pt-br': {
     tagline: 'Poupe seus tokens.',
-    description: 'Ferramentas pequenas e gratuitas, cada uma fazendo bem uma coisa só. Já estão prontas, então você não precisa pedir para a sua IA.',
+    description: 'Ferramentas pequenas e gratuitas, cada uma fazendo bem uma coisa só. Eu já fiz, então você não gasta seu tempo, dinheiro nem tokens com elas.',
     ogAlt: 'Ferramentas pequenas, gratuitas e de código aberto.',
     home: 'início',
     nav: { tools: 'Ferramentas', request: 'Pedidos', about: 'Sobre' },

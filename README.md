@@ -1,6 +1,6 @@
 # DoneForYou
 
-Small, free, open-source tools that each do one job well. Already built, so you don't have to prompt your AI for them.
+Small, free, open-source tools that each do one job well. I already built them, so you don't spend your time, money or tokens on them.
 
 Live site: https://7oolguy.github.io/DoneForYou/
 
