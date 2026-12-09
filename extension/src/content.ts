@@ -228,8 +228,25 @@ chrome.runtime.onMessage.addListener((msg: Msg | AgentMsg, _sender, reply) => {
   else if (msg.type === 'pip:call') { summon(); reply(true); }
   else if (msg.type === 'pip:play') { void play(msg.skit).then(reply); return true; } // a trick paid in the popup
   else if (msg.type === 'pip:tool') { void runTool(msg.tool, { svg, host, here: active }).then(reply); return true; }
+  else if (msg.type === 'pip:panel') { reply(panel(msg.open !== false, msg.tabId)); }
   else if (msg.type === 'pip:where') reply({ host: location.hostname, active } satisfies Where);
 });
+
+// ---- Ask Pip in the page (Safari: no side panel API) ------------------------------------
+// The panel page (agent.html, web-accessible in that build) framed at the right edge, in
+// his shadow root so page CSS can't touch the frame. It closes itself via 'pip:panel'.
+let panelFrame: HTMLIFrameElement | null = null;
+function panel(open: boolean, tabId?: number) {
+  if (!__PIP_SAFARI__) return false;
+  if (!open) { panelFrame?.remove(); panelFrame = null; return true; }
+  if (panelFrame || tabId === undefined) return !!panelFrame;
+  panelFrame = document.createElement('iframe');
+  panelFrame.src = chrome.runtime.getURL(`agent.html?tab=${tabId}`);
+  panelFrame.title = 'Ask Pip';
+  panelFrame.style.cssText = 'position: fixed; top: 12px; right: 12px; bottom: 12px; width: min(380px, calc(100vw - 24px)); border: 0; border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,.28); pointer-events: auto; z-index: 60; background: transparent; color-scheme: normal;';
+  root.append(panelFrame);
+  return true;
+}
 
 // ---- Tricks -------------------------------------------------------------------------
 // Adaptive cadence. Rare when he's just arrived on a page, more often the longer you

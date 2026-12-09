@@ -99,6 +99,21 @@ function saveBlob(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(a.href), 30_000);
 }
 
+/**
+ * Safari (no downloads API): fetch the file here and save it as a blob. Cross-origin files
+ * without CORS can't be read, so those open in a new tab instead (save from there).
+ */
+async function saveFromPage(url: string, name: string) {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(String(res.status));
+    saveBlob(await res.blob(), name);
+  } catch {
+    window.open(url, '_blank', 'noopener');
+  }
+  return true;
+}
+
 // ---- Tools --------------------------------------------------------------------------------
 type Ctx = { svg: SVGSVGElement; host: HTMLElement; here: boolean };
 
@@ -182,7 +197,8 @@ async function video({ svg, here }: Ctx): Promise<ToolResult> {
   videoRect = v.el.getBoundingClientRect();
   await scene('toolPack', here);
   videoRect = null;
-  const ok = await chrome.runtime.sendMessage<Msg, boolean>({ type: 'pip:download', url: v.url, filename: v.name }).catch(() => false);
+  const ok = __PIP_SAFARI__ ? await saveFromPage(v.url, v.name)
+    : await chrome.runtime.sendMessage<Msg, boolean>({ type: 'pip:download', url: v.url, filename: v.name }).catch(() => false);
   if (here) { if (ok) toDownloads(svg, BOX); say(svg, ok ? 'On its way to your downloads!' : 'The download didn’t start.', 1800); }
   return { ok, note: ok ? 'Downloading.' : "The download didn't start." };
 }
