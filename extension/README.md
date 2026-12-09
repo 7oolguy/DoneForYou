@@ -91,6 +91,20 @@ Open `chrome://extensions`, enable Developer mode, click **Load unpacked** and p
 
 `npm run watch -w extension` rebuilds on change; press the reload icon on the extension card afterwards.
 
+### Safari (macOS)
+
+Safari extensions ship inside a Mac app. `extension-safari/` is that app's Xcode project; it references `extension/dist-safari` (not a copy), so rebuild the extension and then the app:
+
+```bash
+npm run build:safari -w extension
+xcodebuild -project extension-safari/Pip/Pip.xcodeproj -scheme Pip -configuration Debug -derivedDataPath extension-safari/build CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= build
+open extension-safari/build/Build/Products/Debug/Pip.app
+```
+
+Opening the app once registers the extension. It's signed locally, so in Safari turn on **Settings → Advanced → Show features for web developers**, then **Develop → Allow Unsigned Extensions** (Safari turns this off again each time it quits). Enable Pip in **Settings → Extensions** and allow it on every website.
+
+Differences from Chrome: Safari has no side panel, so **Ask Pip** opens as a panel inside the page; and no downloads API, so the video tool fetches the file in the page (or opens it in a new tab when the site doesn't allow that).
+
 ## What it touches
 
 - **Content script on http/https pages**: mounts Pip in a closed shadow root at the end of `<html>`. Looks at element positions (where to perch, what to play with), never at page text or form values. Never changes the page: tricks are temporary animations (see Tricks). Not injected into `chrome://` pages, the Web Store or iframes.

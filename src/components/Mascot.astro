@@ -16,20 +16,22 @@ import { site } from '../config/site';
 import { PIP_SVG } from '@dfy/pip-core/body';
 import '@dfy/pip-core/pip.css';
 const name = site.mascot.name;
+import { useUi } from '../i18n';
+const u = useUi(Astro.currentLocale);
 ---
 
 <!-- The slot keeps the mascot's space in the layout while he's docked in the corner. -->
 <div class:list={['mascot-slot', className]} style={`--size:${size}px`}>
 <!-- Shown in his hero spot while he's away on a job (see undockGuards in mascot.ts). -->
 <div class="away-sign" aria-live="polite">
-  <div class="sign"><b>Out on a job</b><small>Back soon!</small></div>
+  <div class="sign"><b>{u.away}</b><small>{u.back}</small></div>
   <button class="phone" type="button" data-call>
     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/></svg>
-    <span>Call {name}</span>
+    <span>{u.call(name)}</span>
   </button>
   <p class="call-status" data-call-status></p>
 </div>
-<svg class="mascot" data-dock={dock ? '' : undefined} viewBox="110 40 240 302" role="img" aria-label="DoneForYou robot mascot">
+<svg class="mascot" data-dock={dock ? '' : undefined} viewBox="110 40 240 302" role="img" aria-label={u.robot}>
   <Fragment set:html={PIP_SVG} />
 </svg>
 </div>
@@ -65,4 +67,5 @@ const name = site.mascot.name;
   import '../scripts/mascot-extras';
   import '../scripts/mascot-pages';
   import '../scripts/mascot-more';
+  import '../scripts/mascot-meet';
 </script>

@@ -4,11 +4,14 @@
 //   sent      - you submit a form: thumbs-up, a happy hop, or a salute
 //   read along - long article, you're reading (slow scrolling a while): he sits by the
 //               text with glasses and a book and reads along for a bit
+//   home visit - on the DoneForYou site, the site's own Pip is there too: they meet
+//               (pointing at each other, mirror, high five: @dfy/pip-core/meet)
 import { skits, run, forcePlay, step, setMood, fromBack, toBack, armTo, overlay, MOODS, onCleanup } from '@dfy/pip-core/skits';
 import { pilot, flyTo, toOffset, origin, setPose, goToSpot } from '@dfy/pip-core/pilot';
 import { reduced, MAX_PUPIL, scroll, type Bot } from '@dfy/pip-core/mascot';
 import { isClear } from '@dfy/pip-core/brain';
 import { say } from '@dfy/pip-core/fx';
+import { findHost } from '@dfy/pip-core/meet';
 
 MOODS.push('dancing', 'hold-pen', 'screwing', 'hold-book', 'reading', 'hold-flashlight', 'point-r', 'present', 'embarrassed',
   'front', 'hold-thumb', 'happy', 'waving', 'interested', 'grunt');
@@ -151,6 +154,22 @@ export function startBehaviors(here: () => boolean) {
   }, 4000);
   // Sent: any form you submit.
   document.addEventListener('submit', () => { if (here()) setTimeout(() => void forcePlay('sent'), 300); }, true); // your action wins over ambient skits
+  // Home visit: a greeting a few seconds after he's here (retried for up to a minute of him
+  // being here while the site's Pip is busy or out of view), then something together every
+  // 1.5-3 minutes while both are on screen and nothing else is going on.
+  if (document.querySelector('svg.mascot[data-dock]')) {
+    let met = false, tries = 0, nextTogether = 0;
+    setInterval(async () => {
+      if (!here() || pilot.busy || document.visibilityState !== 'visible') return;
+      if (!met) {
+        if (tries++ > 12) return;
+        if (await findHost()) { met = await forcePlay('meetGuest'); nextTogether = performance.now() + 90_000 + Math.random() * 90_000; }
+      } else if (performance.now() > nextTogether && (await findHost())) {
+        nextTogether = performance.now() + 90_000 + Math.random() * 90_000;
+        void run('meetGuest');                                   // polite: not over a skit
+      }
+    }, 5000);
+  }
   // Read along: long text, you've been reading (gentle scrolling) for 2+ minutes; at most every 5 minutes.
   let reading = 0, lastAlong = 0;
   setInterval(() => {

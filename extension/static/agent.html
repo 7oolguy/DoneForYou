@@ -12,7 +12,9 @@
   body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, sans-serif; display: flex; flex-direction: column; }
   header { padding: 12px 14px; border-bottom: 1px solid var(--border); display: flex; gap: 10px; align-items: center; }
   header img { width: 28px; height: 28px; }
-  header div { min-width: 0; }
+  header div { min-width: 0; flex: 1; }
+  header .close { padding: 6px 9px; }
+  header .close[hidden] { display: none; }
   header b { display: block; font-size: 14px; }
   header small { display: block; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .banner { margin: 8px 14px 0; padding: 8px 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); font-size: 13px; display: flex; gap: 8px; align-items: center; justify-content: space-between; }
@@ -49,6 +51,7 @@
   <header>
     <img src="icons/48.png" alt="">
     <div><b>Ask Pip</b><small data-tab>…</small></div>
+    <button type="button" class="close" data-close hidden aria-label="Close Ask Pip">✕</button>
   </header>
   <div class="banner" data-moved hidden><span>You switched tabs. Pip keeps helping in the first one.</span><button type="button" data-here>Help here</button></div>
   <main data-log aria-live="polite"></main>

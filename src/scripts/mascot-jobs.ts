@@ -5,6 +5,7 @@
 // Visitor: chase the cursor, react to hovers, highlight selected text, nap when you're
 // idle, thumbs-up when you copy, welcome back when you return to the tab.
 // Every prop comes from behind his back (fromBack) and goes back there (toBack).
+import { t as tr } from '@dfy/pip-core/config';
 import { bots, reduced, pointer, MAX_PUPIL, type Bot } from '@dfy/pip-core/mascot';
 import { pilot, flyTo, toOffset, setPose, goToSpot, origin } from '@dfy/pip-core/pilot';
 import { isClear, twinkle, remember, brainBusy } from '@dfy/pip-core/brain';
@@ -33,6 +34,7 @@ const SEAT = 0.86;
 function say(anchor: Element, text: string, ms = 1600) {
   const r = anchor.getBoundingClientRect();
   const b = overlay(0, 0, 10, 10);
+  text = tr(text);
   b.textContent = text;
   Object.assign(b.style, {
     width: 'auto', height: 'auto', whiteSpace: 'nowrap', padding: '6px 10px', borderRadius: '12px',
@@ -213,7 +215,7 @@ async function polish(bot: Bot, t: number) {
     if (performance.now() - lastSqueak > 900 && Math.random() < 0.05) {
       lastSqueak = performance.now();
       const q = overlay(c.x + 8, c.y - 22, 10, 10);
-      q.textContent = 'squeak';
+      q.textContent = tr('squeak');
       Object.assign(q.style, { width: 'auto', height: 'auto', font: '700 10px/1 ui-monospace, Menlo, monospace', color: '#a19d94' });
       q.animate([{ transform: 'translateY(0)', opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: 'translateY(-14px)', opacity: 0 }], { duration: 800 }).onfinish = () => q.remove();
     }

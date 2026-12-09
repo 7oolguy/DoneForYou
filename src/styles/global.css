@@ -73,6 +73,14 @@ body::before {
   *, *::before, *::after { animation: none !important; }
 }
 
+/* Page switches: native cross-document view transition (no client router, no JS). The browser
+   holds the old page on screen until the new one is ready, then crossfades, instead of a hard
+   blank-and-repaint. Browsers without support just navigate as before. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.18s; }
+
 a { color: inherit; }
 h1, h2, h3 { line-height: 1.15; margin: 0; letter-spacing: -0.02em; }
 p { margin: 0; }

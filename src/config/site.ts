@@ -8,7 +8,11 @@
  * /DoneForYou/, so a bare "/about" would 404; every internal href goes through this.
  */
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-export const href = (path: string) => base + path;
+// Pages build to <page>/index.html, and GitHub Pages answers "/about" with a 301 to "/about/".
+// Page paths (last segment has no file extension) get the slash here, so links and their
+// hover prefetch hit the final URL directly. Assets ("/og.png") and "/", "/#tools" are left as is.
+export const href = (path: string) =>
+  base + path.replace(/^([^?#]*[^/?#])(?=[?#]|$)/, (p) => (/\.[a-z0-9]+$/i.test(p) ? p : p + '/'));
 
 /** Seasonal themes available under src/seasons/ (registered in components/Season.astro). */
 export type Season = { name: 'christmas'; from: string; until: string };
@@ -17,7 +21,7 @@ export const site = {
   name: 'DoneForYou',
   tagline: 'Spare your tokens.',
   description:
-    'Small, free tools that each do one job well. Already built, so you don’t have to prompt your AI for them.',
+    'Small, free tools that each do one job well. I already built them, so you don’t spend your time, money or tokens on them.',
   links: {
     github: 'https://github.com/7oolguy/DoneForYou',
     donate: '', // e.g. GitHub Sponsors / Ko-fi / Buy Me a Coffee

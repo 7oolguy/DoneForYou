@@ -25,6 +25,7 @@ export type Msg =
   | { type: 'pip:call'; tabId?: number } // popup -> worker (with tabId) -> content: come here now
   | { type: 'pip:play'; skit: string }    // popup -> content: play this (a paid trick)
   | { type: 'pip:tool'; tool: 'markdown' | 'pdf' | 'screenshot' | 'video' } // popup -> content: run a page tool
+  | { type: 'pip:panel'; tabId?: number; open?: boolean } // Safari: popup/panel -> content: show or close Ask Pip in the page
   | { type: 'pip:capture' }                // content -> worker: the visible tab as a PNG data URL
   | { type: 'pip:download'; url: string; filename: string }; // content -> worker: save a file (video)
 

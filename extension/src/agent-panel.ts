@@ -15,11 +15,22 @@ let tabId: number | undefined;
 // ---- Tab lock --------------------------------------------------------------------------------
 async function lockTo(tab: chrome.tabs.Tab | undefined) {
   tabId = tab?.id;
-  $('[data-tab]').textContent = tab ? `${tab.title ?? ''} · ${tab.url ? new URL(tab.url).host : ''}` : 'No tab';
+  $('[data-tab]').textContent = tab ? [tab.title, tab.url && new URL(tab.url).host].filter(Boolean).join(' · ') || 'This page' : 'No tab';
   $<HTMLElement>('[data-moved]').hidden = true;
 }
-void chrome.tabs.query({ active: true, currentWindow: true }).then(([t]) => lockTo(t));
-chrome.tabs.onActivated.addListener(({ tabId: id }) => { $<HTMLElement>('[data-moved]').hidden = id === tabId; });
+// Framed in the page (Safari build): locked to that page's tab, given in the URL; the
+// "you switched tabs" banner doesn't apply (it goes away with the page).
+const embedded = Number(new URLSearchParams(location.search).get('tab')) || undefined;
+if (embedded !== undefined) {
+  tabId = embedded;
+  void chrome.tabs.get(embedded).then(lockTo, () => {});
+  const close = $<HTMLButtonElement>('[data-close]');
+  close.hidden = false;
+  close.addEventListener('click', () => void chrome.tabs.sendMessage(embedded, { type: 'pip:panel', open: false }));
+} else {
+  void chrome.tabs.query({ active: true, currentWindow: true }).then(([t]) => lockTo(t));
+  chrome.tabs.onActivated.addListener(({ tabId: id }) => { $<HTMLElement>('[data-moved]').hidden = id === tabId; });
+}
 chrome.tabs.onUpdated.addListener((id, info, tab) => { if (id === tabId && info.title) void lockTo(tab); });
 $('[data-here]').addEventListener('click', async () => {
   const [t] = await chrome.tabs.query({ active: true, currentWindow: true });

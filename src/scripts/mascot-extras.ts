@@ -4,6 +4,7 @@
 //  2. Building a tool live: assembles parts on a card, first test fails, second works.
 // 15. Throwing him: grab, drag (he dangles and swings), let go: physics, bounces, dizzy, laughs.
 // 21. Hide and seek: hides behind a card with his antenna poking out; find him.
+import { t as tr } from '@dfy/pip-core/config';
 import { bots, reduced, MAX_PUPIL, comeHome, robotOff, type Bot } from '@dfy/pip-core/mascot';
 import { pilot, flyTo, haltFlight, toOffset, setPose, goToSpot, origin } from '@dfy/pip-core/pilot';
 import { isClear, twinkle, remember, brainBusy } from '@dfy/pip-core/brain';
@@ -31,6 +32,7 @@ const onView = (el: Element, pad = 60) => { const r = el.getBoundingClientRect()
 function say(anchor: Element, text: string, ms = 1600) {
   const r = anchor.getBoundingClientRect();
   const b = overlay(0, 0, 10, 10);
+  text = tr(text);
   b.textContent = text;
   Object.assign(b.style, {
     width: 'auto', height: 'auto', whiteSpace: 'nowrap', padding: '6px 10px', borderRadius: '12px',
@@ -106,9 +108,9 @@ async function beatAI(bot: Bot, t: number) {
   const bob = ai.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-1.5px)' }], { duration: 160, iterations: Infinity, direction: 'alternate' });
   ai.querySelector('.ai-led')?.animate([{ opacity: 1 }, { opacity: 0.2 }], { duration: 400, iterations: Infinity, direction: 'alternate' });
   ai.querySelector('.ai-eyes')?.animate([{ transform: 'translateX(-3px)' }, { transform: 'translateX(3px)' }], { duration: 700, iterations: Infinity, direction: 'alternate' });
-  const bubble = typingBubble(sx + AW * 0.15, sy - 36, 'Generating');
+  const bubble = typingBubble(sx + AW * 0.15, sy - 36, tr('Generating'));
   let pct = 0;
-  const progress = setInterval(() => { pct = Math.min(99, pct + Math.random() * 9); bubble.set(`Generating ${Math.floor(pct)}%`); }, 220);
+  const progress = setInterval(() => { pct = Math.min(99, pct + Math.random() * 9); bubble.set(tr('Generating {pct}%', { pct: Math.floor(pct) })); }, 220);
   onCleanup(() => { clearInterval(progress); bob.cancel(); });
   await step(t, 1800);
 
@@ -125,7 +127,7 @@ async function beatAI(bot: Bot, t: number) {
   // The AI stops dead... "...oh." Then slumps and shuffles off: ONE exit, then removed.
   clearInterval(progress);
   bob.cancel();
-  bubble.set('...oh.', false);
+  bubble.set(tr('...oh.'), false);
   await step(t, 1000);
   bubble.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' });
   const drop = overlay(sx + AW * 0.74, sy + AH * 0.16, 8, 11);
@@ -305,9 +307,9 @@ function seekBanner(total: number) {
     font: '700 14px/1 system-ui, sans-serif', boxShadow: '0 8px 24px rgba(0,0,0,0.35)',
   });
   el.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#ffcf5c" stroke-width="2.4" stroke-linecap="round"><circle cx="10" cy="10" r="6"/><path d="M15 15 l5 5"/></svg>
-    <span data-text>Find ${NAME}! He's hiding behind something…</span>
+    <span data-text>${tr("Find {name}! He's hiding behind something…", { name: NAME })}</span>
     <span style="width:80px;height:6px;border-radius:3px;background:#3a3835;overflow:hidden;display:block"><i data-bar style="display:block;height:100%;width:100%;background:#e2572b"></i></span>
-    <button data-giveup style="font:600 12px/1 ui-monospace,Menlo,monospace;padding:6px 9px;border-radius:999px;border:1px solid #4a4743;background:transparent;color:#a19d94;cursor:pointer">I give up</button>`;
+    <button data-giveup style="font:600 12px/1 ui-monospace,Menlo,monospace;padding:6px 9px;border-radius:999px;border:1px solid #4a4743;background:transparent;color:#a19d94;cursor:pointer">${tr('I give up')}</button>`;
   document.body.appendChild(el);
   el.animate([{ transform: 'translateY(30px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' });
   (el.querySelector('[data-bar]') as HTMLElement).animate([{ width: '100%' }, { width: '0%' }], { duration: total, fill: 'forwards' });
@@ -338,7 +340,7 @@ async function hide(bot: Bot, t: number) {
   await step(t, 100);
   bigText('2'); await step(t, 800);
   bigText('1'); await step(t, 800);
-  bigText('Ready or not!', 1000);
+  bigText(tr('Ready or not!'), 1000);
 
   // 3) Hides behind a card (picked now, wherever you are on the page): only the antenna
   //    shows over the edge. clip-path on his own box, so it follows him if you scroll.
@@ -396,7 +398,7 @@ async function hide(bot: Bot, t: number) {
     confetti(r.left + r.width / 2, r.top + r.height * 0.3);
     twinkle(card);
     say(bot.svg, 'You found me!', 1800);
-    banner.say(`Found ${NAME} in ${secs}s! +1 token`);
+    banner.say(tr('Found {name} in {secs}s! +1 token', { name: NAME, secs }));
     await step(t, 600);
     addToken();
     await step(t, 900);
@@ -405,7 +407,7 @@ async function hide(bot: Bot, t: number) {
   } else {
     setMood(bot, 'happy');
     say(bot.svg, result === 'giveup' ? 'Here I am! Hehe.' : 'Boo! Time’s up!', 1600);
-    banner.say(result === 'giveup' ? `${NAME} was behind that card!` : `Time's up! ${NAME} wins this round.`);
+    banner.say(tr(result === 'giveup' ? '{name} was behind that card!' : "Time's up! {name} wins this round.", { name: NAME }));
     await step(t, 1600);
   }
   banner.close(1200);
@@ -423,24 +425,24 @@ function setupPhone() {
     if (calling) return;
     calling = true;
     btn.classList.add('ringing');
-    status.textContent = `Calling ${NAME}…`;
+    status.textContent = tr('Calling {name}…', { name: NAME });
     setTimeout(() => {
       btn.classList.remove('ringing');
       calling = false;
       const r = Math.random();
       if (hiding) {
-        status.textContent = r < 0.4
-          ? `${NAME}, whispering: "shh! I'm hiding! You'll never find me down there…"`
-          : 'No answer… he must be hiding. Scroll down and find him!';
+        status.textContent = tr(r < 0.4
+          ? `{name}, whispering: "shh! I'm hiding! You'll never find me down there…"`
+          : 'No answer… he must be hiding. Scroll down and find him!', { name: NAME });
         return;
       }
       if (r < 0.5) {
-        status.textContent = `${NAME}: "On my way!"`;
+        status.textContent = tr('{name}: "On my way!"', { name: NAME });
         setTimeout(() => { pilot.interrupt?.(); }, 600);   // drops what he's doing; comeHome follows
       } else if (r < 0.8) {
-        status.textContent = 'Beep… beep… line busy. He’s in the middle of something.';
+        status.textContent = tr('Beep… beep… line busy. He’s in the middle of something.');
       } else {
-        status.textContent = `"Hi, it's ${NAME}! I'm out fixing things. Leave a message after the… BEEP!"`;
+        status.textContent = tr(`"Hi, it's {name}! I'm out fixing things. Leave a message after the… BEEP!"`, { name: NAME });
       }
     }, 2400);
   });

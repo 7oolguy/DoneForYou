@@ -1,0 +1,332 @@
+---
+import Base from '../layouts/Base.astro';
+import ToolIcon from '../components/ToolIcon.astro';
+import ToolVisual from '../components/ToolVisual.astro';
+import { toolsFor } from '../data/tools';
+import { site } from '../config/site';
+import Mascot from '../components/Mascot.astro';
+import { getLang, lhref, fmtDate, ui } from '../i18n';
+
+interface Props { slug: string }
+const lang = getLang(Astro.currentLocale);
+const u = ui[lang];
+const tool = toolsFor(lang).find((t) => t.slug === Astro.props.slug)!;
+const fmt = (d: string) => fmtDate(lang, d);
+
+const copy = {
+  en: {
+    all: 'All tools', example: 'Example',
+    exampleNote: 'This is an example entry to show how the site works. The tool, its files and checksums are made up.',
+    wipNote: 'Work in progress: still being built. No release yet, so you build it from source; things will change and some may break.',
+    source: 'View source', change: 'Request a change',
+    what: 'What it does', how: 'How to use it', fromSource: 'Run from source', changelog: 'Changelog', older: 'Older versions',
+    before: 'Before you run it', version: 'Version', updated: 'Updated', license: 'License', src: 'Source',
+    openSource: 'Open source ↗', unpublished: 'Not published yet', touches: 'What it touches', data: 'Data collected',
+    close: 'Close', pick: 'Choose where to get it. Files come only from GitHub Releases or official stores.',
+    store: 'Official store', connecting: 'Connecting to GitHub Releases…', done: 'Done!',
+    verify: 'Check the file is genuine before running it. The output should match:', demo: 'Demo: nothing was actually downloaded.',
+  },
+  'pt-br': {
+    all: 'Todas as ferramentas', example: 'Exemplo',
+    exampleNote: 'Esta é uma entrada de exemplo para mostrar como o site funciona. A ferramenta, os arquivos e os checksums são inventados.',
+    wipNote: 'Em construção: ainda sendo feita. Sem release por enquanto, então você compila do código-fonte; as coisas vão mudar e algumas podem quebrar.',
+    source: 'Ver código-fonte', change: 'Pedir uma mudança',
+    what: 'O que faz', how: 'Como usar', fromSource: 'Rodar a partir do código-fonte', changelog: 'Histórico de versões', older: 'Versões anteriores',
+    before: 'Antes de rodar', version: 'Versão', updated: 'Atualizado', license: 'Licença', src: 'Código',
+    openSource: 'Código aberto ↗', unpublished: 'Ainda não publicado', touches: 'O que ela acessa', data: 'Dados coletados',
+    close: 'Fechar', pick: 'Escolha de onde baixar. Os arquivos vêm só do GitHub Releases ou de lojas oficiais.',
+    store: 'Loja oficial', connecting: 'Conectando ao GitHub Releases…', done: 'Pronto!',
+    verify: 'Confira se o arquivo é legítimo antes de rodar. A saída deve bater com:', demo: 'Demo: nada foi baixado de verdade.',
+  },
+}[lang];
+// Strings the download / read-more script sets at runtime.
+const js = {
+  en: { opening: 'Opening', downloading: 'Downloading from GitHub Releases…', more: 'Read more', less: 'Show less', copied: 'Copied', copy: 'Copy' },
+  'pt-br': { opening: 'Abrindo', downloading: 'Baixando do GitHub Releases…', more: 'Ler mais', less: 'Mostrar menos', copied: 'Copiado', copy: 'Copiar' },
+}[lang];
+// Primary CTA names the main download so OS and size are visible before the dialog.
+const main = tool.platforms.find((p) => p.file);
+// Long or rarely-needed content is folded so the page reads in one pass.
+const install = tool.install.filter((s) => !s.source);
+const fromSource = tool.install.filter((s) => s.source);
+---
+
+<Base title={tool.name} description={tool.summary}>
+  <section class="container top">
+    <a class="back" href={lhref(lang, '/#tools')}>&larr; {copy.all}</a>
+    <div class="title-row"><div class="title">
+      <span class="icon"><ToolIcon icon={tool.icon} src={tool.appIcon} size={36} /></span>
+      <div>
+        <p class="eyebrow">{u.kind(tool.kind)}{tool.example && ` · ${u.example}`}{tool.wip && ` · ${u.wip}`}</p>
+        <h1>{tool.name}</h1>
+      </div>
+    </div><Mascot size={130} class="page-mascot" dock /></div>
+    <p class="lead">{tool.summary}</p>
+    {tool.highlights && <ul class="highlights">{tool.highlights.map((h) => <li>{h}</li>)}</ul>}
+    {tool.example && (
+      <p class="demo-note">{copy.exampleNote}</p>
+    )}
+    {tool.wip && (
+      <p class="demo-note">{copy.wipNote}</p>
+    )}
+    <div class="cta" id="get">
+      <button class="btn btn-primary" data-open-download>
+        {main ? u.downloadFor(main.label.split(' ')[0]) : u.get(tool.name)}
+      </button>
+      {tool.repo && <a class="btn btn-ghost" href={tool.repo}>{copy.source}</a>}
+      <a class="btn btn-ghost" href={`${site.links.request}?tool=${encodeURIComponent(tool.name)}`}>{copy.change}</a>
+    </div>
+    <div class="stage"><ToolVisual tool={tool} size="lg" /></div>
+  </section>
+
+  <section class="container layout">
+    <div class="main">
+      <h2>{copy.what}</h2>
+      <!-- Whole text up front, clamped to a few lines; "Read more" opens it (button shows only if it overflows). -->
+      <div class="readmore" data-readmore>
+        <div class="readmore-text" id="what-text">
+          <p>{tool.description}</p>
+          {tool.details && <p>{tool.details}</p>}
+        </div>
+        <button type="button" class="readmore-btn" aria-expanded="false" aria-controls="what-text" hidden>{js.more}</button>
+      </div>
+
+      <h2>{copy.how}</h2>
+      <ol class="steps">
+        {install.map((s) => (
+          <li>
+            <span>{s.title}</span>
+            {s.code && <pre><code>{s.code}</code><button class="copy" data-copy={s.code}>{js.copy}</button></pre>}
+          </li>
+        ))}
+      </ol>
+      {fromSource.length > 0 && (
+        <details class="more"><summary>{copy.fromSource}</summary>
+          <ol class="steps">
+            {fromSource.map((s) => (
+              <li>
+                <span>{s.title}</span>
+                {s.code && <pre><code>{s.code}</code><button class="copy" data-copy={s.code}>{js.copy}</button></pre>}
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
+
+      <h2>{copy.changelog}</h2>
+      <ul class="log">
+        {tool.changelog.slice(0, 1).map((c) => <li><b>{c.version}</b> <span>{fmt(c.date)}</span><p>{c.notes}</p></li>)}
+      </ul>
+      {tool.changelog.length > 1 && (
+        <details class="more"><summary>{copy.older}</summary>
+          <ul class="log">
+            {tool.changelog.slice(1).map((c) => <li><b>{c.version}</b> <span>{fmt(c.date)}</span><p>{c.notes}</p></li>)}
+          </ul>
+        </details>
+      )}
+    </div>
+
+    <aside class="trust">
+      <h2>{copy.before}</h2>
+      <dl>
+        <dt>{copy.version}</dt><dd>{tool.version}</dd>
+        <dt>{copy.updated}</dt><dd>{fmt(tool.updated)}</dd>
+        <dt>{copy.license}</dt><dd>{tool.license}</dd>
+        <dt>{copy.src}</dt><dd>{tool.repo ? <a href={tool.repo}>{copy.openSource}</a> : copy.unpublished}</dd>
+      </dl>
+      <h3>{copy.touches}</h3>
+      <ul class="touch">{tool.touches.map((t) => <li>{t}</li>)}</ul>
+      <h3>{copy.data}</h3>
+      <p class="data">{tool.data}</p>
+    </aside>
+  </section>
+
+  <!-- Download flow: pick platform -> download (mocked only for example entries) -> verify. -->
+  <dialog class="dl" data-download>
+    <form method="dialog" class="dl-inner">
+      <header>
+        <span class="icon small"><ToolIcon icon={tool.icon} src={tool.appIcon} size={22} /></span>
+        <b>{u.get(tool.name)} {tool.version}</b>
+        <button class="x" value="close" aria-label={copy.close}>×</button>
+      </header>
+
+      <div class="stage" data-stage="pick">
+        <p class="muted">{copy.pick}</p>
+        <div class="platforms">
+          {tool.platforms.map((p, i) => (
+            <button type="button" class="platform" data-platform={i}>
+              <span>{p.label}</span>
+              <small>{p.store ? (p.store.startsWith('https://github.com/') ? 'GitHub' : copy.store) : `${p.file} · ${p.size}`}</small>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div class="stage" data-stage="progress" hidden>
+        <p><b data-name></b></p>
+        <div class="bar"><span></span></div>
+        <p class="muted" data-status>{copy.connecting}</p>
+      </div>
+
+      <div class="stage" data-stage="done" hidden>
+        <p class="ok">{copy.done}</p>
+        <div data-verify>
+          <p class="muted">{copy.verify}</p>
+          <pre><code data-sha></code></pre>
+          <pre><code data-cmd></code><button type="button" class="copy" data-copy-cmd>{js.copy}</button></pre>
+        </div>
+        {tool.example && <p class="demo-note">{copy.demo}</p>}
+        <button class="btn btn-primary" value="close">{copy.close}</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script is:inline define:vars={{ platforms: tool.platforms, demo: !!tool.example, slug: tool.slug, js }}>
+    const dlg = document.querySelector('[data-download]');
+    const stage = (name) => dlg.querySelectorAll('[data-stage]').forEach((s) => (s.hidden = s.dataset.stage !== name));
+    document.querySelector('[data-open-download]').addEventListener('click', () => { stage('pick'); dlg.showModal(); });
+    if (location.hash === '#get') setTimeout(() => { stage('pick'); dlg.showModal(); }, 300);
+
+    dlg.querySelectorAll('[data-platform]').forEach((btn) => btn.addEventListener('click', () => {
+      const p = platforms[Number(btn.dataset.platform)];
+      stage('progress');
+      dlg.querySelector('[data-name]').textContent = p.file ?? p.label;
+      const bar = dlg.querySelector('.bar span'), status = dlg.querySelector('[data-status]');
+      status.textContent = p.store ? `${js.opening} ${p.label}…` : js.downloading;
+      document.dispatchEvent(new CustomEvent('dfy:download-start'));
+      // Start the real download right away, in a hidden iframe. Setting location.href instead made
+      // the whole page "navigate" (beforeunload, loading state) and only fired after the bar filled.
+      // GitHub serves release assets as attachments, so the iframe just hands the file to the browser.
+      if (!demo && p.url) {
+        const f = document.createElement('iframe');
+        f.hidden = true; f.src = p.url;
+        document.body.append(f);
+        setTimeout(() => f.remove(), 60000); // the download outlives the frame once it's started
+      }
+      // Stores open in a new tab, also right here: popup blockers only allow window.open during
+      // the click itself, so calling it after the progress bar (a timer) got it blocked.
+      if (!demo && p.store) open(p.store, '_blank', 'noopener');
+      let pct = 0;
+      const tick = setInterval(() => {
+        pct = Math.min(100, pct + 6 + Math.random() * 14);
+        bar.style.width = pct + '%';
+        if (pct >= 100) {
+          clearInterval(tick);
+          const v = dlg.querySelector('[data-verify]');
+          v.hidden = !p.sha256;
+          if (p.sha256) {
+            dlg.querySelector('[data-sha]').textContent = p.sha256;
+            const cmd = navigator.platform.startsWith('Win') ? `certutil -hashfile ${p.file} SHA256` : `shasum -a 256 ${p.file}`;
+            dlg.querySelector('[data-cmd]').textContent = cmd;
+            dlg.querySelector('[data-copy-cmd]').dataset.copy = cmd;
+          }
+          setTimeout(() => { stage('done'); document.dispatchEvent(new CustomEvent('dfy:download-done', { detail: { verify: !!p.sha256, slug, demo } })); }, 250);
+        }
+      }, 120);
+    }));
+
+    // Read more: clamp only when there's more to read; the button toggles the full text.
+    document.querySelectorAll('[data-readmore]').forEach((box) => {
+      const text = box.querySelector('.readmore-text'), btn = box.querySelector('.readmore-btn');
+      box.classList.add('clamped');
+      if (text.scrollHeight <= text.clientHeight + 4) { box.classList.remove('clamped'); return; }
+      btn.hidden = false;
+      btn.addEventListener('click', () => {
+        const open = box.classList.toggle('clamped') === false;
+        btn.setAttribute('aria-expanded', String(open));
+        btn.textContent = open ? js.less : js.more;
+      });
+    });
+
+    // Copy buttons (code blocks + checksum command).
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-copy], [data-copy-cmd]');
+      if (!b || !b.dataset.copy) return;
+      navigator.clipboard?.writeText(b.dataset.copy).catch(() => {});
+      document.dispatchEvent(new ClipboardEvent('copy')); // Pip gives a thumbs-up
+      const old = b.textContent; b.textContent = js.copied; setTimeout(() => (b.textContent = old), 1200);
+    });
+  </script>
+</Base>
+
+<style>
+  .top { padding-block: 40px 24px; display: flex; flex-direction: column; gap: 14px; }
+  .back { color: var(--muted); text-decoration: none; font-size: 14px; }
+  .back:hover { color: var(--text); }
+  .title { display: flex; align-items: center; gap: 16px; }
+  .title-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .title-row :global(.page-mascot) { flex: none; }
+  @media (max-width: 560px) { .title-row :global(.page-mascot) { display: none; } }
+  .icon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 16px; background: var(--surface); color: var(--accent); border: 1px solid var(--border); flex: none; }
+  .icon.small { width: 36px; height: 36px; border-radius: 10px; }
+  h1 { font-size: clamp(32px, 5vw, 48px); font-weight: 800; }
+  .lead { font-size: 19px; color: var(--muted); max-width: 60ch; }
+  .demo-note { font: 13px/1.4 var(--mono); color: var(--accent); border: 1px dashed var(--accent); border-radius: 10px; padding: 8px 12px; max-width: 70ch; }
+  .cta { display: flex; flex-wrap: wrap; gap: 10px; }
+  .cta button { font: inherit; font-weight: 600; cursor: pointer; }
+  /* Same ✓ list as the home page Scope section, inline. */
+  .highlights { display: flex; flex-wrap: wrap; gap: 6px 22px; list-style: none; margin: 0; padding: 0; font-size: 15px; }
+  .highlights li { display: flex; gap: 8px; align-items: baseline; }
+  .highlights li::before { content: '✓'; font: 700 13px/1 var(--mono); color: var(--accent); }
+  .stage { margin-top: 18px; }
+
+  .layout { display: grid; grid-template-columns: 1fr 320px; gap: 40px; padding-block: 24px 64px; }
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+  .main h2, .trust h2 { font-size: 20px; margin: 24px 0 10px; }
+  .main h2:first-child, .trust h2:first-child { margin-top: 0; }
+  .main p { color: var(--muted); }
+  .steps { padding-left: 20px; display: grid; gap: 14px; }
+  .steps li::marker { color: var(--accent); font-weight: 700; }
+  pre { position: relative; margin: 8px 0 0; padding: 12px 70px 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow-x: auto; font: 13px/1.5 var(--mono); }
+  .copy { position: absolute; top: 8px; right: 8px; font: 600 12px/1 var(--mono); padding: 6px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); cursor: pointer; }
+  .log { list-style: none; padding: 0; display: grid; gap: 12px; }
+  .log b { font-family: var(--mono); }
+  .log span { color: var(--muted); font-size: 13px; margin-left: 6px; }
+  .log p { margin-top: 2px; }
+  .readmore-text { display: grid; gap: 12px; }
+  /* Clamped: ~5 lines, fading into the page so it reads as "there's more". */
+  .readmore.clamped .readmore-text {
+    max-height: 8.6em; overflow: hidden;
+    mask-image: linear-gradient(#000 55%, transparent);
+  }
+  .readmore-btn {
+    margin-top: 6px; padding: 0; border: 0; background: none; cursor: pointer;
+    font: inherit; font-weight: 700; color: var(--accent);
+    text-decoration: underline; text-underline-offset: 0.25em; text-decoration-thickness: 2px;
+  }
+  /* Folded extras: a quiet text toggle, content keeps the page's spacing when open. */
+  .more { margin-top: 12px; }
+  .more summary { cursor: pointer; width: fit-content; color: var(--muted); font-weight: 600; font-size: 15px; }
+  .more summary:hover { color: var(--text); }
+  .more[open] summary { margin-bottom: 12px; }
+
+  .trust { align-self: start; position: sticky; top: 24px; padding: 24px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+  .trust h3 { font-size: 14px; margin: 18px 0 8px; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0; font-size: 14px; }
+  dt { color: var(--muted); }
+  dd { margin: 0; font-family: var(--mono); }
+  dd a { color: var(--accent); }
+  .touch { padding-left: 18px; display: grid; gap: 6px; font-size: 14px; color: var(--muted); }
+  .data { font-size: 14px; color: var(--muted); }
+
+  .dl { border: 1px solid var(--border); border-radius: 16px; padding: 0; background: var(--surface); color: var(--text); width: min(520px, calc(100vw - 32px)); }
+  .dl::backdrop { background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(2px); }
+  .dl-inner { display: grid; gap: 16px; padding: 20px; }
+  .dl-inner > *, .stage > * { min-width: 0; }   /* let long checksums scroll instead of overflowing */
+  .stage { display: grid; gap: 10px; }
+  .stage[hidden] { display: none; }
+  .dl pre { max-width: 100%; }
+  .dl code { word-break: break-all; white-space: pre-wrap; }
+  .dl header { display: flex; align-items: center; gap: 10px; }
+  .dl header b { flex: 1; }
+  .x { font-size: 22px; line-height: 1; border: 0; background: none; color: var(--muted); cursor: pointer; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .platforms { display: grid; gap: 8px; margin-top: 10px; }
+  .platform { display: grid; gap: 4px; text-align: left; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); cursor: pointer; font: inherit; }
+  .platform:hover { border-color: var(--accent); }
+  .platform small { font: 12px/1.3 var(--mono); color: var(--muted); }
+  .bar { height: 8px; border-radius: 4px; background: var(--bg); overflow: hidden; margin: 10px 0; }
+  .bar span { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.12s linear; }
+  .ok { font-weight: 700; color: var(--accent); }
+  .dl .btn { justify-self: end; font: inherit; font-weight: 600; cursor: pointer; }
+</style>
