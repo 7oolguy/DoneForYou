@@ -18,7 +18,7 @@ const copy = {
     all: 'All tools', example: 'Example',
     exampleNote: 'This is an example entry to show how the site works. The tool, its files and checksums are made up.',
     wipNote: 'Work in progress: still being built. No release yet, so you build it from source; things will change and some may break.',
-    source: 'View source', change: 'Request a change ↗',
+    source: 'View source', change: 'Request a change',
     what: 'What it does', how: 'How to use it', fromSource: 'Run from source', changelog: 'Changelog', older: 'Older versions',
     before: 'Before you run it', version: 'Version', updated: 'Updated', license: 'License', src: 'Source',
     openSource: 'Open source ↗', unpublished: 'Not published yet', touches: 'What it touches', data: 'Data collected',
@@ -30,7 +30,7 @@ const copy = {
     all: 'Todas as ferramentas', example: 'Exemplo',
     exampleNote: 'Esta é uma entrada de exemplo para mostrar como o site funciona. A ferramenta, os arquivos e os checksums são inventados.',
     wipNote: 'Em construção: ainda sendo feita. Sem release por enquanto, então você compila do código-fonte; as coisas vão mudar e algumas podem quebrar.',
-    source: 'Ver código-fonte', change: 'Pedir uma mudança ↗',
+    source: 'Ver código-fonte', change: 'Pedir uma mudança',
     what: 'O que faz', how: 'Como usar', fromSource: 'Rodar a partir do código-fonte', changelog: 'Histórico de versões', older: 'Versões anteriores',
     before: 'Antes de rodar', version: 'Versão', updated: 'Atualizado', license: 'Licença', src: 'Código',
     openSource: 'Código aberto ↗', unpublished: 'Ainda não publicado', touches: 'O que ela acessa', data: 'Dados coletados',
@@ -74,7 +74,7 @@ const fromSource = tool.install.filter((s) => s.source);
         {main ? u.downloadFor(main.label.split(' ')[0]) : u.get(tool.name)}
       </button>
       {tool.repo && <a class="btn btn-ghost" href={tool.repo}>{copy.source}</a>}
-      <a class="btn btn-ghost" href={`${site.links.request}&related=${encodeURIComponent(tool.name)}`} target="_blank" rel="noopener">{copy.change}</a>
+      <a class="btn btn-ghost" href={`${lhref(lang, '/request')}?tool=${encodeURIComponent(tool.name)}`}>{copy.change}</a>
     </div>
     <div class="stage"><ToolVisual tool={tool} size="lg" /></div>
   </section>

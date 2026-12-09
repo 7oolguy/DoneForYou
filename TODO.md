@@ -5,7 +5,8 @@
 - [x] Hosting: GitHub Pages (https://7oolguy.github.io/DoneForYou/).
 - [x] Git remote: GitHub `7oolguy/DoneForYou`. **Not Azure DevOps.**
 - [ ] Donation platform: GitHub Sponsors vs Ko-fi vs Buy Me a Coffee.
-- [ ] Request channel: GitHub Issues with a form template vs an external form.
+- [x] Request channel: site form (`/request`) → Cloudflare Worker relay (`worker/`) → GitHub issue. Deploy steps in `worker/README.md`.
+- [ ] Automatic "your tool is ready" email once there's a custom domain (today: `npm run notify` in `worker/`).
 
 ## Content
 - [ ] List the next tools/projects to publish (AutoExt, DupDetect, …?) and add them to `src/data/tools.ts`. (WallUp and Copy Full Path are live.)
