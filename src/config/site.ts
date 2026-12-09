@@ -21,7 +21,7 @@ export const site = {
   name: 'DoneForYou',
   tagline: 'Spare your tokens.',
   description:
-    'Small, free tools that each do one job well. Already built, so you don’t have to prompt your AI for them.',
+    'Small, free tools that each do one job well. I already built them, so you don’t spend your time, money or tokens on them.',
   links: {
     github: 'https://github.com/7oolguy/DoneForYou',
     donate: '', // e.g. GitHub Sponsors / Ko-fi / Buy Me a Coffee
