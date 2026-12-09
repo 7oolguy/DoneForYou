@@ -5,7 +5,7 @@ import ToolSpotlight from '../components/ToolSpotlight.astro';
 import Mascot from '../components/Mascot.astro';
 import { site } from '../config/site';
 import { toolsFor } from '../data/tools';
-import { getLang, ui } from '../i18n';
+import { getLang, lhref, ui } from '../i18n';
 
 const lang = getLang(Astro.currentLocale);
 const tools = toolsFor(lang);
@@ -132,7 +132,7 @@ const copy = {
         {tools.slice(1).map((tool) => <ToolCard tool={tool} />)}
         {/* An empty peg: the next tool's spot. Not a .card, so Pip's card skits leave it alone. */}
         {site.links.request && (
-          <a class="peg-empty" href={site.links.request}>
+          <a class="peg-empty" href={lhref(lang, '/request')}>
             <svg viewBox="0 0 32 32" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M16 9v14M9 16h14" /></svg>
             <b>{copy.peg.b}</b>
             <span>{copy.peg.span}</span>
@@ -152,7 +152,7 @@ const copy = {
       <h2>{copy.req.h2}</h2>
       <p>{copy.req.p}</p>
       {site.links.request
-        ? <a class="btn btn-primary" href={site.links.request}>{copy.req.btn}</a>
+        ? <a class="btn btn-primary" href={lhref(lang, '/request')}>{copy.req.btn}</a>
         : <span class="soon">{copy.req.soon}</span>}
       <p class="fine">{copy.req.fine}</p>
     </div>

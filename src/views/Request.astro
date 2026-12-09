@@ -1,0 +1,331 @@
+---
+/**
+ * Ask for a tool, no GitHub account needed. The form posts to the request relay (worker/),
+ * which opens the public GitHub issue for the person. Plain language on purpose: assume the
+ * visitor doesn't program and has never used GitHub.
+ * If the relay isn't configured (site.requests.api empty), the page points to the GitHub form.
+ * Copy in both languages below; the values sent to the relay (platforms, tool names) stay English.
+ */
+import Base from '../layouts/Base.astro';
+import Mascot from '../components/Mascot.astro';
+import { tools } from '../data/tools';
+import { site } from '../config/site';
+import { getLang, lhref } from '../i18n';
+
+const lang = getLang(Astro.currentLocale);
+const { api, turnstileSiteKey } = site.requests;
+const live = !!api && !!turnstileSiteKey;
+// Values are what the relay accepts (worker/src/index.ts PLATFORMS); labels are per language.
+const platformValues = ['macOS', 'Windows', 'Linux', 'Phone', 'Browser (extension or web app)', 'Command line', "Doesn't matter"];
+
+const copy = {
+  en: {
+    title: 'Request a tool',
+    description: 'Ask for a small tool that should exist. No account needed: describe the chore and it gets considered, built and published free.',
+    eyebrow: 'Requests', h1: 'What should exist?',
+    lead: 'Describe a chore you’d love a small tool for. No account, no code, no tech words needed: just explain it like you would to a friend.',
+    what: 'What should the tool do?', oneLine: 'one line', whatPh: 'e.g. Rename my screenshots by the text in them',
+    problem: 'What problem would it solve for you?', problemPh: 'What do you do today, by hand, that takes too long or keeps going wrong?',
+    now: 'How do you handle it now?', optional: 'optional', nowPh: 'e.g. I open each file and rename it myself',
+    where: 'Where would you use it?', pickAny: 'optional, pick any',
+    platforms: ['Mac', 'Windows PC', 'Linux', 'Phone', 'In the browser', 'Terminal / command line', 'Not sure / any'],
+    related: 'Is it about one of the tools here?', relatedNone: 'No, something new',
+    audience: 'Who else might need it?', audiencePh: 'e.g. anyone who takes lots of screenshots',
+    email: 'Your email', emailPh: 'you@example.com',
+    emailHint: 'Only to tell you when your tool is ready. It’s never shown publicly, never shared, and deleted once we’ve written to you.',
+    rules: 'It’s a small, everyday tool that other people could use too (not a full app, nothing tied to private data or one company’s systems). I understand my request (without my email) is posted publicly.',
+    send: 'Send request', alt: 'Have a GitHub account? Use the GitHub form ↗',
+    setup: 'The request form is being set up. Until then, requests go through GitHub (free account needed).',
+    onGithub: 'Request on GitHub ↗',
+    received: 'Received', reqWord: 'Request', isIn: 'is in!',
+    steps: [
+      ['Posted', 'It’s on the public request list. Anyone can read it, no account needed.'],
+      ['Voted', 'Other people can give it a 👍. The most-wanted get built first.'],
+      ['Built', 'Small, open source, tested.'],
+      ['Published here, free', 'It shows up on this site.'],
+    ],
+    see: 'See your request ↗', browse: 'Browse tools', again: 'Send another',
+    // Strings the form script shows; passed as JSON on data-msg.
+    msg: {
+      fields: { title: 'what the tool should do', problem: 'the problem it solves', rules: 'the checkbox above' },
+      missing: 'Almost there: please fill in {list}.', badEmail: 'That email address doesn’t look right.',
+      human: 'Please wait for the “I’m human” check to finish, then send again.',
+      sending: 'Sending…', send: 'Send request',
+      server: 'Something went wrong on our side. Please try again in a minute.',
+      dropped: 'Your request didn’t go through. Please reload the page and try again.',
+      offline: 'Couldn’t reach the server. Check your connection and try again.',
+      notifyEmail: 'It shows up on this site, and we email you at {email}.',
+      notify: 'It shows up on this site. Bookmark your request to follow along.',
+    },
+  },
+  'pt-br': {
+    title: 'Pedir uma ferramenta',
+    description: 'Peça uma ferramenta pequena que deveria existir. Sem conta: descreva a tarefa e ela é avaliada, feita e publicada de graça.',
+    eyebrow: 'Pedidos', h1: 'O que deveria existir?',
+    lead: 'Descreva uma tarefa para a qual você adoraria ter uma ferramentinha. Sem conta, sem código, sem termos técnicos: explique como explicaria para um amigo.',
+    what: 'O que a ferramenta deve fazer?', oneLine: 'uma linha', whatPh: 'ex.: Renomear meus prints pelo texto que aparece neles',
+    problem: 'Que problema ela resolveria para você?', problemPh: 'O que você faz hoje, na mão, que demora demais ou sempre dá errado?',
+    now: 'Como você resolve hoje?', optional: 'opcional', nowPh: 'ex.: Abro cada arquivo e renomeio eu mesmo',
+    where: 'Onde você usaria?', pickAny: 'opcional, marque quantos quiser',
+    platforms: ['Mac', 'PC com Windows', 'Linux', 'Celular', 'No navegador', 'Terminal / linha de comando', 'Não sei / tanto faz'],
+    related: 'É sobre alguma ferramenta daqui?', relatedNone: 'Não, é algo novo',
+    audience: 'Quem mais poderia precisar?', audiencePh: 'ex.: quem tira muitos prints',
+    email: 'Seu e-mail', emailPh: 'voce@exemplo.com',
+    emailHint: 'Só para avisar quando sua ferramenta estiver pronta. Nunca aparece em público, nunca é compartilhado e é apagado depois que a gente te escrever.',
+    rules: 'É uma ferramenta pequena, do dia a dia, que outras pessoas também poderiam usar (não um app completo, nada ligado a dados privados ou aos sistemas de uma empresa). Entendo que meu pedido (sem meu e-mail) fica público.',
+    send: 'Enviar pedido', alt: 'Tem conta no GitHub? Use o formulário do GitHub ↗',
+    setup: 'O formulário de pedidos está sendo preparado. Até lá, os pedidos vão pelo GitHub (precisa de uma conta gratuita).',
+    onGithub: 'Pedir no GitHub ↗',
+    received: 'Recebido', reqWord: 'O pedido', isIn: 'chegou!',
+    steps: [
+      ['Publicado', 'Está na lista pública de pedidos. Qualquer um pode ler, sem conta.'],
+      ['Votado', 'Outras pessoas podem dar um 👍. Os mais pedidos são feitos primeiro.'],
+      ['Feito', 'Pequeno, de código aberto, testado.'],
+      ['Publicado aqui, grátis', 'Aparece neste site.'],
+    ],
+    see: 'Ver seu pedido ↗', browse: 'Ver ferramentas', again: 'Enviar outro',
+    msg: {
+      fields: { title: 'o que a ferramenta deve fazer', problem: 'o problema que ela resolve', rules: 'a caixa de confirmação acima' },
+      missing: 'Quase lá: preencha {list}.', badEmail: 'Esse e-mail não parece certo.',
+      human: 'Espere a checagem de “sou humano” terminar e envie de novo.',
+      sending: 'Enviando…', send: 'Enviar pedido',
+      server: 'Algo deu errado do nosso lado. Tente de novo em um minuto.',
+      dropped: 'Seu pedido não foi enviado. Recarregue a página e tente de novo.',
+      offline: 'Não foi possível falar com o servidor. Confira sua conexão e tente de novo.',
+      notifyEmail: 'Aparece neste site, e a gente te avisa em {email}.',
+      notify: 'Aparece neste site. Salve o link do seu pedido para acompanhar.',
+    },
+  },
+}[lang];
+---
+
+<Base title={copy.title} description={copy.description}>
+  <section class="container top">
+    <div class="top-row">
+      <div class="top-text">
+        <p class="eyebrow">{copy.eyebrow}</p>
+        <h1>{copy.h1}</h1>
+        <p class="lead">{copy.lead}</p>
+      </div>
+      <Mascot size={140} class="page-mascot" dock />
+    </div>
+  </section>
+
+  <section class="container">
+    {live ? (
+      <form class="form" data-form novalidate data-api={api} data-msg={JSON.stringify(copy.msg)}>
+        <label>
+          <span>{copy.what} <em>{copy.oneLine}</em></span>
+          <input name="title" required maxlength="80" placeholder={copy.whatPh} />
+        </label>
+        <label>
+          <span>{copy.problem}</span>
+          <textarea name="problem" required rows="4" maxlength="2000" placeholder={copy.problemPh}></textarea>
+        </label>
+        <label>
+          <span>{copy.now} <em>{copy.optional}</em></span>
+          <textarea name="workaround" rows="2" maxlength="1000" placeholder={copy.nowPh}></textarea>
+        </label>
+
+        <fieldset>
+          <legend>{copy.where} <em>{copy.pickAny}</em></legend>
+          <div class="chips">
+            {platformValues.map((value, i) => (
+              <label class="chip"><input type="checkbox" name="platforms" value={value} /><span>{copy.platforms[i]}</span></label>
+            ))}
+          </div>
+        </fieldset>
+
+        <div class="row">
+          <label>
+            <span>{copy.related} <em>{copy.optional}</em></span>
+            <select name="related">
+              <option value="">{copy.relatedNone}</option>
+              {tools.map((t) => <option value={t.name}>{t.name}</option>)}
+            </select>
+          </label>
+          <label>
+            <span>{copy.audience} <em>{copy.optional}</em></span>
+            <input name="audience" maxlength="200" placeholder={copy.audiencePh} />
+          </label>
+        </div>
+
+        <label>
+          <span>{copy.email} <em>{copy.optional}</em></span>
+          <input type="email" name="email" maxlength="254" autocomplete="email" placeholder={copy.emailPh} />
+          <small class="hint">{copy.emailHint}</small>
+        </label>
+
+        <!-- Honeypot: hidden from people, filled by bots. -->
+        <input class="hp" type="text" name="hp_trap" tabindex="-1" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" aria-hidden="true" />
+
+        <label class="check">
+          <input type="checkbox" name="rules" required />
+          <span>{copy.rules}</span>
+        </label>
+
+        <div class="cf-turnstile" data-sitekey={turnstileSiteKey} data-theme="auto" data-language={lang}></div>
+
+        <p class="error" data-error role="alert" hidden></p>
+        <div class="actions">
+          <button class="btn btn-primary submit" type="submit">{copy.send}</button>
+          <a class="alt" href={site.links.requestGithub} target="_blank" rel="noopener">{copy.alt}</a>
+        </div>
+      </form>
+    ) : (
+      <div class="done">
+        <p>{copy.setup}</p>
+        <div class="cta"><a class="btn btn-primary" href={site.links.requestGithub} target="_blank" rel="noopener">{copy.onGithub}</a></div>
+      </div>
+    )}
+
+    <div class="done" data-done hidden tabindex="-1">
+      <p class="eyebrow">{copy.received}</p>
+      <h2>{copy.reqWord} <span data-id></span> {copy.isIn}</h2>
+      <p class="muted" data-summary></p>
+      <ol class="timeline">
+        {copy.steps.map(([b, text], i) => (
+          <li class={i === 0 ? 'now' : undefined}><b>{b}</b><span data-notify={i === copy.steps.length - 1 ? '' : undefined}>{text}</span></li>
+        ))}
+      </ol>
+      <div class="cta">
+        <a class="btn btn-primary" data-link href="#" target="_blank" rel="noopener">{copy.see}</a>
+        <a class="btn btn-ghost" href={lhref(lang, '/#tools')}>{copy.browse}</a>
+        <button type="button" class="btn btn-ghost" data-again>{copy.again}</button>
+      </div>
+    </div>
+  </section>
+
+  {live && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
+  <script>
+    import { site } from '../config/site';
+    const form = document.querySelector<HTMLFormElement>('[data-form]');
+    if (form) {
+      const done = document.querySelector<HTMLElement>('[data-done]')!;
+      const err = form.querySelector<HTMLElement>('[data-error]')!;
+      const submit = form.querySelector<HTMLButtonElement>('.submit')!;
+      const field = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
+
+      // Tool pages link here with ?tool=<name> ("Request a change").
+      const pre = new URLSearchParams(location.search).get('tool');
+      if (pre) (form.elements.namedItem('related') as HTMLSelectElement).value = pre;
+
+      // UI strings in the page's language (Request.astro copy.msg).
+      const msg = JSON.parse(form.dataset.msg!) as Record<string, string> & { fields: Record<string, string> };
+
+      const fail = (text: string) => { err.textContent = text; err.hidden = false; err.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const missing = [
+          !field('title').value.trim() && msg.fields.title,
+          !field('problem').value.trim() && msg.fields.problem,
+          !field('rules').checked && msg.fields.rules,
+        ].filter(Boolean);
+        if (missing.length) return fail(msg.missing.replace('{list}', missing.join(', ')));
+        if (field('email').value && !field('email').checkValidity()) return fail(msg.badEmail);
+        const turnstile = (form.elements.namedItem('cf-turnstile-response') as HTMLInputElement | null)?.value;
+        if (!turnstile) return fail(msg.human);
+
+        err.hidden = true;
+        submit.disabled = true;
+        submit.textContent = msg.sending;
+        const body = {
+          title: field('title').value, problem: field('problem').value, workaround: field('workaround').value,
+          related: (form.elements.namedItem('related') as HTMLSelectElement).value, audience: field('audience').value,
+          platforms: [...form.querySelectorAll<HTMLInputElement>('input[name="platforms"]:checked')].map((c) => c.value),
+          email: field('email').value, hp_trap: field('hp_trap').value, turnstile,
+        };
+        try {
+          const r = await fetch(form.dataset.api!, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+          // Only trust `error` from a JSON body; a proxy/5xx HTML page must not leak parse errors.
+          const res = (await r.json().catch(() => null)) as { number?: number; url?: string; error?: string } | null;
+          if (!r.ok) throw new Error(typeof res?.error === 'string' && res.error ? res.error : msg.server);
+          // 200 with no issue number = the Worker dropped it (honeypot). Never show "success" for that.
+          if (!res?.number) throw new Error(msg.dropped);
+          done.querySelector('[data-id]')!.textContent = `#${res.number}`;
+          done.querySelector('[data-summary]')!.textContent = `“${body.title.trim()}”`;
+          done.querySelector<HTMLAnchorElement>('[data-link]')!.href = res.url || site.links.github;
+          done.querySelector('[data-notify]')!.textContent = body.email
+            ? msg.notifyEmail.replace('{email}', body.email.trim())
+            : msg.notify;
+          form.hidden = true;
+          done.hidden = false;
+          done.focus();
+          done.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          document.dispatchEvent(new CustomEvent('dfy:request-sent'));
+        } catch (x) {
+          // Only our own thrown messages are shown. A fetch() network failure is a TypeError whose text differs per browser.
+          fail(x instanceof Error && !(x instanceof TypeError) ? x.message : msg.offline);
+          (window as unknown as { turnstile?: { reset: () => void } }).turnstile?.reset();   // tokens are single-use
+        } finally {
+          submit.disabled = false;
+          submit.textContent = msg.send;
+        }
+      });
+
+      done.querySelector('[data-again]')!.addEventListener('click', () => {
+        form.reset();
+        (window as unknown as { turnstile?: { reset: () => void } }).turnstile?.reset();
+        form.hidden = false;
+        done.hidden = true;
+        field('title').focus();
+      });
+    }
+  </script>
+</Base>
+
+<style>
+  .top { padding-block: 48px 24px; }
+  .top-row { display: flex; align-items: center; gap: 24px; }
+  .top-text { display: flex; flex-direction: column; gap: 14px; flex: 1; }
+  .top :global(.page-mascot) { flex: none; }
+  @media (max-width: 560px) { .top :global(.page-mascot) { display: none; } }
+  h1 { font-size: clamp(36px, 6vw, 56px); font-weight: 800; }
+  .lead { font-size: 19px; color: var(--muted); max-width: 60ch; }
+
+  .form { display: grid; gap: 18px; max-width: 680px; padding-bottom: 64px; }
+  label, fieldset { display: grid; gap: 6px; font-size: 15px; font-weight: 600; }
+  fieldset { border: 0; margin: 0; padding: 0; }
+  legend { padding: 0; margin-bottom: 8px; }
+  label em, legend em { font-style: normal; font-weight: 400; color: var(--muted); font-size: 13px; margin-left: 4px; }
+  input, textarea, select { font: inherit; font-weight: 400; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+  textarea { resize: vertical; }
+  input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .hint { font-weight: 400; font-size: 13px; color: var(--muted); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
+
+  /* Platform choices as toggle chips (real checkboxes underneath, visually hidden). */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { position: relative; display: inline-flex; font-weight: 500; font-size: 14px; cursor: pointer; }
+  .chip input { position: absolute; opacity: 0; pointer-events: none; }
+  .chip span { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); transition: border-color 0.15s, background 0.15s; }
+  .chip:hover span { border-color: var(--accent); }
+  .chip input:checked + span { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
+  .chip input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+  .check { grid-template-columns: auto 1fr; align-items: start; font-weight: 400; font-size: 14px; color: var(--muted); }
+  .check input { margin-top: 3px; accent-color: var(--accent); }
+  .error { color: #e0503f; font-size: 15px; font-weight: 600; }
+  .actions { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .submit { font: inherit; font-weight: 600; cursor: pointer; }
+  .submit:disabled { opacity: 0.6; cursor: wait; }
+  .alt { font-size: 14px; color: var(--muted); }
+  .alt:hover { color: var(--text); }
+
+  .done { display: grid; gap: 12px; max-width: 680px; padding: 28px; margin-bottom: 64px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); scroll-margin-top: 24px; }
+  .done:focus { outline: none; }
+  .done h2 { font-size: 28px; }
+  .muted { color: var(--muted); }
+  .timeline { list-style: none; padding: 0; margin: 8px 0; display: grid; }
+  .timeline li { position: relative; display: grid; gap: 2px; padding: 0 0 18px 26px; border-left: 2px solid var(--border); margin-left: 7px; }
+  .timeline li:last-child { border-left-color: transparent; }
+  .timeline li::before { content: ''; position: absolute; left: -8px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--bg); border: 2px solid var(--border); }
+  .timeline li.now::before { background: var(--accent); border-color: var(--accent); }
+  .timeline span { color: var(--muted); font-size: 14px; }
+  .form[hidden], .done[hidden] { display: none; }
+  .cta { display: flex; gap: 10px; flex-wrap: wrap; }
+  .cta button { font: inherit; font-weight: 600; cursor: pointer; }
+</style>

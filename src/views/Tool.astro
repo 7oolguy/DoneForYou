@@ -74,7 +74,7 @@ const fromSource = tool.install.filter((s) => s.source);
         {main ? u.downloadFor(main.label.split(' ')[0]) : u.get(tool.name)}
       </button>
       {tool.repo && <a class="btn btn-ghost" href={tool.repo}>{copy.source}</a>}
-      <a class="btn btn-ghost" href={`${site.links.request}?tool=${encodeURIComponent(tool.name)}`}>{copy.change}</a>
+      <a class="btn btn-ghost" href={`${lhref(lang, '/request')}?tool=${encodeURIComponent(tool.name)}`}>{copy.change}</a>
     </div>
     <div class="stage"><ToolVisual tool={tool} size="lg" /></div>
   </section>
