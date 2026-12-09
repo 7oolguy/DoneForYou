@@ -27,3 +27,8 @@ pnpm-debug.log*
 
 # Pip extension dev builds
 extension/dev-token.txt
+
+# Safari build + Xcode user/build state
+extension/dist-safari/
+extension-safari/**/xcuserdata/
+extension-safari/build/

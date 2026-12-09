@@ -75,9 +75,16 @@ void (async () => {
     if (ok) setTimeout(() => window.close(), 700); // get out of the way so you can see him land
   });
 
-  // Ask Pip: the agent side panel, for this tab (opening it needs this click).
-  askBtn.addEventListener('click', () => {
+  // Ask Pip: the agent side panel, for this tab (opening it needs this click). Safari has
+  // no side panel: the page shows it instead, framed in Pip's shadow root (content.ts).
+  askBtn.addEventListener('click', async () => {
     if (tab?.id === undefined) return;
+    if (__PIP_SAFARI__) {
+      if (!(await ensureContent())) { note.textContent = "Pip can't visit this page."; return; }
+      const ok = await chrome.tabs.sendMessage<Msg, boolean>(tab.id, { type: 'pip:panel', tabId: tab.id, open: true }).catch(() => false);
+      if (ok) window.close(); else note.textContent = "Couldn't open Ask Pip here.";
+      return;
+    }
     void chrome.sidePanel.open({ tabId: tab.id }).then(() => window.close(), () => { note.textContent = "Couldn't open the side panel."; });
   });
 
@@ -97,7 +104,8 @@ void (async () => {
     if (!b || tab?.id === undefined) return;
     const tool = b.dataset.tool as 'markdown' | 'pdf' | 'screenshot' | 'video';
     // Saving a video file needs the downloads permission: asked once, here, on your click.
-    if (tool === 'video' && !(await chrome.permissions.request({ permissions: ['downloads'] }).catch(() => false))) {
+    // (Safari has no downloads API: the page saves it itself, tool-moves.ts.)
+    if (tool === 'video' && !__PIP_SAFARI__ && !(await chrome.permissions.request({ permissions: ['downloads'] }).catch(() => false))) {
       note.textContent = 'Pip needs permission to save files to your downloads.';
       return;
     }
