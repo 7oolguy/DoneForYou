@@ -1,5 +1,95 @@
 [
   {
+    "slug": "mailsize",
+    "name": "MailSize",
+    "summary": "Frees up Outlook mailbox space by year, backing everything up first.",
+    "description": "Shows how much mail each mailbox holds per year and folder, backs it up as .msg files with an offline search page, and deletes only what was saved and verified.",
+    "details": "Mailbox full and no idea what is filling it? MailSize reads every mailbox in your classic Outlook profile straight from the server (yours, shared ones, the Online Archive), including the old years Outlook doesn't keep on your PC, and shows emails and megabytes per mailbox, year and folder. Pick an action for a whole mailbox, a year or one folder: back up, delete without backup (spam, temp folders) or leave alone. Backups are Outlook's own .msg files with every attachment, sorted by mailbox › year › category › folder, plus an index.html that searches them offline like an email client (sender, recipients, subject, body, attachment names, dates, size). An email is deleted only after its .msg was written, reopened and checked, folder by folder, after a typed confirmation. Eight parallel copies reach about 20 GB an hour, Exchange Online's own per-mailbox limit.",
+    "kind": "Desktop app",
+    "icon": "table",
+    "tags": [
+      "outlook",
+      "exchange",
+      "backup",
+      "windows",
+      "python"
+    ],
+    "version": "0.2.1",
+    "license": "MIT",
+    "updated": "2026-12-18",
+    "touches": [
+      "Your mailboxes, through classic Outlook's own connection to your Exchange server (MAPI). No network code of its own.",
+      "Only the folders you mark: deletes an email after its backup is saved and verified, or without backup where you chose so.",
+      "The backup folder you choose: .msg files, an offline index.html and a CSV log.",
+      "%APPDATA%\\MailSize\\settings.json: backup folder, internal domains, number of parallel copies.",
+      "The registry, read only: checks that classic Outlook is installed and its bitness."
+    ],
+    "data": "Nothing. No telemetry, no servers: emails only go where you save the backup.",
+    "install": [
+      {
+        "title": "Needs Windows 10 or 11 and classic Outlook (Microsoft 365 Apps or Office 2016+) with your account set up. The new Outlook doesn't work: it has no MAPI."
+      },
+      {
+        "title": "Pick the zip that matches your Office: Outlook › File › Office Account › About Outlook says 64-bit (x64) or 32-bit (x86)."
+      },
+      {
+        "title": "Unzip the whole MailSize folder to a local disk (for example C:\\Tools\\MailSize), not a OneDrive folder. MailSize.exe needs the _internal folder next to it."
+      },
+      {
+        "title": "Open MailSize.exe and click Analisar Outlook. Nothing is deleted until you mark folders, confirm and type APAGAR. It isn't signed yet: if SmartScreen warns, choose More info → Run anyway."
+      },
+      {
+        "source": true,
+        "title": "Or run from source on Windows, with Python 3.10+ of the same bitness as Office:",
+        "code": "git clone https://github.com/7oolguy/MailSize.git && cd MailSize"
+      },
+      {
+        "source": true,
+        "title": "Install and run:",
+        "code": "py -m pip install pywin32==312 && py -m mailsize"
+      }
+    ],
+    "changelog": [
+      {
+        "version": "0.2.1",
+        "date": "2026-12-18",
+        "notes": "Help window for PCs without classic Outlook (find it, install it from Microsoft's official pages, or a ready-made request for IT); the delete confirmation flags mailboxes that aren't yours; MailSize stops with a clear message instead of hanging when classic Outlook is missing."
+      },
+      {
+        "version": "0.2.0",
+        "date": "2026-12-18",
+        "notes": "First public release: size per mailbox, year and folder; per-folder backup / delete-without-backup / ignore; verified .msg backups with an offline search page; 8 parallel copies; x64 and x86 builds made on GitHub."
+      }
+    ],
+    "platforms": [
+      {
+        "label": "Windows x64 (Office 64-bit)",
+        "file": "MailSize-0.2.1-windows-x64.zip",
+        "size": "17.2 MB",
+        "url": "https://github.com/7oolguy/MailSize/releases/download/v0.2.1/MailSize-0.2.1-windows-x64.zip",
+        "sha256": "01ba1a30e7c1fd407cc40c73364dff422e0e38aadd543ee1eee385405502fbaf"
+      },
+      {
+        "label": "Windows x86 (Office 32-bit)",
+        "file": "MailSize-0.2.1-windows-x86.zip",
+        "size": "11.8 MB",
+        "url": "https://github.com/7oolguy/MailSize/releases/download/v0.2.1/MailSize-0.2.1-windows-x86.zip",
+        "sha256": "87e76f8df92389c190dbb33eeedd6a423e593cef97dc64d13b37b53cb07ccb54"
+      },
+      {
+        "label": "Source code (GitHub)",
+        "store": "https://github.com/7oolguy/MailSize#compilar-e-publicar"
+      }
+    ],
+    "repo": "https://github.com/7oolguy/MailSize",
+    "highlights": [
+      "Backup before delete",
+      "Per mailbox, year, folder",
+      "Offline search",
+      "Nothing uploaded"
+    ]
+  },
+  {
     "slug": "copy-full-path",
     "name": "Copy Full Path",
     "summary": "Puts “Copy Full Path” right in Finder’s right-click menu.",

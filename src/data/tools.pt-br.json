@@ -97,5 +97,41 @@
       "Ask Pip",
       "Em construção"
     ]
+  },
+  "mailsize": {
+    "summary": "Libera espaço da caixa do Outlook por ano, fazendo backup de tudo antes.",
+    "description": "Mostra quanto cada caixa ocupa por ano e pasta, faz backup em arquivos .msg com uma página de pesquisa offline e apaga só o que foi salvo e verificado.",
+    "details": "Caixa cheia e sem saber o que está ocupando? O MailSize lê todas as caixas do seu perfil do Outlook clássico direto do servidor (a sua, as compartilhadas, o Arquivo Online), inclusive os anos antigos que o Outlook não guarda no PC, e mostra emails e megabytes por caixa, ano e pasta. Escolha uma ação para a caixa inteira, um ano ou uma pasta: backup, apagar sem backup (spam, pastas temporárias) ou ignorar. O backup usa o próprio formato .msg do Outlook, com todos os anexos, organizado em caixa › ano › categoria › pasta, mais um index.html que pesquisa offline como um cliente de email (remetente, destinatários, assunto, corpo, nomes de anexos, datas, tamanho). Um email só é apagado depois que o .msg dele foi gravado, reaberto e conferido, pasta por pasta, após uma confirmação digitada. Oito cópias em paralelo chegam a cerca de 20 GB por hora, o limite do próprio Exchange Online por caixa.",
+    "touches": [
+      "Suas caixas de correio, pela própria conexão do Outlook clássico com o seu servidor Exchange (MAPI). Nenhum código de rede próprio.",
+      "Só as pastas que você marcar: apaga um email depois que o backup dele foi salvo e verificado, ou sem backup onde você escolheu assim.",
+      "A pasta de backup que você escolher: arquivos .msg, um index.html offline e um log CSV.",
+      "%APPDATA%\\MailSize\\settings.json: pasta de backup, domínios internos e número de cópias em paralelo.",
+      "O registro, só leitura: confere se o Outlook clássico está instalado e os bits dele."
+    ],
+    "data": "Nada. Sem telemetria, sem servidores: os emails só vão para onde você salvar o backup.",
+    "install": [
+      "Precisa do Windows 10 ou 11 e do Outlook clássico (Microsoft 365 Apps ou Office 2016+) com a sua conta configurada. O novo Outlook não serve: ele não tem MAPI.",
+      "Escolha o zip dos mesmos bits do seu Office: Outlook › Arquivo › Conta do Office › Sobre o Outlook mostra 64 bits (x64) ou 32 bits (x86).",
+      "Extraia a pasta MailSize inteira para um disco local (por exemplo C:\\Ferramentas\\MailSize), fora do OneDrive. O MailSize.exe precisa da pasta _internal ao lado.",
+      "Abra o MailSize.exe e clique em Analisar Outlook. Nada é apagado até você marcar as pastas, confirmar e digitar APAGAR. Ainda não é assinado: se o SmartScreen avisar, escolha Mais informações → Executar assim mesmo.",
+      "Ou rode do código-fonte no Windows, com Python 3.10+ dos mesmos bits do Office:",
+      "Instale e rode:"
+    ],
+    "changelog": {
+      "0.2.0": "Primeira versão pública: tamanho por caixa, ano e pasta; backup / apagar sem backup / ignorar por pasta; backup .msg verificado com página de pesquisa offline; 8 cópias em paralelo; builds x64 e x86 feitas no GitHub.",
+      "0.2.1": "Janela de ajuda para PCs sem Outlook clássico (achar, instalar pelas páginas oficiais da Microsoft ou um pedido pronto para a TI); a confirmação de apagar destaca caixas que não são suas; o MailSize para com uma mensagem clara em vez de travar quando falta o Outlook clássico."
+    },
+    "platforms": [
+      "Windows x64 (Office 64 bits)",
+      "Windows x86 (Office 32 bits)",
+      "Código-fonte (GitHub)"
+    ],
+    "highlights": [
+      "Backup antes de apagar",
+      "Por caixa, ano e pasta",
+      "Pesquisa offline",
+      "Nada é enviado"
+    ]
   }
 }
