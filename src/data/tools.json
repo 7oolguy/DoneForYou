@@ -14,7 +14,7 @@
       "windows",
       "python"
     ],
-    "version": "0.2.1",
+    "version": "0.2.2",
     "license": "MIT",
     "updated": "2026-12-18",
     "touches": [
@@ -51,6 +51,11 @@
     ],
     "changelog": [
       {
+        "version": "0.2.2",
+        "date": "2026-12-18",
+        "notes": "The help window for PCs without classic Outlook keeps two paths (find it, or install it from Microsoft's official pages); the ready-made request for IT was removed."
+      },
+      {
         "version": "0.2.1",
         "date": "2026-12-18",
         "notes": "Help window for PCs without classic Outlook (find it, install it from Microsoft's official pages, or a ready-made request for IT); the delete confirmation flags mailboxes that aren't yours; MailSize stops with a clear message instead of hanging when classic Outlook is missing."
@@ -64,17 +69,17 @@
     "platforms": [
       {
         "label": "Windows x64 (Office 64-bit)",
-        "file": "MailSize-0.2.1-windows-x64.zip",
+        "file": "MailSize-0.2.2-windows-x64.zip",
         "size": "17.2 MB",
-        "url": "https://github.com/7oolguy/MailSize/releases/download/v0.2.1/MailSize-0.2.1-windows-x64.zip",
-        "sha256": "01ba1a30e7c1fd407cc40c73364dff422e0e38aadd543ee1eee385405502fbaf"
+        "url": "https://github.com/7oolguy/MailSize/releases/download/v0.2.2/MailSize-0.2.2-windows-x64.zip",
+        "sha256": "cab6c6ba07545ec59dbad35750e3426995a4ea2b0b448491ba017bad570d3d41"
       },
       {
         "label": "Windows x86 (Office 32-bit)",
-        "file": "MailSize-0.2.1-windows-x86.zip",
+        "file": "MailSize-0.2.2-windows-x86.zip",
         "size": "11.8 MB",
-        "url": "https://github.com/7oolguy/MailSize/releases/download/v0.2.1/MailSize-0.2.1-windows-x86.zip",
-        "sha256": "87e76f8df92389c190dbb33eeedd6a423e593cef97dc64d13b37b53cb07ccb54"
+        "url": "https://github.com/7oolguy/MailSize/releases/download/v0.2.2/MailSize-0.2.2-windows-x86.zip",
+        "sha256": "b07e4a1f44982c5d34673fc80607ec4b32f84f7f2fe2e4b14100c52bbdd2db18"
       },
       {
         "label": "Source code (GitHub)",
