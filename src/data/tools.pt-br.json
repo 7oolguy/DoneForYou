@@ -100,11 +100,11 @@
   },
   "mailsize": {
     "summary": "Libera espaço da caixa do Outlook por ano, fazendo backup de tudo antes.",
-    "description": "Mostra quanto cada caixa ocupa por ano e pasta, faz backup em arquivos .msg com uma página de pesquisa offline e apaga só o que foi salvo e verificado.",
-    "details": "Caixa cheia e sem saber o que está ocupando? O MailSize lê todas as caixas do seu perfil do Outlook clássico direto do servidor (a sua, as compartilhadas, o Arquivo Online), inclusive os anos antigos que o Outlook não guarda no PC, e mostra emails e megabytes por caixa, ano e pasta. Escolha uma ação para a caixa inteira, um ano ou uma pasta: backup, apagar sem backup (spam, pastas temporárias) ou ignorar. O backup usa o próprio formato .msg do Outlook, com todos os anexos, organizado em caixa › ano › categoria › pasta, mais um index.html que pesquisa offline como um cliente de email (remetente, destinatários, assunto, corpo, nomes de anexos, datas, tamanho). Um email só é apagado depois que o .msg dele foi gravado, reaberto e conferido, pasta por pasta, após uma confirmação digitada. Oito cópias em paralelo chegam a cerca de 20 GB por hora, o limite do próprio Exchange Online por caixa.",
+    "description": "Mostra quanto cada caixa ocupa por ano e pasta, faz backup em arquivos .msg com uma página de pesquisa offline e apaga só o que foi salvo e verificado, e pode devolver tudo à caixa depois.",
+    "details": "Caixa cheia e sem saber o que está ocupando? O MailSize lê todas as caixas do seu perfil do Outlook clássico direto do servidor (a sua, as compartilhadas, o Arquivo Online), inclusive os anos antigos que o Outlook não guarda no PC, e mostra emails e megabytes por caixa, ano e pasta. Escolha uma ação para a caixa inteira, um ano ou uma pasta: backup, apagar sem backup (spam, pastas temporárias) ou ignorar. O backup usa o próprio formato .msg do Outlook, com todos os anexos, organizado em caixa › ano › categoria › pasta, mais um index.html que pesquisa offline como um cliente de email (remetente, destinatários, assunto, corpo, nomes de anexos, datas, tamanho). Um email só é apagado depois que o .msg dele foi gravado, reaberto e conferido, pasta por pasta, após uma confirmação digitada. Precisa de algo de volta? O Restaurar devolve os emails apagados de um backup para as pastas de onde saíram, com datas, remetente, anexos e lido/não lido. Oito cópias em paralelo chegam a cerca de 20 GB por hora, o limite do próprio Exchange Online por caixa.",
     "touches": [
       "Suas caixas de correio, pela própria conexão do Outlook clássico com o seu servidor Exchange (MAPI). Nenhum código de rede próprio.",
-      "Só as pastas que você marcar: apaga um email depois que o backup dele foi salvo e verificado, ou sem backup onde você escolheu assim.",
+      "Só as pastas que você marcar: apaga um email depois que o backup dele foi salvo e verificado, ou sem backup onde você escolheu assim. O Restaurar devolve emails de um backup às pastas de origem.",
       "A pasta de backup que você escolher: arquivos .msg, um index.html offline e um log CSV.",
       "%APPDATA%\\MailSize\\settings.json: pasta de backup, domínios internos e número de cópias em paralelo.",
       "O registro, só leitura: confere se o Outlook clássico está instalado e os bits dele."
@@ -121,7 +121,8 @@
     "changelog": {
       "0.2.0": "Primeira versão pública: tamanho por caixa, ano e pasta; backup / apagar sem backup / ignorar por pasta; backup .msg verificado com página de pesquisa offline; 8 cópias em paralelo; builds x64 e x86 feitas no GitHub.",
       "0.2.1": "Janela de ajuda para PCs sem Outlook clássico (achar, instalar pelas páginas oficiais da Microsoft ou um pedido pronto para a TI); a confirmação de apagar destaca caixas que não são suas; o MailSize para com uma mensagem clara em vez de travar quando falta o Outlook clássico.",
-      "0.2.2": "A janela de ajuda para PCs sem Outlook clássico fica com dois caminhos (achar ou instalar pelas páginas oficiais da Microsoft); saiu o pedido pronto para a TI."
+      "0.2.2": "A janela de ajuda para PCs sem Outlook clássico fica com dois caminhos (achar ou instalar pelas páginas oficiais da Microsoft); saiu o pedido pronto para a TI.",
+      "0.3.0": "Restaurar: devolve à caixa os emails apagados depois do backup, cada um na pasta de onde saiu (recriada se não existir) ou todos numa pasta separada, com datas, remetente, anexos e lido/não lido. Rodar de novo não duplica."
     },
     "platforms": [
       "Windows x64 (Office 64 bits)",
