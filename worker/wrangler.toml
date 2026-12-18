@@ -1,0 +1,14 @@
+# Request relay for the DoneForYou site (see src/index.ts and worker/README.md).
+name = "doneforyou-requests"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+[vars]
+GITHUB_REPO = "7oolguy/DoneForYou"
+ALLOWED_ORIGINS = "https://7oolguy.github.io,http://localhost:4321"
+
+# Rate limits + private emails. Create with: npx wrangler kv namespace create REQUESTS
+# then paste the id it prints here.
+[[kv_namespaces]]
+binding = "REQUESTS"
+id = "REPLACE_WITH_KV_ID"

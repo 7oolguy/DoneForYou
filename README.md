@@ -20,6 +20,10 @@ The dev panel for the mascot (Pip) only appears in `npm run dev`.
 Every push to `main` builds the site and publishes it to GitHub Pages (`.github/workflows/deploy.yml`).
 The site is served under `/DoneForYou/`, so internal links must go through `href()` from `src/config/site.ts`.
 
+## Requests
+
+`/request` lets people without a GitHub account ask for a tool. A small Cloudflare Worker (`worker/`) turns the form into a GitHub issue; setup and the "your tool is ready" email are in [worker/README.md](worker/README.md).
+
 ## Add a tool
 
 1. Publish a GitHub Release in the tool's own repo, with the binary and a `.sha256` file.
