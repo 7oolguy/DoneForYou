@@ -3,8 +3,8 @@
     "slug": "mailsize",
     "name": "MailSize",
     "summary": "Frees up Outlook mailbox space by year, backing everything up first.",
-    "description": "Shows how much mail each mailbox holds per year and folder, backs it up as .msg files with an offline search page, and deletes only what was saved and verified.",
-    "details": "Mailbox full and no idea what is filling it? MailSize reads every mailbox in your classic Outlook profile straight from the server (yours, shared ones, the Online Archive), including the old years Outlook doesn't keep on your PC, and shows emails and megabytes per mailbox, year and folder. Pick an action for a whole mailbox, a year or one folder: back up, delete without backup (spam, temp folders) or leave alone. Backups are Outlook's own .msg files with every attachment, sorted by mailbox › year › category › folder, plus an index.html that searches them offline like an email client (sender, recipients, subject, body, attachment names, dates, size). An email is deleted only after its .msg was written, reopened and checked, folder by folder, after a typed confirmation. Eight parallel copies reach about 20 GB an hour, Exchange Online's own per-mailbox limit.",
+    "description": "Shows how much mail each mailbox holds per year and folder, backs it up as .msg files with an offline search page, and deletes only what was saved and verified, and can put it back into the mailbox later.",
+    "details": "Mailbox full and no idea what is filling it? MailSize reads every mailbox in your classic Outlook profile straight from the server (yours, shared ones, the Online Archive), including the old years Outlook doesn't keep on your PC, and shows emails and megabytes per mailbox, year and folder. Pick an action for a whole mailbox, a year or one folder: back up, delete without backup (spam, temp folders) or leave alone. Backups are Outlook's own .msg files with every attachment, sorted by mailbox › year › category › folder, plus an index.html that searches them offline like an email client (sender, recipients, subject, body, attachment names, dates, size). An email is deleted only after its .msg was written, reopened and checked, folder by folder, after a typed confirmation. Need something back? Restaurar returns deleted emails from a backup to the folders they came from, with their dates, sender, attachments and read state. Eight parallel copies reach about 20 GB an hour, Exchange Online's own per-mailbox limit.",
     "kind": "Desktop app",
     "icon": "table",
     "tags": [
@@ -14,12 +14,12 @@
       "windows",
       "python"
     ],
-    "version": "0.2.2",
+    "version": "0.3.0",
     "license": "MIT",
     "updated": "2026-12-18",
     "touches": [
       "Your mailboxes, through classic Outlook's own connection to your Exchange server (MAPI). No network code of its own.",
-      "Only the folders you mark: deletes an email after its backup is saved and verified, or without backup where you chose so.",
+      "Only the folders you mark: deletes an email after its backup is saved and verified, or without backup where you chose so. Restaurar puts emails from a backup back into their original folders.",
       "The backup folder you choose: .msg files, an offline index.html and a CSV log.",
       "%APPDATA%\\MailSize\\settings.json: backup folder, internal domains, number of parallel copies.",
       "The registry, read only: checks that classic Outlook is installed and its bitness."
@@ -51,6 +51,11 @@
     ],
     "changelog": [
       {
+        "version": "0.3.0",
+        "date": "2026-12-18",
+        "notes": "Restaurar: puts emails deleted after a backup back into the mailbox, each in the folder it came from (recreated if gone) or all in a separate folder, with dates, sender, attachments and read state. Running it again never duplicates."
+      },
+      {
         "version": "0.2.2",
         "date": "2026-12-18",
         "notes": "The help window for PCs without classic Outlook keeps two paths (find it, or install it from Microsoft's official pages); the ready-made request for IT was removed."
@@ -69,17 +74,17 @@
     "platforms": [
       {
         "label": "Windows x64 (Office 64-bit)",
-        "file": "MailSize-0.2.2-windows-x64.zip",
+        "file": "MailSize-0.3.0-windows-x64.zip",
         "size": "17.2 MB",
-        "url": "https://github.com/7oolguy/MailSize/releases/download/v0.2.2/MailSize-0.2.2-windows-x64.zip",
-        "sha256": "cab6c6ba07545ec59dbad35750e3426995a4ea2b0b448491ba017bad570d3d41"
+        "url": "https://github.com/7oolguy/MailSize/releases/download/v0.3.0/MailSize-0.3.0-windows-x64.zip",
+        "sha256": "3e4c33a2004b0a6ad5ca5f6ab017aaefecd4ec7d0cf8215fe4ec16812c8c9876"
       },
       {
         "label": "Windows x86 (Office 32-bit)",
-        "file": "MailSize-0.2.2-windows-x86.zip",
+        "file": "MailSize-0.3.0-windows-x86.zip",
         "size": "11.8 MB",
-        "url": "https://github.com/7oolguy/MailSize/releases/download/v0.2.2/MailSize-0.2.2-windows-x86.zip",
-        "sha256": "b07e4a1f44982c5d34673fc80607ec4b32f84f7f2fe2e4b14100c52bbdd2db18"
+        "url": "https://github.com/7oolguy/MailSize/releases/download/v0.3.0/MailSize-0.3.0-windows-x86.zip",
+        "sha256": "0403bd4357b6b8a5061b7b930de3719dee3597fa12a634ee3b7b6e9a3f6df6ff"
       },
       {
         "label": "Source code (GitHub)",
