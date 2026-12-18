@@ -120,7 +120,8 @@
     ],
     "changelog": {
       "0.2.0": "Primeira versão pública: tamanho por caixa, ano e pasta; backup / apagar sem backup / ignorar por pasta; backup .msg verificado com página de pesquisa offline; 8 cópias em paralelo; builds x64 e x86 feitas no GitHub.",
-      "0.2.1": "Janela de ajuda para PCs sem Outlook clássico (achar, instalar pelas páginas oficiais da Microsoft ou um pedido pronto para a TI); a confirmação de apagar destaca caixas que não são suas; o MailSize para com uma mensagem clara em vez de travar quando falta o Outlook clássico."
+      "0.2.1": "Janela de ajuda para PCs sem Outlook clássico (achar, instalar pelas páginas oficiais da Microsoft ou um pedido pronto para a TI); a confirmação de apagar destaca caixas que não são suas; o MailSize para com uma mensagem clara em vez de travar quando falta o Outlook clássico.",
+      "0.2.2": "A janela de ajuda para PCs sem Outlook clássico fica com dois caminhos (achar ou instalar pelas páginas oficiais da Microsoft); saiu o pedido pronto para a TI."
     },
     "platforms": [
       "Windows x64 (Office 64 bits)",
